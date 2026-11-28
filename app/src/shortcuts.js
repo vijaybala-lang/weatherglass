@@ -187,6 +187,26 @@ export function buildShortcutsDialog() {
     return dialog;
 }
 
+export const ABOUT_CREDITS = Object.freeze([
+    Object.freeze({
+        title: N_('Weather Data'),
+        entries: Object.freeze([
+            'Open-Meteo (CC BY 4.0) https://open-meteo.com',
+            'MET Norway (CC BY-SA 4.0) https://www.met.no',
+            'NOAA National Weather Service https://www.weather.gov',
+        ]),
+    }),
+    Object.freeze({
+        title: N_('Weather Advisories'),
+        entries: Object.freeze([
+            'NOAA National Weather Service https://www.weather.gov/alerts',
+            'MET Norway MetAlerts (CC BY-SA 4.0) https://www.met.no',
+            'Environment and Climate Change Canada (ECCC GeoMet) https://weather.gc.ca',
+            'MeteoAlarm (EUMETNET) https://meteoalarm.org',
+        ]),
+    }),
+]);
+
 /** Present the WeatherGlass About dialog over `window`. */
 export function showAbout(window) {
     const about = new Adw.AboutDialog({
@@ -202,11 +222,8 @@ export function showAbout(window) {
             + 'and NOAA NWS. Companion to the WeatherGlass GNOME Shell extension.'),
         copyright: '© 2026 vijaybala',
     });
-    about.add_credit_section(_('Weather Data'), [
-        'Open-Meteo (CC BY 4.0) https://open-meteo.com',
-        'MET Norway (CC BY-SA 4.0) https://www.met.no',
-        'NOAA National Weather Service https://www.weather.gov',
-    ]);
+    for (const section of ABOUT_CREDITS)
+        about.add_credit_section(_(section.title), [...section.entries]);
     about.present(window);
     return about;
 }
