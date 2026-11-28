@@ -54,7 +54,8 @@ rm -rf dist
 mkdir -p "dist/$UUID/schemas"
 cp metadata.json extension.js prefs.js menu.js chart.js sky.js painter.js \
    ink-policy.js theme.js \
-   weather.js moon.js animation.js stylesheet.css README.md LICENSE \
+   weather.js aqi.js aqi-client.js aqi-secret.js aqi-view.js \
+   moon.js animation.js stylesheet.css README.md LICENSE \
    "dist/$UUID/"
 cp schemas/"$SCHEMA".gschema.xml "dist/$UUID/schemas/"
 # EGO-P-006: ship XML ONLY. EGO compiles schemas itself (server-side at
@@ -90,7 +91,8 @@ done < po/LINGUAS
 echo "==> zipping (flat: extension.js at the archive root — EGO's validator
 ##     rejects a uuid-folder layout with 'Missing extension.js')"
 (cd "dist/$UUID" && zip -qr "../$UUID.zip" metadata.json extension.js prefs.js \
-   menu.js chart.js sky.js painter.js ink-policy.js theme.js weather.js moon.js animation.js \
+   menu.js chart.js sky.js painter.js ink-policy.js theme.js weather.js \
+   aqi.js aqi-client.js aqi-secret.js aqi-view.js moon.js animation.js \
    stylesheet.css README.md LICENSE schemas locale)
 # the validator greps for a root-level extension.js — assert it's really flat
 unzip -l "dist/$UUID.zip" | awk '$4 == "extension.js"' | grep -q . \

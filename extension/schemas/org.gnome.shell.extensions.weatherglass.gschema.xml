@@ -255,5 +255,26 @@ to empty when the preview ends</description>
       <description>0 disables the wind scene override</description>
     </key>
 
+    <key name="aqi-provider" type="s">
+      <choices>
+        <choice value="none"/>
+        <choice value="airnow"/>
+        <choice value="openaq"/>
+      </choices>
+      <default>'none'</default>
+      <summary>Air quality provider</summary>
+      <description>none = no air quality requests at all (default); airnow = US EPA
+AirNow; openaq = OpenAQ v3. Both need the user's own free API key, which is kept
+in the keyring and never in this schema. Independent of the weather provider.</description>
+    </key>
+
+    <key name="aqi-credentials-rev" type="i">
+      <default>0</default>
+      <summary>Air quality credentials revision</summary>
+      <description>Runtime counter the preferences window increments after it saves or
+removes an API key in the keyring, so the running extension re-reads it. Holds no
+key material.</description>
+    </key>
+
   </schema>
 </schemalist>

@@ -278,7 +278,7 @@ cp /tmp/opencode/zipcheck.log /out/zipcheck-boot.log 2>/dev/null
 # to the environment, not to the extension. A window-grab then a token
 # match: an exception counts iff its message or stack frames name one
 # of our files.
-OURJS='weatherglass@vijaybala|menutest@|probe@vijaybala|card-mode\.js|film-mode\.js|/menu\.js|/chart\.js|/sky\.js|/painter\.js|/moon\.js|/weather\.js|/animation\.js|/ink-policy\.js|/prefs\.js|/extension\.js'
+OURJS='weatherglass@vijaybala|menutest@|probe@vijaybala|card-mode\.js|film-mode\.js|/menu\.js|/chart\.js|/sky\.js|/painter\.js|/moon\.js|/weather\.js|/animation\.js|/ink-policy\.js|/theme\.js|/aqi\.js|/aqi-client\.js|/aqi-secret\.js|/aqi-view\.js|/prefs\.js|/extension\.js'
 ERRS=$(grep -A6 'JS ERROR\|TypeError\|ReferenceError\|RangeError\|Unhandled promise rejection' \
         /out/log-t2.cards.txt /out/log-t3.zipcheck.txt /tmp/opencode/wg-nested.log \
         /tmp/opencode/zipcheck.log 2>/dev/null | grep -Ec "$OURJS")

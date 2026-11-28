@@ -23,7 +23,9 @@ else
     find "$DEST" -mindepth 1 -maxdepth 1 -exec rm -rf {} +
     for f in metadata.json extension.js animation.js menu.js painter.js \
              ink-policy.js theme.js \
-             moon.js chart.js sky.js weather.js prefs.js stylesheet.css schemas; do
+             moon.js chart.js sky.js weather.js \
+             aqi.js aqi-client.js aqi-secret.js aqi-view.js \
+             prefs.js stylesheet.css schemas; do
         cp -r "$SRC/$f" "$DEST/"
     done
 fi
