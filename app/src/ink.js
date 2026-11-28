@@ -134,14 +134,19 @@ export function compositeOver(src, dst) {
 /** Apply a judgeInk() verdict to a widget via CSS classes. Without `skyOn`
  * the classes are stripped and the theme's own ink rules apply. */
 export function applyInk(widget, verdict, skyOn) {
-    const light = verdict && verdict.ink === INK_LIGHT;
-    widget.add_css_class(light ? 'ink-light' : 'ink-dark');
-    widget.remove_css_class(light ? 'ink-dark' : 'ink-light');
-    const emb = verdict && verdict.emboss;
-    widget.add_css_class(emb ? (light ? 'emboss-light' : 'emboss-dark') : 'emboss-none');
-    widget.remove_css_class(!emb ? (light ? 'emboss-dark' : 'emboss-light') : 'emboss-none');
+    if (!widget) return;
     if (!skyOn) {
         for (const c of ['ink-light', 'ink-dark', 'emboss-light', 'emboss-dark', 'emboss-none'])
             widget.remove_css_class(c);
+        return;
+    }
+    const light = !verdict || verdict.ink === INK_LIGHT;
+    widget.add_css_class(light ? 'ink-light' : 'ink-dark');
+    widget.remove_css_class(light ? 'ink-dark' : 'ink-light');
+    const emb = Boolean(verdict && verdict.emboss);
+    const wantEmb = emb ? (light ? 'emboss-light' : 'emboss-dark') : 'emboss-none';
+    for (const c of ['emboss-light', 'emboss-dark', 'emboss-none']) {
+        if (c === wantEmb) widget.add_css_class(c);
+        else widget.remove_css_class(c);
     }
 }
