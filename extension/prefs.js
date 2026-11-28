@@ -13,9 +13,25 @@ import { WeatherClient, fmtTemp } from './weather.js';
 import { paintWeather, createParticles } from './painter.js';
 import { createSky, paintSky } from './sky.js';
 import { drawText } from './chart.js';
+import { AQI_PROVIDER_IDS, AQI_PROVIDERS } from './aqi.js';
+import { AQI_KEY_MASK, aqiPrefsStrings, aqiKeyStatusView } from './aqi-view.js';
+import { validateAqiKey } from './aqi-client.js';
+import { AqiSecretStore } from './aqi-secret.js';
 
 const UNITS = ['metric', 'imperial'];
 const HOURS = ['auto', '12h', '24h'];
+
+const AQI_STATUS_ICON_CLASSES = {
+    required: 'dim-label',
+    stored: 'success',
+    verified: 'success',
+    'no-station': 'warning',
+    'rate-limited': 'warning',
+    network: 'warning',
+    invalid: 'error',
+    keyring: 'error',
+};
+const AQI_STATUS_CLASSES = ['dim-label', 'success', 'warning', 'error'];
 
 let interfaceSettings = null;
 const systemClockIs24 = () => {
@@ -268,7 +284,7 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         window.add(this._previewPage(settings));
         window.add(this._locationPage(settings, client));
         window.add(this._displayPage(settings));
-        window.add(this._dataPage(settings));
+        window.add(this._dataPage(settings, window));
     }
 
     _locationPage(settings, client) {
@@ -630,12 +646,13 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         return bgGroup;
     }
 
-    _dataPage(settings) {
+    _dataPage(settings, window) {
         const page = new Adw.PreferencesPage({
             title: _('Data'),
             icon_name: 'network-wireless-symbolic',
         });
         page.add(this._buildProviderGroup(settings));
+        page.add(this._buildAirQualityGroup(settings, window));
         page.add(this._buildUpdatesGroup(settings));
         return page;
     }
@@ -689,6 +706,445 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         syncModelRow();
         dataGroup.add(modelRow);
         return dataGroup;
+    }
+
+    _buildAirQualityGroup(settings, window = null) {
+        const store = new AqiSecretStore();
+        const initialStrings = aqiPrefsStrings('none', _);
+
+        const group = new Adw.PreferencesGroup({
+            title: initialStrings.groupTitle,
+            description: initialStrings.groupDescription,
+        });
+        group.set_name('aqi-group');
+
+        const providerRow = new Adw.ComboRow({
+            use_markup: false,
+            title: initialStrings.providerTitle,
+            subtitle: initialStrings.providerSubtitle,
+            model: new Gtk.StringList({ strings: initialStrings.providerOptions }),
+        });
+        providerRow.set_name('aqi-provider-row');
+        const savedProviderIndex = AQI_PROVIDER_IDS.indexOf(settings.get_string('aqi-provider'));
+        providerRow.set_selected(savedProviderIndex < 0 ? 0 : savedProviderIndex);
+        group.add(providerRow);
+
+        const keyRow = new Adw.PasswordEntryRow({
+            use_markup: false,
+            visible: false,
+        });
+        keyRow.set_name('aqi-key-row');
+        const applyBtn = new Gtk.Button({
+            icon_name: 'object-select-symbolic',
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+            tooltip_text: initialStrings.applyLabel,
+            visible: false,
+        });
+        applyBtn.set_name('aqi-key-apply');
+        applyBtn.update_property([Gtk.AccessibleProperty.LABEL], [initialStrings.applyLabel]);
+        keyRow.add_suffix(applyBtn);
+        group.add(keyRow);
+
+        const statusRow = new Adw.ActionRow({
+            use_markup: false,
+            visible: false,
+        });
+        statusRow.set_name('aqi-status-row');
+        const statusIcon = new Gtk.Image({
+            valign: Gtk.Align.CENTER,
+        });
+        const statusSpinner = new Gtk.Spinner({
+            valign: Gtk.Align.CENTER,
+            visible: false,
+        });
+        statusRow.add_prefix(statusIcon);
+        statusRow.add_prefix(statusSpinner);
+
+        const testBtn = new Gtk.Button({
+            label: initialStrings.testAgainLabel,
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+            visible: false,
+        });
+        testBtn.set_name('aqi-test-again');
+        const removeBtn = new Gtk.Button({
+            label: initialStrings.removeKeyLabel,
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat', 'destructive-action'],
+            visible: false,
+        });
+        removeBtn.set_name('aqi-remove-key');
+        statusRow.add_suffix(testBtn);
+        statusRow.add_suffix(removeBtn);
+        group.add(statusRow);
+
+        const confirmRow = new Adw.ActionRow({
+            use_markup: false,
+            visible: false,
+        });
+        confirmRow.set_name('aqi-confirm-row');
+        const keepBtn = new Gtk.Button({
+            label: initialStrings.keepLabel,
+            valign: Gtk.Align.CENTER,
+        });
+        keepBtn.set_name('aqi-keep');
+        const confirmRemoveBtn = new Gtk.Button({
+            label: initialStrings.confirmRemoveLabel,
+            valign: Gtk.Align.CENTER,
+            css_classes: ['destructive-action'],
+        });
+        confirmRemoveBtn.set_name('aqi-confirm-remove');
+        confirmRow.add_suffix(keepBtn);
+        confirmRow.add_suffix(confirmRemoveBtn);
+        group.add(confirmRow);
+
+        const getKeyRow = new Adw.ActionRow({
+            use_markup: false,
+            activatable: true,
+            visible: false,
+        });
+        getKeyRow.set_name('aqi-get-key-row');
+        getKeyRow.add_suffix(new Gtk.Image({
+            icon_name: 'emblem-symbolic-link',
+            css_classes: ['dim-label'],
+        }));
+        group.add(getKeyRow);
+
+        const creditLabel = new Gtk.Label({
+            wrap: true,
+            xalign: 0,
+            halign: Gtk.Align.FILL,
+            margin_top: 8,
+            margin_start: 2,
+            margin_end: 2,
+            css_classes: ['dim-label', 'caption'],
+            visible: false,
+        });
+        creditLabel.set_name('aqi-credit');
+        group.add(creditLabel);
+
+        let opGen = 0;
+        let busy = false;
+        let validationCancellable = null;
+
+        const currentProviderId = () =>
+            AQI_PROVIDER_IDS[providerRow.get_selected()] ?? 'none';
+
+        const cancelValidation = () => {
+            if (validationCancellable) {
+                validationCancellable.cancel();
+                validationCancellable = null;
+            }
+        };
+
+        const bumpRev = () => {
+            settings.set_int('aqi-credentials-rev', settings.get_int('aqi-credentials-rev') + 1);
+        };
+
+        const coverageCoords = () => (settings.get_boolean('auto-location')
+            ? null
+            : {
+                latitude: settings.get_double('location-latitude'),
+                longitude: settings.get_double('location-longitude'),
+            });
+
+        const currentPlace = () => {
+            const raw = settings.get_string('location-name').trim();
+            if (!raw || raw === 'My location')
+                return _('My location'); // reuses shipped msgid from extension.js
+            return raw;
+        };
+
+        const stripKey = text => text.replace(/[\s•]+/g, '');
+
+        const syncApplyButton = () => {
+            const raw = keyRow.get_text();
+            const hasDraft = raw !== AQI_KEY_MASK && stripKey(raw).length > 0;
+            applyBtn.visible = !busy && hasDraft;
+            applyBtn.sensitive = !busy && hasDraft;
+        };
+
+        const setBusy = active => {
+            busy = active;
+            keyRow.sensitive = !active;
+            keepBtn.sensitive = !active;
+            confirmRemoveBtn.sensitive = !active;
+            if (active) {
+                testBtn.sensitive = false;
+                removeBtn.sensitive = false;
+            }
+            syncApplyButton();
+        };
+
+        const applyStatus = state => {
+            const providerId = currentProviderId();
+            if (providerId === 'none')
+                return;
+            const view = aqiKeyStatusView(state, {
+                providerId,
+                place: currentPlace(),
+            }, _);
+            statusRow.set_title(view.title);
+            statusRow.set_subtitle(view.subtitle);
+
+            for (const cls of AQI_STATUS_CLASSES)
+                statusIcon.remove_css_class(cls);
+
+            if (view.spinner) {
+                statusIcon.visible = false;
+                statusSpinner.visible = true;
+                statusSpinner.spinning = true;
+            } else {
+                statusSpinner.spinning = false;
+                statusSpinner.visible = false;
+                // Adwaita 46+ dropped emblem-ok-symbolic; themed fallback renders
+                // cleanly on both GNOME 45 and 46-51 without version branching.
+                const iconNames = view.icon === 'emblem-ok-symbolic'
+                    ? [view.icon, 'selection-mode-symbolic', 'object-select-symbolic']
+                    : [view.icon];
+                statusIcon.set_from_gicon(Gio.ThemedIcon.new_from_names(iconNames));
+                const iconClass = AQI_STATUS_ICON_CLASSES[state];
+                if (iconClass)
+                    statusIcon.add_css_class(iconClass);
+                statusIcon.visible = true;
+            }
+
+            if (view.entryError)
+                keyRow.add_css_class('error');
+            else
+                keyRow.remove_css_class('error');
+
+            testBtn.visible = view.canTest;
+            testBtn.sensitive = !busy && view.canTest;
+            removeBtn.visible = view.canRemove;
+            removeBtn.sensitive = !busy && view.canRemove;
+            syncApplyButton();
+        };
+
+        const runValidate = async (providerId, key) => {
+            cancelValidation();
+            const cancellable = new Gio.Cancellable();
+            validationCancellable = cancellable;
+            try {
+                return await validateAqiKey(providerId, key, {
+                    coords: coverageCoords(),
+                    cancellable,
+                });
+            } finally {
+                if (validationCancellable === cancellable)
+                    validationCancellable = null;
+            }
+        };
+
+        const loadProvider = async providerId => {
+            const gen = ++opGen;
+            cancelValidation();
+            store.cancel();
+            setBusy(false);
+            confirmRow.visible = false;
+            keyRow.remove_css_class('error');
+
+            const strings = aqiPrefsStrings(providerId, _);
+            providerRow.set_subtitle(strings.providerSubtitle);
+
+            const enabled = providerId !== 'none';
+            keyRow.visible = enabled;
+            statusRow.visible = enabled;
+            getKeyRow.visible = enabled;
+            creditLabel.visible = enabled;
+
+            if (!enabled) {
+                statusSpinner.spinning = false;
+                applyBtn.visible = false;
+                return;
+            }
+
+            keyRow.set_title(strings.keyTitle);
+            confirmRow.set_title(strings.confirmTitle);
+            confirmRow.set_subtitle(strings.confirmSubtitle);
+            getKeyRow.set_title(strings.getKeyTitle);
+            getKeyRow.set_subtitle(strings.getKeySubtitle);
+            creditLabel.set_label(strings.credit);
+
+            keyRow.set_text('');
+            applyStatus('required');
+
+            const found = await store.lookup(providerId);
+            if (gen !== opGen)
+                return;
+            if (found.status === 'ok' || found.status === 'locked') {
+                keyRow.set_text(AQI_KEY_MASK);
+                applyStatus('stored');
+            } else if (found.status === 'missing') {
+                keyRow.set_text('');
+                applyStatus('required');
+            } else {
+                keyRow.set_text('');
+                applyStatus('keyring');
+            }
+        };
+
+        const runTestAgain = async () => {
+            const providerId = currentProviderId();
+            if (providerId === 'none' || busy)
+                return;
+            const gen = ++opGen;
+            confirmRow.visible = false;
+            keyRow.remove_css_class('error');
+            setBusy(true);
+            applyStatus('testing');
+
+            const found = await store.lookup(providerId, { interactive: true });
+            if (gen !== opGen)
+                return;
+            if (found.status === 'missing') {
+                setBusy(false);
+                keyRow.set_text('');
+                applyStatus('required');
+                return;
+            }
+            if (found.status !== 'ok') {
+                setBusy(false);
+                applyStatus('keyring');
+                return;
+            }
+            const rawStored = found.key;
+            const storedKey = typeof rawStored === 'string' ? rawStored.trim() : '';
+            if (!storedKey) {
+                setBusy(false);
+                keyRow.set_text('');
+                applyStatus('required');
+                return;
+            }
+
+            const result = await runValidate(providerId, storedKey);
+            if (gen !== opGen)
+                return;
+            setBusy(false);
+            if (result.outcome === 'valid') {
+                bumpRev();
+                keyRow.set_text(AQI_KEY_MASK);
+                applyStatus(result.coverage === 'none' ? 'no-station' : 'verified');
+            } else if (result.outcome === 'invalid') {
+                applyStatus('invalid');
+            } else {
+                applyStatus(result.outcome);
+            }
+        };
+
+        const runSubmit = async () => {
+            const providerId = currentProviderId();
+            if (providerId === 'none' || busy)
+                return;
+            const raw = keyRow.get_text();
+            if (raw === AQI_KEY_MASK) {
+                await runTestAgain();
+                return;
+            }
+            const clean = stripKey(raw);
+            if (!clean)
+                return;
+
+            const gen = ++opGen;
+            confirmRow.visible = false;
+            keyRow.remove_css_class('error');
+            setBusy(true);
+            applyStatus('testing');
+
+            const result = await runValidate(providerId, clean);
+            if (gen !== opGen)
+                return;
+            if (result.outcome === 'invalid') {
+                setBusy(false);
+                applyStatus('invalid');
+                return;
+            }
+
+            const saved = await store.store(providerId, clean);
+            if (gen !== opGen)
+                return;
+            setBusy(false);
+            if (saved.status !== 'ok') {
+                applyStatus('keyring');
+                return;
+            }
+            bumpRev();
+            keyRow.set_text(AQI_KEY_MASK);
+            if (result.outcome === 'valid')
+                applyStatus(result.coverage === 'none' ? 'no-station' : 'verified');
+            else
+                applyStatus(result.outcome);
+        };
+
+        const runRemove = async () => {
+            const providerId = currentProviderId();
+            if (providerId === 'none' || busy)
+                return;
+            const gen = ++opGen;
+            cancelValidation();
+            confirmRow.visible = false;
+            setBusy(true);
+
+            const removed = await store.clear(providerId);
+            if (gen !== opGen)
+                return;
+            setBusy(false);
+            if (removed.status === 'ok' || removed.status === 'missing') {
+                bumpRev();
+                keyRow.remove_css_class('error');
+                keyRow.set_text('');
+                applyStatus('required');
+            } else {
+                applyStatus('keyring');
+            }
+        };
+
+        providerRow.connect('notify::selected', () => {
+            const id = currentProviderId();
+            settings.set_string('aqi-provider', id);
+            loadProvider(id);
+        });
+        keyRow.connect('changed', () => {
+            keyRow.remove_css_class('error');
+            syncApplyButton();
+        });
+        keyRow.connect('entry-activated', () => {
+            runSubmit();
+        });
+        applyBtn.connect('clicked', () => {
+            runSubmit();
+        });
+        testBtn.connect('clicked', () => {
+            runTestAgain();
+        });
+        removeBtn.connect('clicked', () => {
+            if (!busy)
+                confirmRow.visible = true;
+        });
+        keepBtn.connect('clicked', () => {
+            confirmRow.visible = false;
+        });
+        confirmRemoveBtn.connect('clicked', () => {
+            runRemove();
+        });
+        getKeyRow.connect('activated', () => {
+            const providerMeta = AQI_PROVIDERS[currentProviderId()];
+            if (providerMeta)
+                openUri(getKeyRow.get_root() ?? null, providerMeta.keyUrl);
+        });
+        if (window) {
+            window.connect('close-request', () => {
+                opGen++;
+                cancelValidation();
+                store.cancel();
+                statusSpinner.spinning = false;
+                return false;
+            });
+        }
+
+        loadProvider(currentProviderId());
+        return group;
     }
 
     _buildUpdatesGroup(settings) {
