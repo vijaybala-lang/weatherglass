@@ -14,16 +14,20 @@ plain ES modules loaded into the shell's GJS process.
 
 | File | Responsibility |
 |------|----------------|
-| `extension.js` | Entry point: the `Extension` subclass, `WeatherIndicator` (the panel button), `WeatherCoordinator` (fetch scheduling), `SystemThemeWatcher` (dark-mode + accent), accent palette |
-| `weather.js` | All network I/O: `get()` (the one HTTP helper), three provider adapters, `WeatherClient`, auto-location chain (GeoClue → IP), consent desktop-entry, scene/sun/day-slice pure helpers |
-| `menu.js` | `ForecastPanel` (the card), `SkyArea` (animated backdrop), `ChartArea` (morphing hourly chart) |
+| `extension.js` | Entry point: the `Extension` subclass, `WeatherIndicator` (the panel button), `WeatherCoordinator` (weather + AQI fetch scheduling), `SystemThemeWatcher` (dark-mode + accent), accent palette |
+| `weather.js` | All weather network I/O: `getText()` / `get()` (the single HTTP helper), `HttpError`, `redactUrl`, three provider adapters, `WeatherClient`, auto-location chain (GeoClue → IP), consent desktop-entry, scene/sun/day-slice pure helpers |
+| `aqi.js` | Shell-free air quality contract, US EPA AQI calculator, unit normalization, AirNow / OpenAQ v3 parsers, `AqiError`, and secret redaction |
+| `aqi-client.js` | Shell-free AirNow and OpenAQ v3 HTTP adapters, `AqiClient` cache/back-off/auth-pause state machine, and `validateAqiKey` |
+| `aqi-view.js` | Shell-free gettext string table (all air quality msgids as `N_()` literals) and card / Preferences view models |
+| `aqi-secret.js` | Shell-free async `libsecret` keyring wrapper (`AqiSecretStore`) over dynamically imported `gi://Secret?version=1` |
+| `menu.js` | `ForecastPanel` (the card, unified advisory + AQI accordion stack), `SkyArea` (animated backdrop), `ChartArea` (morphing hourly chart) |
 | `chart.js` | Chart painting, ink referee exports (`pickInk`, `judgeInk`), morph math (`lerp`, `morphPair`, `ease`) |
 | `painter.js` | Card/icon surface painting; ground-aware ink decisions |
 | `ink-policy.js` | WCAG contrast geometry over sampled glyph boxes (internal math) |
 | `sky.js` | Sky backdrop palettes + surface sampling grids |
 | `moon.js` | Real lunar-phase geometry (almanac-searched, not fabricated) |
-| `animation.js` | `WeatherIcon` — the panel icon, painted per scene |
-| `prefs.js` | Preferences window — a separate process (see below) |
+| `animation.js` | `WeatherIcon` and `WarningIcon` (with `palette: 'dense'` for card advisories) |
+| `prefs.js` | Preferences window — a separate process (see below), including the Air quality key lifecycle group |
 
 ### Who holds whom
 
@@ -290,6 +294,37 @@ does service it.
 
 `WeatherCoordinator` owns **all** its `timeout` sources and removes
 them inline in `destroy()` — the pattern the review engine accepts.
+
+### Air quality pipeline
+
+Optional air quality (US EPA AirNow and OpenAQ v3, off by default via
+`aqi-provider = 'none'`) runs **beside** the weather pipeline, never
+inside it:
+
+- `WeatherCoordinator.fetch()` paints the weather forecast first and then
+  fires `_resolveAqi(data.latitude, data.longitude)` without awaiting it.
+  Every air quality failure hides the AQI row silently and never touches
+  the weather error path or panel icon.
+- The four AQI modules (`aqi.js`, `aqi-client.js`, `aqi-view.js`,
+  `aqi-secret.js`) are **shell-free** (no `St`, `Clutter`, `Gtk`, `Gdk`,
+  or `Adw` imports), so both the shell process and `prefs.js` import them
+  safely, plain `gjs -m` unit tests load them directly, and `app/` can
+  reuse them in v2.
+- All HTTP requests reuse `weather.js`'s `getText()` helper. API keys
+  live exclusively in the desktop keyring (`AqiSecretStore`): the shell
+  process performs only non-interactive lookups (`Secret.password_search`
+  without `UNLOCK`), while `prefs.js` owns interactive validation,
+  storage, and removal and increments `aqi-credentials-rev` in GSettings
+  so the running shell refreshes live.
+- `ForecastPanel` renders the neutral dark-glass AQI row last in the
+  unified `.aw-alerts` single-open accordion (`setAqi()` defers appear/
+  disappear while the menu is open; `flushAqi()` applies parked updates
+  on open/close; `clearAqi()` removes the row when set to Off).
+
+See [`air-quality.md`](air-quality.md) for the complete architecture,
+normalized reading contract, US EPA AQI math and source documents,
+failure matrix, keyring rules, test seams, QA helpers, operator gates,
+and v1 divergences.
 
 ---
 
