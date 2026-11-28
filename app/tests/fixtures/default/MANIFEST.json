@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "pinnedNowIso": "2026-11-28T07:05:48Z",
+  "pinnedNowMs": 1795849548000,
+  "userAgent": "dev.vijaybala.weatherglassapp/1.0 (standalone GJS app)",
+  "files": {
+    "bengaluru.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "Bengaluru",
+      "latitude": 12.9716,
+      "longitude": 77.5946,
+      "timezone": "Asia/Kolkata",
+      "capturedAtIso": "2026-11-28T07:05:48Z"
+    },
+    "san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T07:05:48Z"
+    },
+    "london.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "London",
+      "latitude": 51.5072,
+      "longitude": -0.1276,
+      "timezone": "Europe/London",
+      "capturedAtIso": "2026-11-28T07:05:48Z"
+    },
+    "tokyo.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "Tokyo",
+      "latitude": 35.6895,
+      "longitude": 139.6917,
+      "timezone": "Asia/Tokyo",
+      "capturedAtIso": "2026-11-28T07:05:48Z"
+    },
+    "geocode-berlin.json": {
+      "kind": "live",
+      "source": "open-meteo-geocoding",
+      "query": "Berlin",
+      "capturedAtIso": "2026-11-28T07:05:48Z"
+    },
+    "alerts-nws-empty.json": {
+      "kind": "synthetic",
+      "source": "noaa-nws",
+      "note": "Empty GeoJSON FeatureCollection for offline default runs"
+    },
+    "alerts-met-empty.json": {
+      "kind": "synthetic",
+      "source": "met-norway",
+      "note": "Empty MET Norway metalerts FeatureCollection"
+    },
+    "alerts-eccc-empty.json": {
+      "kind": "synthetic",
+      "source": "eccc-canada",
+      "note": "Empty ECCC GeoMet FeatureCollection"
+    },
+    "alerts-meteoalarm-empty.xml": {
+      "kind": "synthetic",
+      "source": "meteoalarm",
+      "note": "Empty Atom feed for MeteoAlarm"
+    }
+  }
+}
