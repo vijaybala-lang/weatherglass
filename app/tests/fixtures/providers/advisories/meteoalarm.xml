@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:cap="urn:oasis:names:tc:emergency:cap:1.2">
+  <title>MeteoAlarm Germany</title>
+  <entry>
+    <title>Yellow Wind Warning issued for Germany - Berlin</title>
+    <cap:identifier>2.49.0.0.276.0.DWD.berlin.active.1</cap:identifier>
+    <cap:status>Actual</cap:status>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:event>Wind Gusts</cap:event>
+    <cap:severity>Moderate</cap:severity>
+    <cap:certainty>Likely</cap:certainty>
+    <cap:urgency>Expected</cap:urgency>
+    <cap:sent>2026-11-28T08:10:37Z</cap:sent>
+    <cap:onset>2026-11-28T08:10:37Z</cap:onset>
+    <cap:expires>2026-11-28T21:10:37Z</cap:expires>
+    <cap:areaDesc>Stadt Berlin</cap:areaDesc>
+    <link rel="related" type="application/cap+xml" href="https://feeds.meteoalarm.org/api/v1/warnings/feeds-germany/berlin-active-1.xml"/>
+  </entry>
+  <entry>
+    <title>Red Storm Warning issued for Germany - Berlin</title>
+    <cap:identifier>2.49.0.0.276.0.DWD.berlin.expired.1</cap:identifier>
+    <cap:status>Actual</cap:status>
+    <cap:message_type>Alert</cap:message_type>
+    <cap:event>Severe Thunderstorm</cap:event>
+    <cap:severity>Severe</cap:severity>
+    <cap:certainty>Observed</cap:certainty>
+    <cap:urgency>Immediate</cap:urgency>
+    <cap:sent>2026-11-27T23:10:37Z</cap:sent>
+    <cap:onset>2026-11-27T23:10:37Z</cap:onset>
+    <cap:expires>2026-11-28T07:10:37Z</cap:expires>
+    <cap:areaDesc>Stadt Berlin</cap:areaDesc>
+  </entry>
+</feed>

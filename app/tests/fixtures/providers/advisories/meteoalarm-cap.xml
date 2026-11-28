@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<alert xmlns="urn:oasis:names:tc:emergency:cap:1.2">
+  <identifier>2.49.0.0.276.0.DWD.berlin.active.1</identifier>
+  <sender>opendata@dwd.de</sender>
+  <sent>2026-11-28T08:10:37Z</sent>
+  <status>Actual</status>
+  <msgType>Alert</msgType>
+  <info>
+    <language>en-GB</language>
+    <category>Met</category>
+    <event>Wind Gusts</event>
+    <urgency>Expected</urgency>
+    <severity>Moderate</severity>
+    <certainty>Likely</certainty>
+    <onset>2026-11-28T08:10:37Z</onset>
+    <expires>2026-11-28T21:10:37Z</expires>
+    <senderName>Deutscher Wetterdienst</senderName>
+    <headline>Official WARNING of WIND GUSTS</headline>
+    <description>There is a risk of wind gusts up to 65 km/h from the west.</description>
+    <instruction>Watch out for falling branches.</instruction>
+    <parameter>
+      <valueName>awareness_level</valueName>
+      <value>2; yellow; Moderate</value>
+    </parameter>
+    <area>
+      <areaDesc>Stadt Berlin</areaDesc>
+      <polygon>52.33,13.08 52.33,13.76 52.68,13.76 52.68,13.08 52.33,13.08</polygon>
+    </area>
+  </info>
+</alert>

@@ -1,10 +1,11 @@
 // providers/open-meteo.js — Open-Meteo adapter emitting CanonicalForecast schema 2.
-// Foundation implements best_match; the providers workstream adds all 8 models
-// and model fallback rules.
+// Supports all 8 selectable Open-Meteo models with a single request shape,
+// horizon trimming, per-element precipitation probability derivation, polar
+// day/night handling, and strict model-fallback classification helpers.
 // Port source pin: extension/weather.js at commit f7f1e2febacae9beeafc6a9014e8666c93f2aca0
 // (blob 1ecc5b529a657e76db7be5fc72e586a5d88e526e).
 
-import { httpGetJson } from '../http.js';
+import { HttpError, httpGetJson } from '../http.js';
 import { clock } from '../clock.js';
 import {
     isValidZone, zoneOffsetSec, naiveMs, cityNowIso, cityNaiveToInstant,
@@ -36,9 +37,9 @@ const DAILY_FIELDS = [
     'precipitation_hours', 'daylight_duration',
 ];
 
-export function forecastUrl(lat, lon, days = FORECAST_DAYS, { timezone = 'auto' } = {}) {
+export function forecastUrl(lat, lon, days = FORECAST_DAYS, { timezone = 'auto', model = 'best_match' } = {}) {
     const tz = timezone && timezone !== 'auto' ? encodeURIComponent(timezone) : 'auto';
-    return [
+    const parts = [
         OPEN_METEO_FORECAST_API, '?latitude=', Number(lat).toString(),
         '&longitude=', Number(lon).toString(),
         '&current=', CURRENT_FIELDS.join(','),
@@ -47,7 +48,38 @@ export function forecastUrl(lat, lon, days = FORECAST_DAYS, { timezone = 'auto' 
         '&timezone=', tz,
         '&forecast_days=', String(days),
         '&temperature_unit=celsius&wind_speed_unit=kmh',
-    ].join('');
+    ];
+    if (model && model !== 'best_match')
+        parts.push('&models=', encodeURIComponent(model));
+    return parts.join('');
+}
+
+/** Minimal one-shot timezone resolver URL used only by MET Norway when a city
+ *  has no saved/geocoder/IP IANA zone (design-doc.md §4.4 step 5). */
+export function resolverUrl(lat, lon) {
+    return `${OPEN_METEO_FORECAST_API}?latitude=${Number(lat)}`
+        + `&longitude=${Number(lon)}&current=is_day&timezone=auto&forecast_days=1`;
+}
+
+/** Resolve an IANA time zone for coordinates via one minimal Open-Meteo call.
+ *  Returns a valid IANA zone string, or null if unavailable. */
+export async function resolveZoneViaOpenMeteo(latitude, longitude) {
+    const raw = await httpGetJson(resolverUrl(latitude, longitude));
+    const zone = typeof raw?.timezone === 'string' ? raw.timezone.trim() : '';
+    return isValidZone(zone) ? zone : null;
+}
+
+/** True iff `err` is an Open-Meteo HTTP 400 carrying JSON `{ error: true }`,
+ *  the only HTTP error eligible for model fallback to best_match (§4.3). */
+export function isOmModel400(err) {
+    if (!(err instanceof HttpError) || err.status !== 400 || !err.body)
+        return false;
+    try {
+        const parsed = JSON.parse(err.body);
+        return parsed?.error === true;
+    } catch {
+        return false;
+    }
 }
 
 function arr(a, i) {
@@ -68,12 +100,26 @@ function stampOrNull(v) {
     return /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s) ? s : null;
 }
 
+/** True iff a 200 Open-Meteo response has null current temperature AND all-null
+ *  first 24 hourly temperatures (eligible for model fallback to best_match, §4.3). */
+export function isAllNullCore(raw) {
+    if (!raw || typeof raw !== 'object') return false;
+    if (fin(raw.current?.temperature_2m) !== null) return false;
+    const temps = raw.hourly?.temperature_2m;
+    if (!Array.isArray(temps) || temps.length === 0) return true;
+    const limit = Math.min(24, temps.length);
+    for (let i = 0; i < limit; i++) {
+        if (fin(temps[i]) !== null) return false;
+    }
+    return true;
+}
+
 export const openMeteoAdapter = {
     id: 'open-meteo',
 
-    async request({ latitude, longitude, tz = null, days = FORECAST_DAYS }) {
+    async request({ latitude, longitude, tz = null, days = FORECAST_DAYS, model = 'best_match' }) {
         const tzParam = tz?.iana && isValidZone(tz.iana) ? tz.iana : 'auto';
-        const url = forecastUrl(latitude, longitude, days, { timezone: tzParam });
+        const url = forecastUrl(latitude, longitude, days, { timezone: tzParam, model });
         return httpGetJson(url);
     },
 
@@ -93,7 +139,7 @@ export const openMeteoAdapter = {
         const derived = [];
 
         // Resolve IANA time zone: prefer valid response timezone, then caller tz.
-        const rawTz = typeof raw.timezone === 'string' ? raw.timezone : '';
+        const rawTz = typeof raw.timezone === 'string' ? raw.timezone.trim() : '';
         let tz = null;
         if (isValidZone(rawTz)) {
             tz = {
@@ -144,8 +190,8 @@ export const openMeteoAdapter = {
         }
 
         // Hourly series: trim horizon at the first trailing null in populated core
-        // series (matching extension/weather.js:440-448) before computing derived
-        // precipProb so tail nulls never falsely mark hourly.precipProb as derived.
+        // series (matching extension/weather.js:440-448) before deriving precipProb
+        // so tail nulls never falsely mark hourly.precipProb as derived.
         const rawTimes = Array.isArray(h.time) ? h.time.map(s => String(s).slice(0, 16)) : [];
         const rawTemp = rawTimes.map((_, i) => fin(arr(h.temperature_2m, i)));
         const rawWind = rawTimes.map((_, i) => fin(arr(h.wind_speed_10m, i)));
@@ -187,22 +233,34 @@ export const openMeteoAdapter = {
         };
         if (hourlyPrecipDerived) derived.push('hourly.precipProb');
 
-        // Daily series
+        // Daily series: trim at the first row missing tmax/tmin BEFORE checking
+        // daily.precipProb derivation so dropped tail days beyond a model's
+        // horizon never falsely mark daily.precipProb as derived.
         const nDays = Math.min(d.time?.length ?? 0, daysLimit);
         let dailyPrecipDerived = false;
-        const daily = [];
+        const trimmedDaily = [];
         for (let i = 0; i < nDays; i++) {
+            const tmax = fin(arr(d.temperature_2m_max, i));
+            const tmin = fin(arr(d.temperature_2m_min, i));
+            if (tmax === null || tmin === null) break;
+
             const date = String(arr(d.time, i) ?? '').slice(0, 10);
             let sunrise = stampOrNull(arr(d.sunrise, i));
             let sunset = stampOrNull(arr(d.sunset, i));
             let daylightSec = fin(arr(d.daylight_duration, i));
             let sunSource = 'provider';
-            if ((!sunrise || !sunset) && isValidZone(tz.iana) && date) {
+            const looksPolar = (sunrise && sunset && sunrise === sunset)
+                || daylightSec === 0
+                || (daylightSec !== null && daylightSec >= 86400);
+            if ((!sunrise || !sunset || looksPolar) && isValidZone(tz.iana) && date) {
                 const st = sunTimes(latitude, longitude, date, tz.iana);
                 sunrise = st.sunrise;
                 sunset = st.sunset;
-                daylightSec = daylightSec ?? st.daylightSec;
                 sunSource = st.sunSource;
+                if (st.sunSource === 'polar-day' || st.sunSource === 'polar-night')
+                    daylightSec = st.daylightSec;
+                else
+                    daylightSec = daylightSec ?? st.daylightSec;
             }
             let precipProb = fin(arr(d.precipitation_probability_max, i));
             if (precipProb === null && hourly.time.length && date) {
@@ -216,11 +274,11 @@ export const openMeteoAdapter = {
                     dailyPrecipDerived = true;
                 }
             }
-            daily.push({
+            trimmedDaily.push({
                 date,
                 code: intOrNull(arr(d.weather_code, i)),
-                tmax: fin(arr(d.temperature_2m_max, i)),
-                tmin: fin(arr(d.temperature_2m_min, i)),
+                tmax,
+                tmin,
                 feelsMax: fin(arr(d.apparent_temperature_max, i)),
                 feelsMin: fin(arr(d.apparent_temperature_min, i)),
                 precipProb,
@@ -237,8 +295,6 @@ export const openMeteoAdapter = {
             });
         }
         if (dailyPrecipDerived) derived.push('daily.precipProb');
-        const dayEnd = daily.findIndex(row => row.tmax === null || row.tmin === null);
-        const trimmedDaily = dayEnd === -1 ? daily : daily.slice(0, dayEnd);
 
         const observedAtUtcMs = typeof c.time === 'string' && isValidZone(tz.iana)
             ? cityNaiveToInstant(c.time, tz.iana)
@@ -252,7 +308,7 @@ export const openMeteoAdapter = {
             tz,
             meta: {
                 requestedProvider: ctx.requestedProvider ?? 'open-meteo',
-                requestedOmModel: ctx.requestedOmModel ?? 'best_match',
+                requestedOmModel: ctx.requestedOmModel !== undefined ? ctx.requestedOmModel : 'best_match',
                 servedProvider: 'open-meteo',
                 servedOmModel: ctx.servedOmModel ?? 'best_match',
                 providerFallback: Boolean(ctx.providerFallback),

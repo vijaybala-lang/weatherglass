@@ -175,7 +175,7 @@ export class ProviderError extends Error {
 
 /** Provider × field capability matrix (design-doc.md §4.3, the AC-4 oracle).
  *  V    = reported by provider (always present)
- *  V?   = reported when available for this place/model, else null
+ *  V?   = reported when available for this place/model/period, else null
  *  D    = derived by stated rule and recorded in meta.derived
  *  N    = always null
  *  V|D  = reported when present, else derived
@@ -250,7 +250,7 @@ export const CAPABILITIES = Object.freeze({
         'daily.sunrise': 'D',
         'daily.sunset': 'D',
         'daily.daylightSec': 'D',
-        'daily.uv': 'D',
+        'daily.uv': 'D|N',
         'daily.windMax': 'D',
         'daily.gustMax': 'V?',
         'daily.windDir': 'D',
@@ -280,8 +280,8 @@ export const CAPABILITIES = Object.freeze({
         'current.cape': 'N',
         'daily.date': 'D',
         'daily.code': 'D',
-        'daily.tmax': 'V',
-        'daily.tmin': 'V',
+        'daily.tmax': 'V?',
+        'daily.tmin': 'V?',
         'daily.feelsMax': 'N',
         'daily.feelsMin': 'N',
         'daily.precipProb': 'V',
@@ -321,6 +321,126 @@ export function precipProbFrom(amountMm, cloudPct = 0) {
     if (mm >= 0.05)
         return Math.min(100, Math.round(40 + 60 * (1 - Math.exp(-mm))));
     return Math.round(Math.min(40, (Number(cloudPct) || 0) * 0.4));
+}
+
+/** AGNOS symbol_code -> closest WMO 4677 code.
+ *  Ported from extension/weather.js:468-493 (commit f7f1e2f, blob 1ecc5b529a...);
+ *  unknown or empty input returns null (design-doc.md §4.3). */
+export function agnosToWmo(symbol) {
+    if (typeof symbol !== 'string') return null;
+    const cleanSymbol = symbol.trim().toLowerCase().replace(/_(?:day|night|polartwilight)$/, '');
+    if (!cleanSymbol)
+        return null;
+    const heavy = cleanSymbol.includes('heavy');
+    const light = cleanSymbol.includes('light') || cleanSymbol.includes('lght');
+    const shower = cleanSymbol.includes('shower') || cleanSymbol.includes('periods');
+    if (cleanSymbol.includes('hail'))
+        return cleanSymbol.includes('thunder') || heavy ? 99 : 96;
+    if (cleanSymbol.includes('thunder'))
+        return 95;
+    if (cleanSymbol.includes('clearsky')) return 0;
+    if (cleanSymbol.includes('fair')) return 1;
+    if (cleanSymbol.includes('partlycloudy')) return 2;
+    if (cleanSymbol.includes('fog')) return 45;
+    if (cleanSymbol.includes('cloudy')) return 3;
+    if (cleanSymbol.includes('sleet') || cleanSymbol.includes('ice')
+        || (cleanSymbol.includes('rain') && cleanSymbol.includes('snow')))
+        return light ? 66 : 67;
+    if (cleanSymbol.includes('drizzle')) return light ? 51 : heavy ? 55 : 53;
+    if (cleanSymbol.includes('snow'))
+        return shower ? (heavy ? 86 : 85) : (light ? 71 : heavy ? 75 : 73);
+    if (cleanSymbol.includes('rain'))
+        return shower ? (light ? 80 : heavy ? 82 : 81) : (light ? 61 : heavy ? 65 : 63);
+    return null;
+}
+
+/** NWS English weather phrase -> closest WMO 4677 code.
+ *  Ported from extension/weather.js:633-667 (commit f7f1e2f, blob 1ecc5b529a...);
+ *  unknown or empty input returns null (design-doc.md §4.3). */
+export function nwsTextToWmo(text) {
+    if (typeof text !== 'string') return null;
+    const lowerText = text.trim().toLowerCase();
+    if (!lowerText)
+        return null;
+    if (lowerText.includes('thunder') || lowerText.includes('storm'))
+        return lowerText.includes('hail') ? 99 : 95;
+    if (lowerText.includes('sleet') || lowerText.includes('freezing rain')
+        || lowerText.includes('freezing drizzle') || lowerText.includes('wintry mix')
+        || (lowerText.includes('snow') && lowerText.includes('rain')))
+        return 67;
+    if (lowerText.includes('fog') || lowerText.includes('mist') || lowerText.includes('haze')
+        || lowerText.includes('smoke'))
+        return 45;
+    if (lowerText.includes('snow') || lowerText.includes('blizzard') || lowerText.includes('flurr')) {
+        if (lowerText.includes('shower'))
+            return lowerText.includes('heavy') ? 86 : 85;
+        return lowerText.includes('blizzard') || lowerText.includes('heavy') ? 75
+            : lowerText.includes('light') || lowerText.includes('flurr') ? 71 : 73;
+    }
+    if (lowerText.includes('drizzle'))
+        return lowerText.includes('heavy') ? 55 : 51;
+    if (lowerText.includes('rain') || lowerText.includes('shower')) {
+        if (lowerText.includes('shower'))
+            return lowerText.includes('heavy') ? 82 : lowerText.includes('light') ? 80 : 81;
+        return lowerText.includes('heavy') ? 65 : lowerText.includes('light') ? 61 : 63;
+    }
+    if (lowerText.includes('overcast') || lowerText.includes('mostly cloudy')
+        || lowerText.includes('scattered') || lowerText.includes('widespread'))
+        return 3;
+    if (lowerText.includes('partly') || lowerText.includes('mostly clear')
+        || lowerText.includes('mostly sunny') || lowerText.includes('few clouds'))
+        return 2;
+    if (lowerText.includes('cloud'))
+        return 3;
+    if (/\b(?:sunny|clear|fair|dry|frost|breezy|windy|calm|hot|warm|cool|cold)\b/.test(lowerText))
+        return 0;
+    return null;
+}
+
+/** Max numeric value in an NWS string like '10 to 15 mph' or '57', else null.
+ *  Ported from extension/weather.js:670-673 (commit f7f1e2f, blob 1ecc5b529a...). */
+export function nwsNum(text) {
+    if (text == null) return null;
+    if (typeof text === 'number') return Number.isFinite(text) ? text : null;
+    const matches = String(text).match(/-?\d+(?:\.\d+)?/g);
+    return matches ? Math.max(...matches.map(Number)) : null;
+}
+
+/** NWS wind phrase -> km/h ('10 to 15 mph', '12 kt', 'Calm' -> 0).
+ *  Ported from extension/weather.js:676-685 (commit f7f1e2f, blob 1ecc5b529a...);
+ *  unknown or empty input returns null (design-doc.md §4.3). */
+export function nwsWindKmh(text) {
+    if (text == null) return null;
+    const raw = String(text).trim();
+    if (!raw) return null;
+    const lower = raw.toLowerCase();
+    if (lower === 'calm') return 0;
+    const num = nwsNum(raw);
+    if (num === null) return null;
+    if (lower.includes('kt') || lower.includes('knot')) return num * 1.852;
+    if (lower.includes('km')) return num;
+    if (lower.includes('m/s')) return num * 3.6;
+    return num * 1.60934;
+}
+
+const COMPASS_DEG = Object.freeze({
+    N: 0, NNE: 22.5, NE: 45, ENE: 67.5,
+    E: 90, ESE: 112.5, SE: 135, SSE: 157.5,
+    S: 180, SSW: 202.5, SW: 225, WSW: 247.5,
+    W: 270, WNW: 292.5, NW: 315, NNW: 337.5,
+});
+
+/** 16-point NWS compass direction string -> degrees [0, 360), or null if unknown. */
+export function nwsCompassToDeg(dir) {
+    if (typeof dir !== 'string') return null;
+    const key = dir.trim().toUpperCase();
+    return Object.prototype.hasOwnProperty.call(COMPASS_DEG, key) ? COMPASS_DEG[key] : null;
+}
+
+/** Convert an NWS temperature reading to °C, or null if non-finite. */
+export function nwsTempC(val, unit) {
+    if (val === null || val === undefined || !Number.isFinite(val)) return null;
+    return String(unit ?? '').toUpperCase() === 'F' ? ((val - 32) * 5) / 9 : val;
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;

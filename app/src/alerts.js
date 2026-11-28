@@ -1,16 +1,23 @@
 // alerts.js — multi-source weather advisory layer (NOAA NWS, MET Norway,
 // ECCC GeoMet Canada, MeteoAlarm CAP/Atom). All HTTP goes through http.js.
-// Pure helpers activeAlerts() and maxAlertLevel() drive UI badges and lists.
+// Sources convert timestamps into city-local naive ISO via isoInstantToCityNaive,
+// and expiry is evaluated against cityNowIso from the injected clock.
+// Port source pin: extension/weather.js at commit f7f1e2febacae9beeafc6a9014e8666c93f2aca0
+// (blob 1ecc5b529a657e76db7be5fc72e586a5d88e526e).
 
 import GLib from 'gi://GLib?version=2.0';
 import { HttpError, httpGetJson, httpGetText } from './http.js';
-import { wallNaiveStamp } from './timezone.js';
+import { clock } from './clock.js';
+import {
+    isValidZone, cityNowIso, isoInstantToCityNaive, wallNaiveStamp,
+} from './timezone.js';
 
 export const NOAA_NWS_API = 'https://api.weather.gov';
 export const MET_ALERTS_API = 'https://api.met.no/weatherapi/metalerts/2.0/current.json';
 
 const SEVERITY_LEVEL = { Minor: 1, Moderate: 2, Severe: 3, Extreme: 3 };
 const COLOUR_LEVEL = { yellow: 1, orange: 2, red: 3 };
+const HAS_TZ_DESIGNATOR_RE = /(?:Z|[+-]\d{2}:?\d{2})$/i;
 
 function queryString(params) {
     return Object.entries(params)
@@ -30,7 +37,28 @@ function cleanAlertText(raw) {
         .join('\n\n');
 }
 
-export function parseNwsAlerts(raw) {
+function makeConverter({ timezone = null, utcToLocal = null, cityOffsetMs = null } = {}) {
+    if (typeof utcToLocal === 'function') return utcToLocal;
+    if (isValidZone(timezone)) return iso => isoInstantToCityNaive(iso, timezone);
+    if (typeof cityOffsetMs === 'number' && Number.isFinite(cityOffsetMs))
+        return iso => wallNaiveStamp(Date.parse(iso) + cityOffsetMs);
+    return null;
+}
+
+function convertStamp(iso, converter) {
+    if (!iso) return null;
+    const raw = String(iso).trim();
+    if (!raw) return null;
+    if (converter && HAS_TZ_DESIGNATOR_RE.test(raw)) {
+        const converted = converter(raw);
+        if (converted) return converted;
+    }
+    const slice = raw.slice(0, 16);
+    return slice || null;
+}
+
+export function parseNwsAlerts(raw, ctx = {}) {
+    const converter = makeConverter(ctx);
     const alerts = [];
     for (const feature of raw?.features ?? []) {
         const p = feature?.properties ?? {};
@@ -38,7 +66,7 @@ export function parseNwsAlerts(raw) {
         if (p.messageType && p.messageType !== 'Alert' && p.messageType !== 'Update') continue;
         const cats = Array.isArray(p.category) ? p.category : [p.category];
         if (p.category && !cats.includes('Met')) continue;
-        const startsAt = String(p.onset ?? p.effective ?? p.sent ?? '').slice(0, 16);
+        const startsAt = convertStamp(p.onset ?? p.effective ?? p.sent ?? '', converter);
         if (!startsAt) continue;
         alerts.push({
             id: String(p.id ?? startsAt + (p.event ?? '')),
@@ -50,8 +78,8 @@ export function parseNwsAlerts(raw) {
             urgency: p.urgency ?? null,
             startsAt,
             // ends (event over) wins over expires (message stale)
-            endsAt: String(p.ends ?? p.expires ?? '').slice(0, 16) || null,
-            issuedAt: String(p.sent ?? '').slice(0, 16) || null,
+            endsAt: convertStamp(p.ends ?? p.expires ?? '', converter),
+            issuedAt: convertStamp(p.sent ?? '', converter),
             description: cleanAlertText(p.description),
             instruction: cleanAlertText(p.instruction) || null,
             areas: String(p.areaDesc ?? '').split(';').map(s => s.trim()).filter(Boolean),
@@ -63,12 +91,19 @@ export function parseNwsAlerts(raw) {
     return alerts;
 }
 
-export function parseMetAlerts(raw, cityOffsetOrFn = 0) {
+export function parseMetAlerts(raw, zoneOrOffsetOrFn = 0) {
     const alerts = [];
     const isoRe = /\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})/g;
-    const toCity = typeof cityOffsetOrFn === 'function'
-        ? cityOffsetOrFn
-        : iso => wallNaiveStamp(Date.parse(iso) + cityOffsetOrFn);
+    let toCity;
+    if (typeof zoneOrOffsetOrFn === 'function')
+        toCity = zoneOrOffsetOrFn;
+    else if (typeof zoneOrOffsetOrFn === 'string' && isValidZone(zoneOrOffsetOrFn))
+        toCity = iso => isoInstantToCityNaive(iso, zoneOrOffsetOrFn);
+    else if (zoneOrOffsetOrFn && typeof zoneOrOffsetOrFn === 'object')
+        toCity = makeConverter(zoneOrOffsetOrFn) ?? (iso => String(iso).slice(0, 16));
+    else
+        toCity = iso => wallNaiveStamp(Date.parse(iso) + (Number(zoneOrOffsetOrFn) || 0));
+
     for (const feature of raw?.features ?? []) {
         const p = feature?.properties ?? {};
         if (p.status && p.status !== 'Actual') continue;
@@ -77,6 +112,8 @@ export function parseMetAlerts(raw, cityOffsetOrFn = 0) {
         const onsetUtc = titleTimes[0] ?? '';
         const endsUtc = p.eventEndingTime ?? titleTimes[1] ?? '';
         if (!onsetUtc) continue;
+        const startsAt = toCity(onsetUtc);
+        if (!startsAt) continue;
         const native = COLOUR_LEVEL[String(p.riskMatrixColor ?? '').toLowerCase()]
             ?? COLOUR_LEVEL[(String(p.awareness_level ?? '').split(';')[1] ?? '').trim()];
         alerts.push({
@@ -87,7 +124,7 @@ export function parseMetAlerts(raw, cityOffsetOrFn = 0) {
             severityLabel: p.severity ?? '',
             certainty: p.certainty ?? null,
             urgency: null,
-            startsAt: toCity(onsetUtc),
+            startsAt,
             endsAt: endsUtc ? toCity(endsUtc) : null,
             issuedAt: null,
             description: cleanAlertText(p.description),
@@ -126,7 +163,7 @@ function distKm(lat1, lon1, lat2, lon2) {
 
 export function parseEcccAlerts(raw, ctx = {}) {
     const lang = ctx.language === 'fr' ? 'fr' : 'en';
-    const utcToLocal = ctx.utcToLocal ?? (iso => iso.slice(0, 16));
+    const utcToLocal = makeConverter(ctx) ?? (iso => String(iso ?? '').slice(0, 16));
     const alerts = [];
     for (const feature of raw?.features ?? []) {
         const p = feature?.properties ?? {};
@@ -141,6 +178,8 @@ export function parseEcccAlerts(raw, ctx = {}) {
         if (!ringHit)
             continue;
         const name = p[`alert_name_${lang}`] ?? p.alert_name_en ?? '';
+        const startsAt = utcToLocal(p.validity_datetime ?? p.publication_datetime);
+        if (!startsAt) continue;
         alerts.push({
             id: String(p.id ?? p.feature_id ?? name),
             event: name.charAt(0).toUpperCase() + name.slice(1),
@@ -149,7 +188,7 @@ export function parseEcccAlerts(raw, ctx = {}) {
             severityLabel: p[`impact_${lang}`] ?? '',
             certainty: p[`confidence_${lang}`] ?? null,
             urgency: null,
-            startsAt: utcToLocal(p.validity_datetime ?? p.publication_datetime),
+            startsAt,
             endsAt: p.event_end_datetime ? utcToLocal(p.event_end_datetime) : null,
             issuedAt: p.publication_datetime ? utcToLocal(p.publication_datetime) : null,
             description: cleanAlertText(p[`alert_text_${lang}`]),
@@ -189,10 +228,15 @@ function xmlBlocks(block, tag) {
         .map(m => m[1]);
 }
 
-function capTime(iso, utcToLocal) {
+function capTime(iso, converter) {
     if (!iso)
         return null;
-    return /Z$|[+-]00:00$/.test(iso) ? utcToLocal(iso) : iso.slice(0, 16);
+    const raw = String(iso).trim();
+    if (converter && HAS_TZ_DESIGNATOR_RE.test(raw)) {
+        const converted = converter(raw);
+        if (converted) return converted;
+    }
+    return raw.slice(0, 16) || null;
 }
 
 function parseCapAreas(infoBlock) {
@@ -233,7 +277,7 @@ function capParam(infoBlock, name) {
 }
 
 export function parseCapAlerts(xml, ctx = {}) {
-    const utcToLocal = ctx.utcToLocal ?? (iso => iso.slice(0, 16));
+    const utcToLocal = makeConverter(ctx) ?? (iso => String(iso ?? '').slice(0, 16));
     const candidates = [];
     if (/<alert[\s>]/.test(xml)) {
         for (const doc of xml.match(/<alert[\s>][\s\S]*?<\/alert>/g) ?? []) {
@@ -373,9 +417,25 @@ export function alertsForDay(alerts, daily, dayIndex) {
     return (alerts ?? []).filter(a => alertOverlapsDay(a, date));
 }
 
-/** Pure filter: keep alerts whose endsAt is null or strictly after `nowIso`. */
+function resolveNowIso(nowIsoOrTz) {
+    if (typeof nowIsoOrTz === 'string') {
+        if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(nowIsoOrTz))
+            return nowIsoOrTz.slice(0, 16);
+        if (isValidZone(nowIsoOrTz))
+            return cityNowIso(nowIsoOrTz, clock.now());
+        return nowIsoOrTz || null;
+    }
+    if (nowIsoOrTz && typeof nowIsoOrTz === 'object')
+        return cityNowIso(nowIsoOrTz, clock.now());
+    return null;
+}
+
+/** Pure filter: keep alerts whose endsAt is null or strictly after `nowIso`.
+ *  Accepts a city-local naive `nowIso` string or a `tz`/IANA zone evaluated
+ *  against the injected `clock`. */
 export function activeAlerts(alerts, nowIso) {
-    return (alerts ?? []).filter(a => !a?.endsAt || !nowIso || a.endsAt > nowIso);
+    const iso = resolveNowIso(nowIso);
+    return (alerts ?? []).filter(a => !a?.endsAt || !iso || a.endsAt > iso);
 }
 
 /** Highest severity level (0–3) among non-expired alerts at `nowIso`. */
@@ -414,11 +474,16 @@ export function alertUrl(alert, coords = null) {
 const nwsAlertSource = {
     id: 'noaa-nws',
     parse: parseNwsAlerts,
-    async fetch(lat, lon) {
+    async fetch(lat, lon, zoneOrOffset = 0, ctx = {}) {
         const point = `${Number(lat).toFixed(4)},${Number(lon).toFixed(4)}`;
+        const timezone = typeof zoneOrOffset === 'string' && isValidZone(zoneOrOffset)
+            ? zoneOrOffset : ctx.timezone;
         try {
             const raw = await httpGetJson(`${NOAA_NWS_API}/alerts/active?point=${point}`);
-            return { alerts: parseNwsAlerts(raw), outcome: 'ok' };
+            return {
+                alerts: parseNwsAlerts(raw, { timezone, utcToLocal: ctx.utcToLocal }),
+                outcome: 'ok',
+            };
         } catch (err) {
             const isOutOfUs = (err instanceof HttpError && err.status === 400)
                 || /HTTP 400/.test(err?.message ?? '');
@@ -430,13 +495,19 @@ const nwsAlertSource = {
 const metAlertSource = {
     id: 'met-norway',
     parse: parseMetAlerts,
-    async fetch(lat, lon, cityOffsetMs = 0, ctx = {}) {
+    async fetch(lat, lon, zoneOrOffset = 0, ctx = {}) {
         const locale = GLib.get_language_names()[0] ?? '';
         const lang = /^(nb|nn|no)/.test(locale) ? 'no' : 'en';
+        const converter = ctx.utcToLocal
+            ?? (typeof zoneOrOffset === 'string' && isValidZone(zoneOrOffset)
+                ? iso => isoInstantToCityNaive(iso, zoneOrOffset)
+                : isValidZone(ctx.timezone)
+                    ? iso => isoInstantToCityNaive(iso, ctx.timezone)
+                    : zoneOrOffset);
         try {
             const raw = await httpGetJson(`${MET_ALERTS_API}?lat=${Number(lat).toFixed(4)}`
                 + `&lon=${Number(lon).toFixed(4)}&lang=${lang}`);
-            const alerts = parseMetAlerts(raw, ctx.utcToLocal ?? cityOffsetMs);
+            const alerts = parseMetAlerts(raw, converter);
             const inNorway = lat >= 57.5 && lat <= 71.5 && lon >= 4 && lon <= 32;
             return { alerts, outcome: alerts.length || inNorway ? 'ok' : 'none' };
         } catch {
@@ -448,7 +519,7 @@ const metAlertSource = {
 const ecccAlertSource = {
     id: 'eccc-canada',
     parse: parseEcccAlerts,
-    async fetch(lat, lon, cityOffsetMs = 0, ctx = {}) {
+    async fetch(lat, lon, zoneOrOffset = 0, ctx = {}) {
         if (!(lat >= 41 && lat <= 85 && lon >= -142 && lon <= -52))
             return { alerts: [], outcome: 'none' };
         const locale = GLib.get_language_names()[0] ?? '';
@@ -460,14 +531,21 @@ const ecccAlertSource = {
             BBOX: `${(lat - dLat).toFixed(4)},${(lon - dLon).toFixed(4)},`
                 + `${(lat + dLat).toFixed(4)},${(lon + dLon).toFixed(4)},EPSG:4326`,
         })}`;
+        const timezone = typeof zoneOrOffset === 'string' && isValidZone(zoneOrOffset)
+            ? zoneOrOffset : ctx.timezone;
+        const cityOffsetMs = typeof zoneOrOffset === 'number' ? zoneOrOffset : 0;
         try {
             const raw = await httpGetJson(url);
             return {
                 alerts: parseEcccAlerts(raw, {
-                    latitude: lat, longitude: lon,
+                    latitude: lat,
+                    longitude: lon,
                     language: locale.startsWith('fr') ? 'fr' : 'en',
+                    timezone,
                     utcToLocal: ctx.utcToLocal
-                        ?? (iso => wallNaiveStamp(Date.parse(iso) + cityOffsetMs)),
+                        ?? (isValidZone(timezone)
+                            ? iso => isoInstantToCityNaive(iso, timezone)
+                            : iso => wallNaiveStamp(Date.parse(iso) + cityOffsetMs)),
                 }),
                 outcome: 'ok',
             };
@@ -495,22 +573,29 @@ const stripPrivate = ({ _polygons, _circles, _geocodes, _capLink, ...alert }) =>
 const meteoalarmAlertSource = {
     id: 'meteoalarm',
     parse: parseCapAlerts,
-    async fetch(lat, lon, cityOffsetMs = 0, ctx = {}) {
+    async fetch(lat, lon, zoneOrOffset = 0, ctx = {}) {
         const slug = METEOALARM_FEEDS[(ctx.countryCode ?? '').toUpperCase()];
         if (!slug) return { alerts: [], outcome: 'none' };
+        const timezone = typeof zoneOrOffset === 'string' && isValidZone(zoneOrOffset)
+            ? zoneOrOffset : ctx.timezone;
+        const cityOffsetMs = typeof zoneOrOffset === 'number' ? zoneOrOffset : 0;
         const utcToLocal = ctx.utcToLocal
-            ?? (iso => wallNaiveStamp(Date.parse(iso) + cityOffsetMs));
+            ?? (isValidZone(timezone)
+                ? iso => isoInstantToCityNaive(iso, timezone)
+                : iso => wallNaiveStamp(Date.parse(iso) + cityOffsetMs));
+        const nowIso = ctx.nowIso ?? (isValidZone(timezone) ? cityNowIso(timezone, clock.now()) : null);
         try {
             const xml = await httpGetText(
                 `https://feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-${slug}`);
             const matchCtx = { latitude: lat, longitude: lon, placeNames: ctx.placeNames ?? [] };
-            const matched = parseCapAlerts(xml, { utcToLocal })
+            const matched = parseCapAlerts(xml, { timezone, utcToLocal })
                 .filter(cand => alertMatchesPoint(cand, matchCtx))
-                .filter(cand => !ctx.nowIso || !cand.endsAt || cand.endsAt >= ctx.nowIso);
+                .filter(cand => !nowIso || !cand.endsAt || cand.endsAt > nowIso);
             const alerts = await Promise.all(matched.slice(0, 5).map(async cand => {
-                if (!cand._capLink) return stripPrivate(cand);
+                if (!cand._capLink || !cand._capLink.startsWith('https://'))
+                    return stripPrivate(cand);
                 try {
-                    const [full] = parseCapAlerts(await httpGetText(cand._capLink), { utcToLocal });
+                    const [full] = parseCapAlerts(await httpGetText(cand._capLink), { timezone, utcToLocal });
                     if (!full) return stripPrivate(cand);
                     if (full._polygons.length && !alertMatchesPoint(full, matchCtx)) return null;
                     return stripPrivate({
@@ -532,11 +617,23 @@ export const ALERT_SOURCES = [
     nwsAlertSource, metAlertSource, ecccAlertSource, meteoalarmAlertSource,
 ];
 
-export async function fetchAlerts(lat, lon, cityOffsetMs = 0, alertCtx = {}) {
+export async function fetchAlerts(lat, lon, zoneOrOffset = 0, alertCtx = {}) {
+    const timezone = typeof zoneOrOffset === 'string' && isValidZone(zoneOrOffset)
+        ? zoneOrOffset
+        : (isValidZone(alertCtx.timezone) ? alertCtx.timezone : null);
+    const utcToLocal = alertCtx.utcToLocal
+        ?? (timezone
+            ? iso => isoInstantToCityNaive(iso, timezone)
+            : iso => wallNaiveStamp(Date.parse(iso) + (Number(zoneOrOffset) || 0)));
+    const nowIso = alertCtx.nowIso ?? (timezone ? cityNowIso(timezone, clock.now()) : null);
+    const ctx = { ...alertCtx, timezone, utcToLocal, nowIso };
+
     const results = await Promise.all(
-        ALERT_SOURCES.map(source => source.fetch(lat, lon, cityOffsetMs, alertCtx)));
+        ALERT_SOURCES.map(source => source.fetch(lat, lon, timezone ?? zoneOrOffset, ctx)));
     let alertsCoverage = 'none';
     if (results.some(r => r.outcome === 'ok')) alertsCoverage = 'ok';
     else if (results.some(r => r.outcome === 'failed')) alertsCoverage = 'failed';
-    return { alerts: mergeAlerts(results.map(r => r.alerts)), alertsCoverage };
+    const merged = mergeAlerts(results.map(r => r.alerts));
+    const alerts = nowIso ? activeAlerts(merged, nowIso) : merged;
+    return { alerts, alertsCoverage };
 }
