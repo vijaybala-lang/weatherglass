@@ -365,6 +365,200 @@ export const FIXTURES = {
     'hourly-rich-pills': {city: 'Berlin', lat: 52.52, lon: 13.4,
         local: '2026-11-03T14:10+01:00', condition: 'rain',
         hourlyView: 'rich-pills'},
+    /* air quality scenarios (design-doc.md §4.8): hue-collision regression,
+     * solid-light expanded stale OpenAQ drawer, beyond-500 clamped scale +
+     * raw-integer sorting, single-open advisory->AQI accordion, Arabic RTL
+     * drawer, and German USG wrap. Every observedEpochMs is relative to its
+     * fixture clock. */
+    'aqi-c3-airnow-stack-s2': {
+        city: 'San Francisco', lat: 37.77, lon: -122.42,
+        local: '2026-10-07T13:00-07:00', condition: 'clear',
+        alerts: [{
+            id: 'aqi-stack-s2-heat',
+            event: 'Heat Advisory',
+            level: 2,
+            startsAt: '2026-10-07T11:00',
+            endsAt: '2026-10-08T20:00',
+            description: 'Hot afternoon temperatures up to 37 C expected across inland bay valleys with limited overnight cooling.',
+            instruction: 'Drink plenty of fluids and stay in an air-conditioned room.',
+            areas: ['San Francisco, CA'],
+            sender: 'NWS San Francisco CA',
+            source: 'NOAA NWS',
+        }],
+        aqi: {
+            providerId: 'airnow',
+            aqi: 125,
+            categoryIndex: 3,
+            categoryLabel: 'Unhealthy for Sensitive Groups',
+            dominantPollutant: 'PM2.5',
+            pollutants: [
+                {code: 'PM2.5', label: 'PM2.5', aqi: 125, value: null, unit: null},
+                {code: 'O3', label: 'O3', aqi: 44, value: null, unit: null},
+            ],
+            stationName: 'San Francisco Bay Area',
+            distanceKm: null,
+            observedAtIso: '2026-10-07T12:00',
+            observedEpochMs: Date.parse('2026-10-07T13:00-07:00') - 3600000,
+            isStale: false,
+            isEstimated: false,
+            isPreliminary: true,
+            sourceName: 'AirNow',
+            upstreamProvider: null,
+            licenseName: null,
+            sourceUrl: 'https://www.airnow.gov/',
+        },
+    },
+    'aqi-c4-openaq-solid-light-expanded': {
+        city: 'Berlin', lat: 52.52, lon: 13.4,
+        local: '2026-11-03T14:10+01:00', condition: 'rain',
+        style: 'solid', session: 'light',
+        expand: 'aqi',
+        aqi: {
+            providerId: 'openaq',
+            aqi: 158,
+            categoryIndex: 4,
+            categoryLabel: 'Unhealthy',
+            dominantPollutant: 'PM2.5',
+            pollutants: [
+                {code: 'PM2.5', label: 'PM2.5', aqi: 158, value: 65.4, unit: 'µg/m³'},
+                {code: 'PM10', label: 'PM10', aqi: 121, value: 196, unit: 'µg/m³'},
+                {code: 'O3', label: 'O3', aqi: 45, value: 49, unit: 'ppb'},
+            ],
+            stationName: 'Berlin-Mitte Alexanderplatz Air Quality Monitoring Station',
+            distanceKm: 3.2,
+            observedAtIso: '2026-11-03T10:00',
+            observedEpochMs: Date.parse('2026-11-03T14:10+01:00') - 4 * 3600000,
+            isStale: true,
+            isEstimated: true,
+            isPreliminary: false,
+            sourceName: 'OpenAQ',
+            upstreamProvider: 'EEA',
+            licenseName: 'CC BY 4.0',
+            sourceUrl: 'https://explore.openaq.org/locations/2178',
+        },
+    },
+    'aqi-c6-beyond-500': {
+        city: 'San Francisco', lat: 37.77, lon: -122.42,
+        local: '2026-10-07T13:00-07:00', condition: 'clear',
+        units: 'imperial',
+        expand: 'aqi',
+        aqi: {
+            providerId: 'openaq',
+            aqi: 607,
+            categoryIndex: 6,
+            categoryLabel: 'Hazardous',
+            dominantPollutant: 'PM10',
+            pollutants: [
+                {code: 'PM10', label: 'PM10', aqi: 607, value: 700, unit: 'µg/m³'},
+                {code: 'PM2.5', label: 'PM2.5', aqi: 537, value: 344.2, unit: 'µg/m³'},
+            ],
+            stationName: 'Seattle - 10th & Weller',
+            distanceKm: 3.2,
+            observedAtIso: '2026-10-07T12:45',
+            observedEpochMs: Date.parse('2026-10-07T13:00-07:00') - 15 * 60000,
+            isStale: false,
+            isEstimated: true,
+            isPreliminary: false,
+            sourceName: 'OpenAQ',
+            upstreamProvider: 'AirNow',
+            licenseName: 'US Public Domain',
+            sourceUrl: 'https://explore.openaq.org/locations/1004',
+        },
+    },
+    'aqi-accordion-adv-to-aqi': {
+        city: 'San Francisco', lat: 37.77, lon: -122.42,
+        local: '2026-10-07T13:00-07:00', condition: 'clear',
+        expand: 'aqi',
+        alerts: [{
+            id: 'aqi-acc-adv-1',
+            event: 'Coastal Flood Advisory',
+            level: 1,
+            startsAt: '2026-10-07T10:00',
+            endsAt: '2026-10-09T13:00',
+            description: 'Minor coastal flooding expected along low-lying bayfront walkways during high tide.',
+            instruction: 'Do not drive around barricades or through standing saltwater.',
+            areas: ['San Francisco, CA'],
+            sender: 'NWS San Francisco CA',
+            source: 'NOAA NWS',
+        }],
+        aqi: {
+            providerId: 'airnow',
+            aqi: 76,
+            categoryIndex: 2,
+            categoryLabel: 'Moderate',
+            dominantPollutant: 'PM2.5',
+            pollutants: [
+                {code: 'PM2.5', label: 'PM2.5', aqi: 76, value: null, unit: null},
+                {code: 'O3', label: 'O3', aqi: 42, value: null, unit: null},
+            ],
+            stationName: 'San Francisco Bay Area',
+            distanceKm: null,
+            observedAtIso: '2026-10-07T12:00',
+            observedEpochMs: Date.parse('2026-10-07T13:00-07:00') - 3600000,
+            isStale: false,
+            isEstimated: false,
+            isPreliminary: true,
+            sourceName: 'AirNow',
+            upstreamProvider: null,
+            licenseName: null,
+            sourceUrl: 'https://www.airnow.gov/',
+        },
+    },
+    'aqi-rtl-ar': {
+        city: 'San Francisco', lat: 37.77, lon: -122.42,
+        local: '2026-10-07T13:00-07:00', condition: 'clear',
+        lang: 'ar',
+        expand: 'aqi',
+        aqi: {
+            providerId: 'openaq',
+            aqi: 125,
+            categoryIndex: 3,
+            categoryLabel: 'Unhealthy for Sensitive Groups',
+            dominantPollutant: 'PM2.5',
+            pollutants: [
+                {code: 'PM2.5', label: 'PM2.5', aqi: 125, value: 45.2, unit: 'µg/m³'},
+                {code: 'O3', label: 'O3', aqi: 48, value: 52, unit: 'ppb'},
+            ],
+            stationName: 'San Francisco - Arkansas St',
+            distanceKm: 2.4,
+            observedAtIso: '2026-10-07T12:30',
+            observedEpochMs: Date.parse('2026-10-07T13:00-07:00') - 30 * 60000,
+            isStale: false,
+            isEstimated: true,
+            isPreliminary: false,
+            sourceName: 'OpenAQ',
+            upstreamProvider: 'AirNow',
+            licenseName: 'US Public Domain',
+            sourceUrl: 'https://explore.openaq.org/locations/2178',
+        },
+    },
+    'aqi-de-usg-wrap': {
+        city: 'Berlin', lat: 52.52, lon: 13.4,
+        local: '2026-11-03T14:10+01:00', condition: 'rain',
+        lang: 'de',
+        aqi: {
+            providerId: 'openaq',
+            aqi: 125,
+            categoryIndex: 3,
+            categoryLabel: 'Unhealthy for Sensitive Groups',
+            dominantPollutant: 'PM2.5',
+            pollutants: [
+                {code: 'PM2.5', label: 'PM2.5', aqi: 125, value: 45.2, unit: 'µg/m³'},
+                {code: 'O3', label: 'O3', aqi: 48, value: 52, unit: 'ppb'},
+            ],
+            stationName: 'Berlin-Mitte',
+            distanceKm: 1.8,
+            observedAtIso: '2026-11-03T13:30',
+            observedEpochMs: Date.parse('2026-11-03T14:10+01:00') - 40 * 60000,
+            isStale: false,
+            isEstimated: true,
+            isPreliminary: false,
+            sourceName: 'OpenAQ',
+            upstreamProvider: 'EEA',
+            licenseName: 'CC BY 4.0',
+            sourceUrl: 'https://explore.openaq.org/locations/2178',
+        },
+    },
 };
 
 /* card-demo's buildData, ported verbatim (consumes the pinned LCG) */
@@ -450,7 +644,7 @@ export function buildState(weather, moon, fx) {
         daily: data.daily.map(d => ({date: stamp(d.ms, wall).slice(0, 10),
             code: d.code, tmax: d.tmax, tmin: d.tmin})),
         currentIso: iso,
-        units: 'metric',
+        units: fx.units ?? 'metric',
         effective: fx.condition === 'wind'
             ? {...sceneFor(data.code, isDay), scene: 'wind'}
             : sceneFor(data.code, isDay),
@@ -598,6 +792,8 @@ export async function renderCards(slugs, cssPath, pngFor, captureRegion) {
         Main.uiGroup.add_child(host);
         host.set_position(100, 120);   // clear of the topbar's shadow edge
         panel.render(buildState(weather, moon, fx));
+        if (fx.aqi)
+            panel.setAqi(fx.aqi);
         if (fx.hourlyView && fx.hourlyView !== 'chart') {
             if (panel._prevHourBtn.visible || !panel._nextHourBtn.visible)
                 throw new Error(`${slug}: at Now, _prevHourBtn must be hidden and _nextHourBtn visible`);
@@ -642,9 +838,132 @@ export async function renderCards(slugs, cssPath, pngFor, captureRegion) {
                     throw new Error(`${slug}: collapsing second advisory did not clear accordion`);
             }
         }
+        if (fx.aqi) {
+            if (!panel._aqiBox.visible || !panel._alertsBox.visible)
+                throw new Error(`${slug}: AQI row must be visible on day 0`);
+            if (panel._aqiBody.visible || panel._expandedKey !== null)
+                throw new Error(`${slug}: AQI row started expanded; must start collapsed`);
+            if (panel._aqiArrow.icon_name !== 'pan-down-symbolic')
+                throw new Error(`${slug}: collapsed AQI chevron must be pan-down-symbolic`);
+            const collapsedName = panel._aqiHead.get_accessible_name();
+            panel._aqiHead.emit('clicked', 1);
+            if (!panel._aqiBody.visible || panel._expandedKey !== 'aqi' ||
+                panel._aqiArrow.icon_name !== 'pan-up-symbolic')
+                throw new Error(`${slug}: clicking .aw-aqi-head did not expand AQI drawer`);
+            const expandedName = panel._aqiHead.get_accessible_name();
+            if (expandedName === collapsedName)
+                throw new Error(`${slug}: expanding AQI drawer did not update accessible name`);
+            panel._aqiHead.emit('clicked', 1);
+            if (panel._aqiBody.visible || panel._expandedKey !== null ||
+                panel._aqiArrow.icon_name !== 'pan-down-symbolic')
+                throw new Error(`${slug}: second click on .aw-aqi-head did not collapse AQI drawer`);
+            if (panel._alertRows.length > 0) {
+                const first = panel._alertRows[0];
+                first.head.emit('clicked', 1);
+                if (!first.body.visible || panel._aqiBody.visible)
+                    throw new Error(`${slug}: opening advisory before AQI failed`);
+                panel._aqiHead.emit('clicked', 1);
+                if (first.body.visible || !panel._aqiBody.visible || panel._expandedKey !== 'aqi')
+                    throw new Error(`${slug}: opening AQI did not close open advisory`);
+                if (first.arrow.icon_name !== 'pan-down-symbolic' ||
+                    panel._aqiArrow.icon_name !== 'pan-up-symbolic')
+                    throw new Error(`${slug}: accordion did not update chevrons on adv->aqi switch`);
+                panel._aqiHead.emit('clicked', 1);
+                if (panel._aqiBody.visible || panel._expandedKey !== null)
+                    throw new Error(`${slug}: collapsing AQI after accordion check failed`);
+            }
+            // Day 1 hides _aqiBox while keeping 'aqi' in _expandedKey; day 0 restores it.
+            panel._aqiHead.emit('clicked', 1);
+            if (!panel._aqiBody.visible || panel._expandedKey !== 'aqi')
+                throw new Error(`${slug}: failed to open AQI before day-switch check`);
+            panel._dayButtons[1].emit('clicked', 1);
+            if (panel._aqiBox.visible)
+                throw new Error(`${slug}: selecting day 1 did not hide _aqiBox`);
+            if (panel._expandedKey !== 'aqi')
+                throw new Error(`${slug}: selecting day 1 must preserve _expandedKey === 'aqi'`);
+            panel._dayButtons[0].emit('clicked', 1);
+            if (!panel._aqiBox.visible || !panel._aqiBody.visible || panel._expandedKey !== 'aqi')
+                throw new Error(`${slug}: returning to day 0 did not restore open AQI drawer`);
+            panel._aqiHead.emit('clicked', 1);
+            if (panel._aqiBody.visible || panel._expandedKey !== null)
+                throw new Error(`${slug}: failed to re-collapse AQI after day-switch check`);
+
+            if (fx.expand === 'aqi') {
+                if (slug === 'aqi-accordion-adv-to-aqi' && panel._alertRows.length > 0) {
+                    const first = panel._alertRows[0];
+                    first.head.emit('clicked', 1);
+                    if (!first.body.visible)
+                        throw new Error(`${slug}: advisory failed to open before AQI click`);
+                    panel._aqiHead.emit('clicked', 1);
+                    if (first.body.visible || !panel._aqiBody.visible)
+                        throw new Error(`${slug}: clicking AQI head did not close advisory`);
+                } else {
+                    panel._aqiHead.emit('clicked', 1);
+                    if (!panel._aqiBody.visible)
+                        throw new Error(`${slug}: expand 'aqi' failed to open drawer`);
+                }
+            } else if (fx.expand) {
+                const targetRow = panel._alertRows.find(r => r.alert.id === fx.expand);
+                if (!targetRow)
+                    throw new Error(`${slug}: expand target '${fx.expand}' not found`);
+                targetRow.head.emit('clicked', 1);
+                if (!targetRow.body.visible)
+                    throw new Error(`${slug}: expand '${fx.expand}' failed to open advisory`);
+            }
+        }
         steps.rendered = true;
 
         await wait(400);        // one layout + several paint cycles
+        if (fx.aqi) {
+            const [sx, sy] = panel._aqiBox.get_transformed_position();
+            const [sw, sh] = panel._aqiBox.get_transformed_size();
+            const records = [];
+            const walk = actor => {
+                if (!actor.visible)
+                    return;
+                const [ax, ay] = actor.get_transformed_position();
+                const [aw, ah] = actor.get_transformed_size();
+                if (ax < sx - 1 || ay < sy - 1 ||
+                    ax + aw > sx + sw + 1 || ay + ah > sy + sh + 1) {
+                    throw new Error(
+                        `${slug}: AQI child '${actor.style_class ?? actor.constructor.name}' ` +
+                        `overflows slab [${Math.round(ax)},${Math.round(ay)},${Math.round(aw)},${Math.round(ah)}] ` +
+                        `outside [${Math.round(sx)},${Math.round(sy)},${Math.round(sw)},${Math.round(sh)}]`);
+                }
+                const cls = actor.style_class ?? '';
+                if (/\baw-aqi/.test(cls)) {
+                    const rec = {
+                        styleClass: cls,
+                        box: [Math.round(ax - sx), Math.round(ay - sy),
+                            Math.round(aw), Math.round(ah)],
+                        accessibleName: actor.get_accessible_name() ?? null,
+                    };
+                    if (actor.clutter_text) {
+                        const layout = actor.clutter_text.get_layout();
+                        rec.text = actor.get_text();
+                        rec.ellipsized = layout ? layout.is_ellipsized() : false;
+                        rec.lines = layout ? layout.get_line_count() : 0;
+                        const a11y = actor.get_accessible ? actor.get_accessible() : null;
+                        const desc = a11y ? a11y.get_description() : null;
+                        if (desc)
+                            rec.accessibleDescription = desc;
+                        if (rec.ellipsized && !/\baw-aqi-place\b/.test(cls)) {
+                            throw new Error(
+                                `${slug}: non-place AQI label '${cls}' ellipsized: "${rec.text}"`);
+                        }
+                    }
+                    records.push(rec);
+                }
+                for (const ch of actor.get_children())
+                    walk(ch);
+            };
+            walk(panel._aqiBox);
+            steps.aqi = {
+                slabRect: [Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh)],
+                expanded: panel._aqiBody.visible,
+                actors: records,
+            };
+        }
         const [x, y] = host.get_transformed_position();
         const [w, h] = host.get_transformed_size();
         // virtual monitors are scale-1; St widgets may not expose

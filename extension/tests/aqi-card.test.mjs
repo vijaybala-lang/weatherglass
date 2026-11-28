@@ -21,6 +21,8 @@ const cssRaw = read('stylesheet.css');
 const menuSrc = read('menu.js');
 const animSrc = read('animation.js');
 const extSrc = read('extension.js');
+const aqiSrc = read('aqi.js');
+const aqiViewSrc = read('aqi-view.js');
 const cardModeSrc = read('tools/harness/probe@vijaybala.dev/card-mode.js');
 
 const stripCssComments = src => src.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -215,6 +217,151 @@ test('dense WarningIcon palette is wired in menu._buildAlerts and never in exten
 test('card-mode probe verifies multi-advisory single-open accordion', () => {
     ok(/if\s*\(panel\._alertRows\.length\s*>=\s*2\)\s*\{[\s\S]{0,600}second\.head\.emit[\s\S]{0,200}body\.visible\s*\|\|\s*!secondBody\.visible/.test(cardModeSrc),
         'card-mode.js must assert that opening a second advisory closes the first');
+});
+
+test('AQI slab literal, six contrast-tuned fills, .62 rings, emboss pin, and focus rules', () => {
+    ok(ruleMatching('.aw-aqi-slab', /background-color:\s*rgba\(16,\s*20,\s*28,\s*0\.74\)/),
+        '.aw-aqi-slab must use neutral dark-glass rgba(16, 20, 28, 0.74)');
+    ok(ruleMatching('.aw-aqi-slab', /color:\s*#f4f7fa\b/i),
+        '.aw-aqi-slab must use primary ink #f4f7fa');
+
+    const fills = [
+        ['.aw-aqi-f1', '#5ccf86', '#101823'],
+        ['.aw-aqi-f2', '#f2d33a', '#101823'],
+        ['.aw-aqi-f3', '#ff9a3d', '#101823'],
+        ['.aw-aqi-f4', '#ff6b72', '#101823'],
+        ['.aw-aqi-f5', '#8e44ad', '#ffffff'],
+        ['.aw-aqi-f6', '#7e1a36', '#ffffff'],
+    ];
+    for (const [sel, bg, fg] of fills) {
+        ok(ruleMatching(sel, new RegExp(`background-color:\\s*${bg}\\b`, 'i')),
+            `${sel} background-color must be ${bg}`);
+        ok(ruleMatching(sel, new RegExp(`color:\\s*${fg}\\b`, 'i')),
+            `${sel} color must be ${fg}`);
+    }
+
+    const ringRe = /border:\s*1px\s+solid\s+rgba\(255,\s*255,\s*255,\s*0\.62\)/;
+    for (const sel of ['.aw-aqi-badge', '.aw-aqi-pill', '.aw-aqi-seg'])
+        ok(ruleMatching(sel, ringRe),
+            `${sel} must carry the mandatory 1px rgba(255, 255, 255, 0.62) ring`);
+
+    ok(ruleMatching('.aw-light .aw-aqi-slab', /text-shadow:\s*0\s+1px\s+4px\s+rgba\(0,\s*0,\s*10,\s*0\.65\)/),
+        '.aw-light .aw-aqi-slab must pin the dark emboss shadow');
+    ok(ruleMatching('.aw-content.aw-flat .aw-aqi-slab', /text-shadow:\s*none/),
+        '.aw-content.aw-flat .aw-aqi-slab must restore text-shadow: none');
+
+    const focusRe = /box-shadow:\s*inset\s+0\s+0\s+0\s+2px\s+#99c1f1\b/i;
+    for (const sel of ['.aw-aqi-head:focus', '.aw-theme .aw-aqi-head:focus'])
+        ok(ruleMatching(sel, focusRe), `${sel} must use inset 0 0 0 2px #99c1f1`);
+});
+
+test('stylesheet.css forbids removed v3 AQI selectors and CSS variables', () => {
+    const cssClean = stripCssComments(cssRaw);
+    ok(!/\.aw-aqi-c\d\b/.test(cssClean),
+        'stylesheet.css must not define category slab tint classes (.aw-aqi-c1..c6)');
+    ok(!cssClean.includes('aw-aqi-link'),
+        'stylesheet.css must not define .aw-aqi-link (reuse .aw-adv-link)');
+    ok(!cssClean.includes('aw-aqi-inset'),
+        'stylesheet.css must not define removed .aw-aqi-inset');
+    ok(!cssClean.includes('var('),
+        'stylesheet.css must use literal tokens only, never var()');
+
+    const lightAqiRules = cssRules
+        .flatMap(r => r.selectors)
+        .filter(sel => /\.aw-light\b[\s\S]*\.aw-aqi-/.test(sel));
+    ok(lightAqiRules.every(sel => sel === '.aw-light .aw-aqi-slab'),
+        `unexpected light-mode AQI selector(s): ${lightAqiRules.join(', ')}`);
+});
+
+test('menu.js AQI panel API, visibility gating, FlowLayout, and zero duplicated copy-spec msgids', () => {
+    ok(/import\s*\{[^}]*aqiCollapsedModel[^}]*aqiDrawerModel[^}]*\}\s*from\s*['"]\.\/aqi-view\.js['"]/.test(menuSrc),
+        'menu.js must import aqiCollapsedModel and aqiDrawerModel from ./aqi-view.js');
+
+    for (const method of ['setAqi', 'flushAqi', 'clearAqi'])
+        ok(extractMethod(menuSrc, method).length > 0, `menu.js must define ${method}()`);
+
+    const buildMain = extractMethod(menuSrc, '_buildMain');
+    const addMoreIdx = buildMain.indexOf('this._alertsBox.add_child(this._alertsMore)');
+    const addAqiIdx = buildMain.indexOf('this._alertsBox.add_child(this._aqiBox)');
+    ok(addMoreIdx !== -1 && addAqiIdx !== -1 && addMoreIdx < addAqiIdx,
+        '_buildMain must append _aqiBox last in _alertsBox after _alertsMore');
+    ok(buildMain.includes("this._toggleExpanded('aqi')"),
+        '_aqiHead must wire clicked to _toggleExpanded(\'aqi\')');
+
+    const apply = extractMethod(menuSrc, '_applyExpanded');
+    ok(apply.includes("this._expandedKey === 'aqi'") &&
+       apply.includes('this._aqiBody.visible =') &&
+       apply.includes('this._aqiArrow.icon_name =') &&
+       apply.includes('this._aqiHead.set_accessible_name('),
+        '_applyExpanded must update _aqiBody, _aqiArrow, and _aqiHead accessible name');
+
+    const syncAlerts = extractMethod(menuSrc, '_syncAlerts');
+    ok(/const\s+aqiVisible\s*=\s*this\._aqi\s*!==\s*null\s*&&\s*this\._day\s*===\s*0\s*;/.test(syncAlerts),
+        '_syncAlerts must gate aqiVisible with this._aqi !== null && this._day === 0');
+    ok(/this\._alertsBox\.visible\s*=\s*shown\s*>\s*0\s*\|\|\s*aqiVisible\s*;/.test(syncAlerts),
+        '_syncAlerts must set this._alertsBox.visible = shown > 0 || aqiVisible');
+
+    ok(extractMethod(menuSrc, 'render').includes('this._syncAqi()'),
+        'render() must call _syncAqi()');
+    ok(extractMethod(menuSrc, 'setHourFormat').includes('this._syncAqi()'),
+        'setHourFormat() must call _syncAqi()');
+
+    ok(menuSrc.includes('Clutter.FlowLayout'),
+        'menu.js must use Clutter.FlowLayout for chips and meta flow rows');
+
+    const syncAqi = extractMethod(menuSrc, '_syncAqi');
+    ok(!syncAqi.includes('WarningIcon'),
+        'AQI row must never contain a WarningIcon');
+    ok(!/aw-aqi-c\d/.test(menuSrc),
+        'menu.js must never apply a category class aw-aqi-c{n} to the AQI slab');
+
+    // Collect every N_(...) literal from aqi.js and aqi-view.js (the 73 copy-spec msgids).
+    const parseN = src => {
+        const out = new Set();
+        const re = /\bN_\(\s*((?:(?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*")\s*(?:\+\s*)?)+)\)/g;
+        let m;
+        while ((m = re.exec(src))) {
+            const parts = [...m[1].matchAll(/'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"/g)];
+            const val = parts.map(p => (p[1] !== undefined ? p[1] : p[2])
+                .replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\\\/g, '\\')).join('');
+            out.add(val);
+        }
+        return out;
+    };
+    const copySpecMsgids = new Set([...parseN(aqiSrc), ...parseN(aqiViewSrc)]);
+    ok(copySpecMsgids.size === 73, `expected 73 copy-spec msgids from aqi.js + aqi-view.js, got ${copySpecMsgids.size}`);
+
+    const menuMsgRe = /(?<![A-Za-z0-9_])_\(\s*(['"])((?:\\.|(?!\1)[^\\\n])*)\1\s*\)/g;
+    const dupes = [];
+    let mm;
+    while ((mm = menuMsgRe.exec(menuSrc))) {
+        const lit = mm[2].replace(/\\'/g, "'").replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+        if (copySpecMsgids.has(lit))
+            dupes.push(lit);
+    }
+    ok(dupes.length === 0,
+        `menu.js must not duplicate copy-spec msgids via _(...): ${dupes.join(', ')}`);
+});
+
+test('card-mode probe defines all six AQI fixtures, setAqi wiring, containment, and steps.aqi', () => {
+    const requiredSlugs = [
+        'aqi-c3-airnow-stack-s2',
+        'aqi-c4-openaq-solid-light-expanded',
+        'aqi-c6-beyond-500',
+        'aqi-accordion-adv-to-aqi',
+        'aqi-rtl-ar',
+        'aqi-de-usg-wrap',
+    ];
+    for (const slug of requiredSlugs)
+        ok(cardModeSrc.includes(`'${slug}'`), `card-mode.js missing fixture '${slug}'`);
+    ok(cardModeSrc.includes('panel.setAqi(fx.aqi)'),
+        'card-mode.js must call panel.setAqi(fx.aqi) after render');
+    ok(cardModeSrc.includes('units: fx.units'),
+        'card-mode.js buildState must honour fx.units');
+    ok(cardModeSrc.includes('steps.aqi ='),
+        'card-mode.js must record steps.aqi for AQI fixtures');
+    ok(cardModeSrc.includes('is_ellipsized()'),
+        'card-mode.js must inspect layout.is_ellipsized() for AQI labels');
 });
 
 report('aqi-card');
