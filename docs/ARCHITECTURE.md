@@ -1,0 +1,291 @@
+# WeatherGlass — System Architecture
+
+Monorepo-level architecture guide, grounded in the tree at commit `0a74029`.
+It covers how the three source trees relate and where each responsibility
+lives. It does not repeat the deep dives that already exist:
+
+- Extension internals (class graph, boot sequence, fetch pipeline, auto-location
+  chain): `extension/docs/onboarding.md`
+- Workflow rules (worktrees, commit identity, no-push): `AGENTS.md` and
+  `extension/AGENTS.md`
+- Release ritual: `extension/skills/weatherglass-release/SKILL.md`
+
+## What this repo ships
+
+Two products that share one design brain:
+
+| Product | Path | Runtime | Identity |
+|---|---|---|---|
+| GNOME Shell extension | `extension/` | ES modules imported into the `gnome-shell` GJS process (Shell 45–51) | uuid `weatherglass@vijaybala.dev`, GPL-2.0-or-later, published on extensions.gnome.org (EGO) |
+| Standalone multi-city app | `app/` | GJS + GTK 4 + Libadwaita + libsoup 3, single-instance `Adw.Application` | app id `dev.vijaybala.weatherglassapp`, GPLv3 |
+
+There is no backend, no database, no build step, and no package manager
+manifest. Both products are plain GJS modules that call public keyless weather
+APIs directly from the user's machine.
+
+## Tech stack
+
+- **Language/runtime:** JavaScript ES modules on GJS (`gjs -m`). Tooling
+  scripts are Bash and Python 3.
+- **Extension UI:** `St` / `Clutter` widgets, Cairo painting on
+  `St.DrawingArea`, `stylesheet.css`, an `Adw` preferences window in a separate
+  process.
+- **App UI:** GTK 4 + Libadwaita, Cairo drawing, `app/data/style.css`.
+- **Network:** libsoup 3, JSON over HTTPS, 15 s timeout.
+- **Settings:** GSettings schema (extension); JSON file (app).
+- **i18n (extension only):** gettext, 21 languages listed in
+  `extension/po/LINGUAS`, compiled catalogs in `extension/locale/`.
+
+## Directory map
+
+```
+AGENTS.md                 monorepo workflow rules (worktrees, identity, no push)
+README.md                 project overview
+scripts/
+  check-design-parity.py  design CI gate across extension / shared / app
+shared/
+  art/                    archive of the synced design brain:
+                          icon-render.mjs, painter.js, moon.js, sky.js
+extension/                the Shell extension, flat at its root (EGO zips are self-contained)
+  extension.js            Extension subclass, panel indicator, fetch coordinator, theme watcher
+  weather.js              all network I/O, provider adapters, advisories, location chain, scene picker
+  menu.js                 ForecastPanel (the card), SkyArea, ChartArea
+  chart.js                chart painting, ink referee exports, morph math
+  painter.js              glyph kit and ground-aware ink decisions
+  ink-policy.js           WCAG contrast geometry
+  sky.js                  animated sky: palettes, particles, ground scenes
+  moon.js                 lunar phase geometry
+  animation.js            WeatherIcon panel icon frame driver
+  theme.js                system dark/light verdict
+  prefs.js                Adw preferences window (separate process)
+  stylesheet.css          card and panel styling, glass tokens
+  metadata.json           uuid, shell-version list, integer version
+  schemas/                GSettings schema XML
+  po/, locale/            translations
+  tests/                  unit locks and matrix renderers
+  tools/                  certify gates, golden harness, packaging, QA containers
+  skills/                 release and demo-video playbooks
+  docs/onboarding.md      extension architecture deep dive
+app/                      the standalone app
+  bin/weatherglass        launcher
+  src/                    application modules (see below)
+  data/                   style.css, desktop entry template, icon ladder
+  tests/                  smoke, UI integration, token lock, sky renders, perf
+  tools/branding-icon.mjs app icon renderer
+docs/design/              HTML design mocks (panel, sky, icons, advisories)
+```
+
+## System diagram
+
+```mermaid
+flowchart LR
+    subgraph EXT["extension/ in gnome-shell process"]
+        XE["extension.js<br/>indicator + coordinator"]
+        XW["weather.js<br/>providers, alerts, location"]
+        XM["menu.js<br/>card, sky, chart"]
+        XP["prefs.js<br/>separate process"]
+        GS[("GSettings schema")]
+    end
+    subgraph APP["app/ GTK4 process"]
+        AA["application.js + window.js"]
+        AC["coordinator.js<br/>serial multi-city cycle"]
+        AW["weather.js<br/>Open-Meteo client, alerts"]
+        AP["citypage.js + chart.js"]
+        CF[("config.json")]
+    end
+    subgraph BRAIN["synced design brain"]
+        SB["painter.js, moon.js, sky.js<br/>icon-render.mjs"]
+    end
+    API["Public keyless APIs"]
+
+    XE --> XW
+    XE --> XM
+    XP --> GS
+    GS --> XE
+    XW --> API
+    AA --> AC
+    AC --> AW
+    AA --> AP
+    AA --> CF
+    AW --> API
+    XM --> SB
+    AP --> SB
+```
+
+## The shared design brain
+
+The extension is the source of truth for visuals. Three files exist in three
+places and must stay byte-identical:
+
+| File | Owner | Byte-clone | Archive |
+|---|---|---|---|
+| `painter.js` | `extension/painter.js` | `app/src/painter.js` | `shared/art/painter.js` |
+| `moon.js` | `extension/moon.js` | `app/src/moon.js` | `shared/art/moon.js` |
+| `sky.js` | `extension/sky.js` | `app/src/sky.js` | `shared/art/sky.js` |
+
+Rules enforced by `scripts/check-design-parity.py`:
+
+1. `app/src/{painter,moon,sky}.js` equals the extension file byte for byte.
+   Edit the extension copy, then sync the clone.
+2. The `shared/art/` copy matches the extension below the
+   `SYNCHED DESIGN BRAIN` marker comment (only the header differs).
+3. `shared/art/icon-render.mjs` matches `extension/tools/icon-render.mjs`
+   above the `OUTPUT EMISSION` marker. The app imports the shared copy
+   directly; the extension keeps its own because the EGO zip must be
+   self-contained.
+4. Glass tokens (the slab, hover, and selected `rgba(...)` literals) in
+   `extension/stylesheet.css` must appear in `app/data/style.css`.
+5. `app/src/citypage.js` must not reintroduce `SLAB_`, `HOVER_`, or `GLASS_`
+   mirror constants, and no day-tile hover or `:checked` rule may key off
+   `.ink-light` / `.ink-dark`.
+
+Run `python3 scripts/check-design-parity.py` after touching any of these files.
+
+The app wraps the cloned painter through `app/src/glyph.js` (GTK icon and
+backdrop widgets, shared frame ticker) and ports the ink referee into
+`app/src/ink.js`.
+
+## Extension architecture
+
+Summary only; `extension/docs/onboarding.md` has the class diagram and
+sequence diagrams.
+
+- **Lifecycle:** the shell imports the modules and calls `enable()` /
+  `disable()`. Module top level constructs nothing. `disable()` undoes
+  everything. These are EGO review rules, distilled in
+  `extension/BEST-PRACTICES.md` and machine-checked by
+  `extension/tests/guide.test.mjs`.
+- **Two processes:** the panel surface runs inside `gnome-shell`; `prefs.js`
+  runs in its own process and talks to the surface only through GSettings.
+- **Data flow:** `WeatherCoordinator` (in `extension.js`) schedules fetches,
+  coalesces concurrent requests, and retries after 60 s on error.
+  `WeatherClient` (in `weather.js`) resolves location and delegates to a
+  provider adapter. All HTTP goes through one `get()` helper.
+- **Rendering:** `WeatherIcon` paints the panel icon; `SkyArea` paints the
+  animated backdrop; `ChartArea` paints the hourly chart. Animation timers
+  exist only while the actor is mapped.
+- **Adaptive ink:** text and glyph colors are chosen by measured WCAG contrast
+  against the sampled ground. The glyph legibility bar has one home,
+  `painter.GLYPH_INK_BAR`.
+- **Module cache:** GJS caches extension modules per shell process. Code
+  changes need a logout/login to take effect in a live session.
+
+### Normalized forecast shape
+
+Every provider adapter returns the same structure, in canonical metric units.
+Display code converts.
+
+```js
+{
+  current: { temp, feels, code, isDay, humidity, precip, wind, windDeg,
+             uv, visibility, cape, intensity, timeIso },
+  daily:   [{ date, code, tmax, tmin, precipProb, sunrise, sunset, uv, windMax }],
+  hourly:  { time[], temp[], precipProb[], wind[], code[], isDay[] },
+}
+```
+
+### Scene selection
+
+A WMO weather code is the primary signal. Physical overrides read from the
+same response: CAPE ≥ 1200 J/kg with liquid precipitation gives storm, CAPE ≥
+2500 gives hail, visibility below 1 km when dry gives fog, and wind at or above
+the threshold (default 30 km/h, `windy-threshold` key) over a calm scene gives
+wind. The scene vocabulary is sun, moon, partly, cloud, fog, wind, rain, sleet,
+snow, hail, storm.
+
+## App architecture
+
+| Module | Role |
+|---|---|
+| `src/main.js` | entry point |
+| `src/application.js` | `Adw.Application`, CSS loading, clock-format watcher |
+| `src/window.js` | split view, sidebar city rows, header menu, actions |
+| `src/citypage.js` | hero, stat tiles, chart card, day tiles |
+| `src/chart.js` | `paintChart()` renderer and `HourlyChart` widget |
+| `src/glyph.js` | GTK wrappers around the cloned painter, shared frame ticker |
+| `src/ink.js` | adaptive ink verdicts |
+| `src/weather.js` | Open-Meteo forecast and geocoding client, advisory parsers, WMO mapping, formatters |
+| `src/coordinator.js` | `Forecasts`: serial refresh cycle across cities (0.6 s stagger, 60 s retry) |
+| `src/store.js` | `Config`: JSON store with atomic writes and validation |
+| `src/addcity.js` | geocoder search dialog and manual lat/lon entry |
+
+Differences from the extension: the app supports many saved cities, uses
+Open-Meteo for forecasts (no provider picker), has no GeoClue or IP
+auto-location, and has no translations.
+
+## Persistence and configuration
+
+There is no database and there are no migrations.
+
+**Extension — GSettings** (`extension/schemas/org.gnome.shell.extensions.weatherglass.gschema.xml`):
+
+| Group | Keys |
+|---|---|
+| Location | `auto-location`, `location-latitude`, `location-longitude`, `location-name`, `location-country-code` |
+| Data | `provider`, `om-model`, `refresh-minutes`, `units`, `windy-threshold` |
+| Panel | `show-temperature`, `show-icon`, `animate` |
+| Card | `menu-style`, `animate-menu`, `sky-floor`, `sky-floor-scene`, `hourly-view`, `condition-strip`, `condition-pos`, `hour-format`, `text-emphasis`, `text-emboss` |
+| Transient state | `preview-scene`, `live-scene`, `live-night`, `live-temp` |
+
+The EGO zip ships schema XML only. `extension/install.sh` compiles the schema
+for checkout installs; the shell never compiles it at login.
+
+**App — JSON** at `~/.config/weatherglass/config.json`: `version`, `cities[]`
+(`id`, `name`, `admin1`, `country`, `countryCode`, `latitude`, `longitude`),
+`activeCityId`, `units`, `refreshMinutes`, `animate`, `sky`.
+
+Neither product caches forecasts on disk.
+
+## External APIs
+
+All endpoints are public and keyless.
+
+| Purpose | Endpoint | Used by |
+|---|---|---|
+| Forecast | `api.open-meteo.com/v1/forecast` | extension, app |
+| City search | `geocoding-api.open-meteo.com/v1/search` | extension prefs, app |
+| Forecast | `api.met.no/weatherapi/locationforecast/2.0` | extension |
+| Forecast and alerts | `api.weather.gov` | extension (forecast, alerts), app (alerts) |
+| Alerts | `api.met.no/weatherapi/metalerts/2.0` | extension, app |
+| Alerts | `geo.weather.gc.ca/geomet` (Environment Canada) | extension, app |
+| Alerts | `feeds.meteoalarm.org` (CAP feeds) | extension, app |
+| IP location | `ipinfo.io`, fallback `ipapi.co` | extension |
+| Reverse geocode | `api.bigdatacloud.net` | extension |
+
+MET Norway rejects generic user agents; the `get()` helper's user agent carries
+the identification its policy requires.
+
+## Build, run, and verify
+
+Follow the worktree rule in `AGENTS.md` before editing: never write code in
+the main checkout.
+
+| Task | Command |
+|---|---|
+| Run the app | `cd app && gjs -m src/main.js` (or `./bin/weatherglass`) |
+| Install the app launcher | `cd app && ./install.sh` |
+| Install the extension locally | `cd extension && ./install.sh`, then log out and back in |
+| App headless checks | `cd app && gjs -m tests/smoke.js` |
+| App live UI check | `kill $(pgrep -x gjs)` first, then `cd app && gjs -m tests/ui-integration.js` |
+| Extension syntax gate | `cd extension && gjs -m tools/syntax-check.mjs` |
+| One extension unit suite | `cd extension && gjs -m tests/<name>.test.mjs` |
+| Full extension gate | `cd extension && bash tools/certify.sh` (done only when it prints `CERTIFIED`) |
+| All declared shells | `cd extension && bash tools/certify-all-shells.sh` |
+| Design parity | `python3 scripts/check-design-parity.py` |
+| Rebuild translations | `cd extension && bash tools/i18n-build.sh` |
+| Build the EGO zip | `cd extension && bash tools/package.sh` (writes `dist/`) |
+
+The repository has no hosted CI configuration; the gates above run locally.
+Test strategy and fixtures are described in `docs/QA.md`.
+
+## Known documentation drift
+
+Found while writing this guide; worth fixing at the source:
+
+- `app/README.md` says icons are regenerated with `tools/make-icon.js`. The
+  file in the tree is `app/tools/branding-icon.mjs`.
+- `shared/README.md` lists only `art/icon-render.mjs` and a reserved
+  `tokens/` directory. `shared/art/` also holds `painter.js`, `moon.js`, and
+  `sky.js`, and `shared/tokens/` does not exist.
+- Golden counts differ between docs (47, 48, 51). `extension/tools/golden/shell/`
+  holds 99 PNGs at this commit.
