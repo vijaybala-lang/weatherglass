@@ -1,0 +1,66 @@
+{
+  "version": 1,
+  "pinnedNowIso": "2026-11-28T07:05:48Z",
+  "pinnedNowMs": 1795849548000,
+  "userAgent": "dev.vijaybala.weatherglassapp/1.0 (standalone GJS app)",
+  "files": {
+    "reverse-geocode-sf.json": {
+      "kind": "synthetic",
+      "source": "bigdatacloud-reverse-geocode",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "note": "BigDataCloud reverse-geocode payload with populated city and locality"
+    },
+    "reverse-geocode-locality.json": {
+      "kind": "synthetic",
+      "source": "bigdatacloud-reverse-geocode",
+      "city": "Hayward",
+      "latitude": 37.6688,
+      "longitude": -122.0808,
+      "note": "BigDataCloud reverse-geocode payload with empty city to exercise locality fallback"
+    },
+    "reverse-geocode-empty.json": {
+      "kind": "synthetic",
+      "source": "bigdatacloud-reverse-geocode",
+      "latitude": 0.0,
+      "longitude": -140.0,
+      "note": "BigDataCloud reverse-geocode payload with empty city and locality (open ocean)"
+    },
+    "reverse-geocode-sj.json": {
+      "kind": "synthetic",
+      "source": "bigdatacloud-reverse-geocode",
+      "city": "San Jose",
+      "latitude": 37.3382,
+      "longitude": -121.8863,
+      "note": "BigDataCloud reverse-geocode payload for moved-fix cache invalidation tests"
+    },
+    "ipinfo-sf.json": {
+      "kind": "synthetic",
+      "source": "ipinfo.io",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "note": "Synthetic ipinfo.io payload using RFC 5737 TEST-NET-3 IP (203.0.113.10)"
+    },
+    "ipinfo-kathmandu.json": {
+      "kind": "synthetic",
+      "source": "ipinfo.io",
+      "city": "Kathmandu",
+      "latitude": 27.7172,
+      "longitude": 85.324,
+      "timezone": "Asia/Kathmandu",
+      "note": "Synthetic ipinfo.io payload with +05:45 IANA timezone using RFC 5737 TEST-NET-3 IP"
+    },
+    "ipapi-london.json": {
+      "kind": "synthetic",
+      "source": "ipapi.co",
+      "city": "London",
+      "latitude": 51.5072,
+      "longitude": -0.1276,
+      "timezone": "Europe/London",
+      "note": "Synthetic ipapi.co payload using RFC 5737 TEST-NET-2 IP (198.51.100.42)"
+    }
+  }
+}
