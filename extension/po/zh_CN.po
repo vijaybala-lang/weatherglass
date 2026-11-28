@@ -2,572 +2,952 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Weatherglass 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 22:17-0800\n"
+"POT-Creation-Date: 2026-11-28 15:38-0800\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:297 prefs.js:961
+#. TRANSLATORS: Badge on the forecast card. "AQI" abbreviates "Air Quality Index": keep it to 4 characters or fewer. {aqi} is a number, or the "500+" string.
+#: aqi-view.js:42
+msgid "AQI {aqi}"
+msgstr "AQI {aqi}"
+
+#. TRANSLATORS: Shown instead of air quality index values above 500, the top of the US EPA scale. Keep the plus sign where your language puts it. 5 characters or fewer.
+#: aqi-view.js:44
+msgid "500+"
+msgstr "500+"
+
+#. TRANSLATORS: Health guidance for the "Good" air quality category, from the US EPA. Keep the meaning exact.
+#: aqi-view.js:48
+msgid "Air quality is satisfactory. Air pollution poses little or no risk."
+msgstr "空气质量令人满意，空气污染几乎没有或完全没有风险。"
+
+#. TRANSLATORS: Health guidance for the "Moderate" category, from the US EPA. Keep the meaning exact; do not soften or strengthen "consider".
+#: aqi-view.js:50
+msgid ""
+"Unusually sensitive people: Consider making outdoor activities shorter and "
+"less intense."
+msgstr "极其敏感的人群：考虑缩短户外活动时间并降低活动强度。"
+
+#. TRANSLATORS: Health guidance for "Unhealthy for Sensitive Groups", from the US EPA.
+#. "Sensitive groups" means people at higher risk, such as people with heart or lung disease, older adults and children.
+#: aqi-view.js:53
+msgid ""
+"Sensitive groups: Make outdoor activities shorter and less intense, and take "
+"more breaks."
+msgstr "敏感人群：缩短户外活动时间、降低活动强度，并增加休息次数。"
+
+#. TRANSLATORS: Health guidance for the "Unhealthy" category, from the US EPA. Keep both audiences and keep the meaning exact.
+#: aqi-view.js:55
+msgid ""
+"Sensitive groups: Avoid long or intense outdoor activities, or move them "
+"indoors. Everyone else: Keep outdoor activities shorter and less intense."
+msgstr "敏感人群：避免长时间或剧烈的户外活动，或改为室内活动。其他人群：缩短户外活动时间并降低活动强度。"
+
+#. TRANSLATORS: Health guidance for the "Very Unhealthy" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:57
+msgid ""
+"Sensitive groups: Avoid all physical activity outdoors. Everyone else: Avoid "
+"long or intense outdoor activities."
+msgstr "敏感人群：避免所有户外体力活动。其他人群：避免长时间或剧烈的户外活动。"
+
+#. TRANSLATORS: Health guidance for the "Hazardous" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:59
+msgid ""
+"Everyone: Avoid all physical activity outdoors. Sensitive groups: Stay "
+"indoors and keep activity levels light."
+msgstr "所有人群：避免所有户外体力活动。敏感人群：留在室内并保持轻微活动量。"
+
+#. TRANSLATORS: Age of an air quality reading. {hours} is a number from 3 to 23; "h" abbreviates hours. Keep it short.
+#: aqi-view.js:63
+msgid "{hours} h ago"
+msgstr "{hours}小时前"
+
+#. TRANSLATORS: Small tag on the pollutant with the highest index, as in "PM2.5 main 125". Lowercase, 8 characters or fewer.
+#: aqi-view.js:65
+msgid "main"
+msgstr "主要"
+
+#. TRANSLATORS: Distance to the monitoring station, in kilometres. {distance} is a number.
+#: aqi-view.js:67
+msgid "{distance} km"
+msgstr "{distance} 公里"
+
+#. TRANSLATORS: Distance to the monitoring station, in miles. {distance} is a number.
+#: aqi-view.js:69
+msgid "{distance} mi"
+msgstr "{distance} 英里"
+
+#. TRANSLATORS: When the air quality reading was taken. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:71
+msgid "Observed {time}"
+msgstr "观测于 {time}"
+
+#. TRANSLATORS: Required notice for US EPA AirNow data. "Regulatory use" means official compliance reporting.
+#: aqi-view.js:73
+msgid "Preliminary data · not for regulatory use"
+msgstr "初步数据 · 不可用于监管用途"
+
+#. TRANSLATORS: "Estimated" means calculated by Weatherglass from one reading, not published by the EPA.
+#: aqi-view.js:75
+msgid "Estimated US EPA AQI from latest reading"
+msgstr "根据最新读数估算的 US EPA AQI"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow".
+#: aqi-view.js:77
+msgid ""
+"Source: federal, state, local and tribal air quality agencies, via US EPA "
+"AirNow"
+msgstr "来源：联邦、州、地方和部落空气质量机构，经由 US EPA AirNow"
+
+#. TRANSLATORS: Data credit. {upstream} is the name of the organisation that runs the station; {license} is a license name. Both are shown as received.
+#: aqi-view.js:79
+msgid "Source: OpenAQ · {upstream} ({license})"
+msgstr "来源：OpenAQ · {upstream}（{license}）"
+
+#. TRANSLATORS: Data credit when the station publishes no license. {upstream} is the name of the organisation that runs the station.
+#: aqi-view.js:81
+msgid "Source: OpenAQ · {upstream}"
+msgstr "来源：OpenAQ · {upstream}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. {aqi} is a number, {category} is an EPA category name, {pollutant} is a code such as PM2.5. Keep the full stops: they are the pauses.
+#: aqi-view.js:84
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Show "
+"details"
+msgstr "空气质量指数 {aqi}，{category}。主要污染物：{pollutant}。显示详情"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the "Show details" string, for the open state.
+#: aqi-view.js:86
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Hide "
+"details"
+msgstr "空气质量指数 {aqi}，{category}。主要污染物：{pollutant}。隐藏详情"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Used when the reading is more than 3 hours old. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:88
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Show details"
+msgstr "空气质量指数 {aqi}，{category}。主要污染物：{pollutant}。观测于 {time}。显示详情"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the open state.
+#: aqi-view.js:90
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Hide details"
+msgstr "空气质量指数 {aqi}，{category}。主要污染物：{pollutant}。观测于 {time}。隐藏详情"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant. {pollutant} is a code such as O3,
+#. "index" is that pollutant's own air quality index value, {aqi} is a number, {category} is an EPA category name.
+#: aqi-view.js:93
+msgid "{pollutant}: index {aqi}, {category}"
+msgstr "{pollutant}：指数 {aqi}，{category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:95
+msgid "{pollutant}: index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}：指数 {aqi}，{category}，主要污染物"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant with its measurement. {value} is a number with its unit, such as 35.2 µg/m³.
+#: aqi-view.js:97
+msgid "{pollutant}: {value}, index {aqi}, {category}"
+msgstr "{pollutant}：{value}，指数 {aqi}，{category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:99
+msgid "{pollutant}: {value}, index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}：{value}，指数 {aqi}，{category}，主要污染物"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "AirNow.gov".
+#: aqi-view.js:101
+msgid "Open AirNow.gov in your browser"
+msgstr "在浏览器中打开 AirNow.gov"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "OpenAQ".
+#: aqi-view.js:103
+msgid "Open this station on OpenAQ in your browser"
+msgstr "在浏览器中打开 OpenAQ 上的此监测站"
+
+#: aqi-view.js:107
+msgid "Air quality"
+msgstr "空气质量"
+
+#: aqi-view.js:108
+msgid ""
+"Optional and off by default. When on, Weatherglass sends only your location "
+"and your own API key, straight to the provider you choose."
+msgstr "可选功能，默认关闭。开启后，Weatherglass 仅将您的位置和您自己的 API 密钥直接发送给您选择的服务提供商。"
+
+#: aqi-view.js:109
+msgid "Air quality provider"
+msgstr "空气质量服务提供商"
+
+#: aqi-view.js:110 prefs.js:599
+msgid "Off"
+msgstr "关闭"
+
+#. TRANSLATORS: Provider option. "AirNow" is a name; "US EPA" is the United States Environmental Protection Agency.
+#: aqi-view.js:112
+msgid "AirNow (US EPA)"
+msgstr "AirNow（US EPA）"
+
+#. TRANSLATORS: Provider option. "OpenAQ" is a name.
+#: aqi-view.js:114
+msgid "OpenAQ (worldwide)"
+msgstr "OpenAQ（全球）"
+
+#: aqi-view.js:115
+msgid "Weatherglass makes no air quality requests"
+msgstr "Weatherglass 不会发送任何空气质量请求"
+
+#. TRANSLATORS: "AQI" abbreviates "Air Quality Index"; use the same abbreviation as in the "AQI {aqi}" badge.
+#: aqi-view.js:117
+msgid "Official US AQI · covers the US and parts of Canada and Mexico"
+msgstr "美国官方 AQI · 覆盖美国以及加拿大和墨西哥部分地区"
+
+#: aqi-view.js:118
+msgid "Open data from monitoring stations worldwide"
+msgstr "来自全球监测站的开放数据"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:120
+msgid "{provider} API key"
+msgstr "{provider} API 密钥"
+
+#. TRANSLATORS: Tooltip of the button that saves the API key and checks it with the provider.
+#: aqi-view.js:122
+msgid "Save and test"
+msgstr "保存并测试"
+
+#. TRANSLATORS: "Keyring" is the desktop's password store (GNOME Keyring).
+#: aqi-view.js:125
+msgid "Key saved in your keyring"
+msgstr "密钥已保存在您的密钥环中"
+
+#. TRANSLATORS: "Test Again" must match the translation of the "Test Again" button. {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:127
+msgid "Press Test Again to check it with {provider}"
+msgstr "点击“重新测试”以通过 {provider} 进行验证"
+
+#: aqi-view.js:128
+msgid "API key required"
+msgstr "需要 API 密钥"
+
+#: aqi-view.js:129
+msgid "Paste your key above, then press Enter to save and test it"
+msgstr "在上方粘贴您的密钥，然后按 Enter 保存并测试"
+
+#: aqi-view.js:130
+msgid "Testing your key…"
+msgstr "正在测试您的密钥…"
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:132
+msgid "Contacting {host}"
+msgstr "正在连接 {host}"
+
+#: aqi-view.js:133
+msgid "Key verified and saved"
+msgstr "密钥已验证并保存"
+
+#: aqi-view.js:134
+msgid "Stored in your keyring · tested just now"
+msgstr "已存储在您的密钥环中 · 刚刚测试通过"
+
+#: aqi-view.js:135
+msgid "Key verified, but no station nearby"
+msgstr "密钥已验证，但附近没有监测站"
+
+#. TRANSLATORS: {provider} and {other} are "AirNow" and "OpenAQ", in either order. {place} is the user's city name. Write the sentences so the names need no case ending.
+#: aqi-view.js:137
+msgid ""
+"{provider} has no station within range of {place}. Air quality stays hidden "
+"there. {other} may have coverage."
+msgstr "{provider} 在 {place} 范围内没有监测站。当地的空气质量将保持隐藏。{other} 可能提供覆盖。"
+
+#: aqi-view.js:138
+msgid "Invalid or inactive API key"
+msgstr "无效或未激活的 API 密钥"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:140
+msgid ""
+"{provider} did not accept this key. Check for typos, or make sure your "
+"account is activated. The key was not saved."
+msgstr "{provider} 未接受此密钥。请检查拼写错误，或确认您的账户已激活。密钥未保存。"
+
+#: aqi-view.js:141
+msgid "Key saved, not verified yet"
+msgstr "密钥已保存，尚未验证"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ". The provider is temporarily refusing requests because too many were made.
+#: aqi-view.js:143
+msgid ""
+"{provider} is limiting requests right now. Weatherglass will try again on "
+"the next refresh."
+msgstr "{provider} 当前正在限制请求。Weatherglass 将在下次刷新时重试。"
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:145
+msgid ""
+"Could not reach {host}. Weatherglass will try again on the next refresh."
+msgstr "无法连接到 {host}。Weatherglass 将在下次刷新时重试。"
+
+#: aqi-view.js:146
+msgid "Keyring unavailable or locked"
+msgstr "密钥环不可用或已锁定"
+
+#. TRANSLATORS: Do not translate "GNOME Keyring".
+#: aqi-view.js:148
+msgid ""
+"Weatherglass keeps API keys only in your keyring. Unlock it, or install "
+"GNOME Keyring, then try again. Nothing was saved."
+msgstr "Weatherglass 仅将 API 密钥保存在您的密钥环中。请解锁密钥环或安装 GNOME Keyring 后重试。未保存任何内容。"
+
+#: aqi-view.js:150
+msgid "Test Again"
+msgstr "重新测试"
+
+#: aqi-view.js:151
+msgid "Remove Key"
+msgstr "移除密钥"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:153
+msgid "Remove the {provider} key from your keyring?"
+msgstr "从您的密钥环中移除 {provider} 密钥？"
+
+#: aqi-view.js:154
+msgid "Air quality stays hidden until you add a key again."
+msgstr "在您重新添加密钥之前，空气质量将保持隐藏。"
+
+#. TRANSLATORS: Button that cancels removing the API key.
+#: aqi-view.js:156
+msgid "Keep"
+msgstr "保留"
+
+#: aqi-view.js:157
+msgid "Confirm Remove"
+msgstr "确认移除"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:159
+msgid "Get a free {provider} API key"
+msgstr "获取免费的 {provider} API 密钥"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:161
+msgid "Opens docs.airnowapi.org · the key arrives by email"
+msgstr "打开 docs.airnowapi.org · 密钥将通过电子邮件发送"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:163
+msgid "Opens explore.openaq.org · free account"
+msgstr "打开 explore.openaq.org · 免费账户"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow". "Regulatory use" means official compliance reporting.
+#: aqi-view.js:165
+msgid ""
+"Data from federal, state, local and tribal air quality agencies and the US "
+"EPA AirNow program. Preliminary and not for regulatory use."
+msgstr "数据来自联邦、州、地方和部落空气质量机构以及 US EPA AirNow 项目。属初步数据，不可用于监管用途。"
+
+#. TRANSLATORS: Data credit. Do not translate "OpenAQ" or "EPA". "AQI" abbreviates "Air Quality Index".
+#: aqi-view.js:167
+msgid ""
+"Data from OpenAQ and its open data providers, under each station's license. "
+"Weatherglass estimates the AQI on this computer from the latest reading, "
+"using the US EPA scale."
+msgstr "数据来自 OpenAQ 及其开放数据提供方，遵循各监测站的许可协议。Weatherglass 根据最新读数并采用 US EPA 标准在本机估算 AQI。"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (0-50). Use the established translation in your language if one exists.
+#: aqi.js:51
+msgid "Good"
+msgstr "良好"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (51-100). Use the established translation in your language if one exists.
+#: aqi.js:53
+msgid "Moderate"
+msgstr "中等"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (101-150). Use the established translation in your language if one exists.
+#: aqi.js:55
+msgid "Unhealthy for Sensitive Groups"
+msgstr "对敏感人群不健康"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (151-200). Use the established translation in your language if one exists.
+#: aqi.js:57
+msgid "Unhealthy"
+msgstr "不健康"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (201-300). Use the established translation in your language if one exists.
+#: aqi.js:59
+msgid "Very Unhealthy"
+msgstr "非常不健康"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (301 and above). Use the established translation in your language if one exists.
+#: aqi.js:61
+msgid "Hazardous"
+msgstr "危险"
+
+#: extension.js:343 prefs.js:1417
 msgid "Weatherglass"
 msgstr "Weatherglass"
 
-#: extension.js:318 menu.js:419
+#: extension.js:364 menu.js:471
 msgid "Fetching weather…"
 msgstr "正在获取天气…"
 
-#: extension.js:410
+#: extension.js:463 prefs.js:855
 msgid "My location"
 msgstr "我的位置"
 
-#: extension.js:411
+#: extension.js:464
 msgid "Custom location"
 msgstr "自定义位置"
 
-#: menu.js:28
+#: menu.js:29
 msgid "Temperature"
 msgstr "温度"
 
-#: menu.js:29
+#: menu.js:30
 msgid "Precipitation"
 msgstr "降水"
 
-#: menu.js:30
+#: menu.js:31
 msgid "Wind"
 msgstr "风"
 
-#: menu.js:247 menu.js:1183
+#: menu.js:296 menu.js:1585
 msgid "Now"
 msgstr "现在"
 
-#: menu.js:458 menu.js:762 menu.js:766
+#: menu.js:510 menu.js:1162 menu.js:1166
 msgid "Weather"
 msgstr "天气"
 
-#: menu.js:471
+#: menu.js:523
 msgid "Refresh now"
 msgstr "立即刷新"
 
-#: menu.js:477
+#: menu.js:529
 msgid "Preferences"
 msgstr "首选项"
 
-#: menu.js:516
+#: menu.js:629
 msgid "Show"
 msgstr "显示"
 
-#: menu.js:516
+#: menu.js:629
 msgid "chart"
 msgstr "图表"
 
-#: menu.js:534
+#: menu.js:647
 msgid "Previous hours"
 msgstr ""
 
-#: menu.js:535
+#: menu.js:648
 #, fuzzy
 msgid "Next hours"
 msgstr "小时标签上方"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Orange"
 msgstr "橙色"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Red"
 msgstr "红色"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Yellow"
 msgstr "黄色"
 
-#: menu.js:585
+#: menu.js:698
 msgid "in effect now"
 msgstr "当前生效"
 
-#: menu.js:586 menu.js:591 menu.js:593
+#: menu.js:699 menu.js:704 menu.js:706
 msgid "starts"
 msgstr "开始于"
 
-#: menu.js:589
+#: menu.js:702
 msgid "now until"
 msgstr "持续至"
 
-#: menu.js:594
+#: menu.js:707
 msgid "until"
 msgstr "至"
 
-#: menu.js:660
+#: menu.js:775
 msgid "Issued by"
 msgstr "发布方"
 
-#: menu.js:668
+#: menu.js:783
 msgid "Full advisory"
 msgstr "完整预警"
 
-#: menu.js:736
+#: menu.js:867
 msgid "more advisories"
 msgstr "条更多预警"
 
-#: menu.js:767
+#: menu.js:1167
 msgid "Could not load the forecast"
 msgstr "无法加载预报"
 
-#: menu.js:1106
+#: menu.js:1507
 msgid "Refresh forecast — updated"
 msgstr "刷新预报 — 更新于"
 
-#: menu.js:1358 menu.js:1421
+#: menu.js:1760 menu.js:1823
 msgid "Today"
 msgstr "今天"
 
-#: menu.js:1421
+#: menu.js:1823
 msgid "advisory"
 msgstr "预警"
 
-#: prefs.js:105
+#: prefs.js:121
 #, fuzzy
 msgid "Use Location"
 msgstr "位置"
 
-#: prefs.js:276
+#: prefs.js:292
 msgid "Location"
 msgstr "位置"
 
-#: prefs.js:303
+#: prefs.js:319
 msgid "Automatic"
 msgstr "自动"
 
-#: prefs.js:304
+#: prefs.js:320
 msgid "Uses system location when available, otherwise your public IP address"
 msgstr ""
 
-#: prefs.js:307
+#: prefs.js:323
 msgid "Detect location automatically"
 msgstr "自动检测位置"
 
-#: prefs.js:317
+#: prefs.js:333
 msgid "Search a city"
 msgstr "搜索城市"
 
-#: prefs.js:319
+#: prefs.js:335
 msgid "City name — press Enter to search"
 msgstr "城市名称 — 按 Enter 键搜索"
 
-#: prefs.js:324
+#: prefs.js:340
 msgid "Results"
 msgstr "结果"
 
-#: prefs.js:355
+#: prefs.js:371
 msgid "No matches"
 msgstr "无匹配结果"
 
-#: prefs.js:381
+#: prefs.js:397
 msgid "Manual"
 msgstr "手动"
 
-#: prefs.js:382
+#: prefs.js:398
 msgid "Saved when you press Enter in a field"
 msgstr "在字段中按 Enter 键后即保存"
 
-#: prefs.js:385
+#: prefs.js:401
 msgid "Latitude"
 msgstr "纬度"
 
-#: prefs.js:386
+#: prefs.js:402
 msgid "Longitude"
 msgstr "经度"
 
-#: prefs.js:387
+#: prefs.js:403
 msgid "Display name"
 msgstr "显示名称"
 
-#: prefs.js:435
+#: prefs.js:451
 msgid "Display"
 msgstr "显示"
 
-#: prefs.js:445
+#: prefs.js:461
 msgid "Units"
 msgstr "单位"
 
-#: prefs.js:447
+#: prefs.js:463
 msgid "Measurement system"
 msgstr "计量系统"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Imperial (°F, mph)"
 msgstr "英制 (°F, mph)"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Metric (°C, km/h)"
 msgstr "公制 (°C, km/h)"
 
-#: prefs.js:458
+#: prefs.js:474
 msgid "Hour format"
 msgstr "时间格式"
 
-#: prefs.js:459
+#: prefs.js:475
 msgid "Clock style for chart hours and the preview clock"
 msgstr "图表小时与预览时钟的时钟样式"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "12-hour"
 msgstr "12小时制"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "24-hour"
 msgstr "24小时制"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "Automatic (system)"
 msgstr "自动（跟随系统）"
 
-#: prefs.js:472
+#: prefs.js:488
 msgid "Panel indicator"
 msgstr "面板指示器"
 
-#: prefs.js:473
+#: prefs.js:489
 msgid "Show weather icon"
 msgstr "显示天气图标"
 
-#: prefs.js:474
+#: prefs.js:490
 msgid "Show temperature"
 msgstr "显示温度"
 
-#: prefs.js:476
+#: prefs.js:492
 msgid "Animate the icon"
 msgstr "让图标动起来"
 
-#: prefs.js:477
+#: prefs.js:493
 msgid "Turn off for zero idle GPU and battery use"
 msgstr "关闭后在空闲时实现零 GPU 和电池消耗"
 
-#: prefs.js:489
+#: prefs.js:505
 msgid "Menu background"
 msgstr "菜单背景"
 
-#: prefs.js:492
+#: prefs.js:508
 msgid "Use system theme"
 msgstr "使用系统主题"
 
-#: prefs.js:493
+#: prefs.js:509
 msgid "Match GNOME popup background and system accent color"
 msgstr "匹配 GNOME 弹出菜单背景与系统强调色"
 
-#: prefs.js:497
+#: prefs.js:513
 msgid "Background style"
 msgstr "背景样式"
 
-#: prefs.js:498
+#: prefs.js:514
 msgid "How the dropdown fills itself behind the forecast"
 msgstr "下拉列表如何衬在天气预报背后"
 
-#: prefs.js:501
+#: prefs.js:517
 msgid "Animated sky"
 msgstr "动态天空"
 
-#: prefs.js:502
+#: prefs.js:518
 msgid "Animated sky with theme tint"
 msgstr "带主题色调的动态天空"
 
-#: prefs.js:509
+#: prefs.js:525
 msgid "Show ground scenes"
 msgstr "显示地面场景"
 
-#: prefs.js:510
+#: prefs.js:526
 msgid "Weather landscapes and animations along the bottom of the sky"
 msgstr "在天空底部绘制天气景观与动画"
 
-#: prefs.js:516
+#: prefs.js:532
 msgid "Ground scene"
 msgstr "地面场景"
 
-#: prefs.js:517
+#: prefs.js:533
 msgid "Landscape shown along the bottom when ground scenes are enabled"
 msgstr "启用地面场景时在底部显示的风景"
 
-#: prefs.js:520
+#: prefs.js:536
 msgid "Automatic (by weather)"
 msgstr "自动（随天气变化）"
 
-#: prefs.js:521
+#: prefs.js:537
 msgid "Pastoral hills & windmill"
 msgstr "田园山丘与风车"
 
-#: prefs.js:522
+#: prefs.js:538
 msgid "Cape Cod seashore"
 msgstr "科德角海岸"
 
-#: prefs.js:523
+#: prefs.js:539
 msgid "Alpine chalet & snowman"
 msgstr "高山木屋与雪人"
 
-#: prefs.js:524
+#: prefs.js:540
 msgid "Nishikigoi koi pond"
 msgstr "锦鲤池塘"
 
-#: prefs.js:525
+#: prefs.js:541
 msgid "Lotus & tree frog pond"
 msgstr "荷塘与树蛙"
 
-#: prefs.js:551
+#: prefs.js:567
 msgid "Animate menu sky"
 msgstr "菜单天空动画"
 
-#: prefs.js:552
+#: prefs.js:568
 msgid "Animate the sky backdrop and chart transitions when open"
 msgstr "打开菜单时播放天空背景与图表过渡动画"
 
-#: prefs.js:560
+#: prefs.js:576
 msgid "Text emboss"
 msgstr "文字浮雕"
 
-#: prefs.js:561
+#: prefs.js:577
 msgid "Soft shadow under card text and icons over the sky"
 msgstr "卡片文字与图标在天空背景上的柔和阴影"
 
-#: prefs.js:568
+#: prefs.js:584
 #, fuzzy
 msgid "Hourly forecast"
 msgstr "时间格式"
 
-#: prefs.js:569
+#: prefs.js:585
 msgid "Line chart or scrollable hourly pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 msgid "All-in-one pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Gauge pills"
 msgstr "分组胶囊"
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Line chart"
 msgstr "图表"
 
-#: prefs.js:580
+#: prefs.js:596
 msgid "Weather conditions"
 msgstr "天气状况"
 
-#: prefs.js:581
+#: prefs.js:597
 msgid "How hourly conditions ride the chart"
 msgstr "逐小时状况如何呈现在图表上"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Grouped pills"
 msgstr "分组胶囊"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Hourly icons"
 msgstr "逐小时图标"
 
-#: prefs.js:583
-msgid "Off"
-msgstr "关闭"
-
-#: prefs.js:594
+#: prefs.js:610
 msgid "Condition band position"
 msgstr "状况条位置"
 
-#: prefs.js:595
+#: prefs.js:611
 msgid "Along the chart top, or above the hour labels"
 msgstr "沿图表顶部，或位于小时标签上方"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Above hours"
 msgstr "小时标签上方"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Chart top"
 msgstr "图表顶部"
 
-#: prefs.js:619
+#: prefs.js:635
 msgid "Data text"
 msgstr "数据文字"
 
-#: prefs.js:620
+#: prefs.js:636
 msgid "Bolder or larger metric values and chart hours"
 msgstr "将指标数值和图表小时加粗或放大"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold"
 msgstr "粗体"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold & large"
 msgstr "粗体大号"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Large"
 msgstr "大号"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Normal"
 msgstr "标准"
 
-#: prefs.js:635
+#: prefs.js:651
 msgid "Data"
 msgstr "数据"
 
-#: prefs.js:644
+#: prefs.js:661
 msgid "Data source"
 msgstr "数据来源"
 
-#: prefs.js:646
+#: prefs.js:663
 msgid "Weather provider"
 msgstr "天气服务提供商"
 
-#: prefs.js:647
+#: prefs.js:664
 msgid "All keyless · MET Norway data licensed CC BY-SA 4.0"
 msgstr "全部免密钥 · MET Norway 数据采用 CC BY-SA 4.0 授权"
 
-#: prefs.js:650
+#: prefs.js:667
 msgid "Open-Meteo (default)"
 msgstr "Open-Meteo（默认）"
 
-#: prefs.js:651
+#: prefs.js:668
 msgid "MET Norway (api.met.no)"
 msgstr "MET Norway (api.met.no)"
 
-#: prefs.js:652
+#: prefs.js:669
 msgid "NOAA NWS (US locations only)"
 msgstr "NOAA NWS（仅限美国地区）"
 
-#: prefs.js:664
+#: prefs.js:681
 msgid "Forecast model"
 msgstr "预报模型"
 
-#: prefs.js:665
+#: prefs.js:682
 msgid ""
 "Open-Meteo only · out to a week models disagree — if the weekend looks off, "
 "try another"
 msgstr "仅 Open-Meteo · 预报越远模型越分歧 — 若周末预报反常，可换一个试试"
 
-#: prefs.js:668
+#: prefs.js:685
 msgid "Best match (Open-Meteo regional pick; US → GFS)"
 msgstr "最佳匹配（Open-Meteo 区域选择；美国 → GFS）"
 
-#: prefs.js:669
+#: prefs.js:686
 #, fuzzy
 msgid "ECMWF IFS high-res (recommended)"
 msgstr "ECMWF IFS（推荐）"
 
-#: prefs.js:670
+#: prefs.js:687
 #, fuzzy
 msgid "ECMWF IFS (0.25° grid)"
 msgstr "ECMWF IFS（推荐）"
 
-#: prefs.js:671
+#: prefs.js:688
 msgid "DWD ICON (shorter range)"
 msgstr "DWD ICON（预报时效较短）"
 
-#: prefs.js:672
+#: prefs.js:689
 msgid "NOAA GFS"
 msgstr "NOAA GFS"
 
-#: prefs.js:673
+#: prefs.js:690
 msgid "GEM global (Canada)"
 msgstr ""
 
-#: prefs.js:674
+#: prefs.js:691
 msgid "JMA (Japan · rain chance derived)"
 msgstr ""
 
-#: prefs.js:675
+#: prefs.js:692
 msgid "UK Met Office global (10 km)"
 msgstr ""
 
-#: prefs.js:695
+#: prefs.js:1151
 msgid "Updates"
 msgstr "更新"
 
-#: prefs.js:697
+#: prefs.js:1153
 msgid "Refresh interval (minutes)"
 msgstr "刷新间隔（分钟）"
 
-#: prefs.js:706
+#: prefs.js:1162
 msgid "Wind animation threshold (km/h)"
 msgstr "起风动画阈值 (km/h)"
 
-#: prefs.js:707
+#: prefs.js:1163
 msgid "Breezier days swap the icon to the wind animation"
 msgstr "风更大的日子会换成风动画图标"
 
-#: prefs.js:721
+#: prefs.js:1177
 msgid "Preview"
 msgstr "预览"
 
-#: prefs.js:745
+#: prefs.js:1201
 msgid "Panel preview"
 msgstr "面板预览"
 
-#: prefs.js:746
+#: prefs.js:1202
 #, fuzzy
 msgid ""
 "How the panel button looks for this scene — sample temperature, real icon "
 "animation"
 msgstr "此场景下面板按钮的样子 — 温度为模拟，图标动画为真实"
 
-#: prefs.js:751
+#: prefs.js:1207
 msgid "Menu backdrop preview"
 msgstr "菜单背景预览"
 
-#: prefs.js:752
+#: prefs.js:1208
 msgid ""
 "Your menu's current sky, live — pick a condition above to animate it here"
 msgstr "您菜单的当前天空，实时呈现 — 在上方选择状况即可在此播放"
 
-#: prefs.js:794
+#: prefs.js:1250
 msgid "Preview scene"
 msgstr "预览场景"
 
-#: prefs.js:795
+#: prefs.js:1251
 msgid "Loops right here for ~12 s — your real panel stays put"
 msgstr "在此循环约 12 秒 — 您的真实面板不受影响"
 
-#: prefs.js:837
+#: prefs.js:1293
 msgid "Scene"
 msgstr "场景"
 
-#: prefs.js:957
+#: prefs.js:1413
 msgid "About"
 msgstr "关于"
 
-#: prefs.js:963
+#: prefs.js:1419
 msgid "Version"
 msgstr "版本"
 
-#: prefs.js:967
+#: prefs.js:1423
 msgid "Contact"
 msgstr "联系方式"
 
-#: prefs.js:971
+#: prefs.js:1427
 msgid "Free and open source"
 msgstr "免费且开源"
 
-#: prefs.js:972
+#: prefs.js:1428
 msgid "No ads, no accounts, no data collection — the sky should just work"
 msgstr "无广告、无账号、不收集数据 — 一片天空，纯粹好用"
 
-#: prefs.js:977
+#: prefs.js:1433
 msgid "Support the development"
 msgstr "支持开发"
 
-#: prefs.js:978
+#: prefs.js:1434
 msgid ""
 "Weatherglass is free forever. If it makes your desktop nicer, a coffee keeps "
 "the pixels falling."
 msgstr "Weatherglass 永久免费。若它让桌面更美，一杯咖啡能让这些像素继续飘落。"
 
-#: prefs.js:991
+#: prefs.js:1447
 msgid "Buy me a coffee"
 msgstr "请我喝杯咖啡"
 
-#: prefs.js:992
+#: prefs.js:1448
 msgid "PayPal"
 msgstr ""
 
@@ -703,11 +1083,11 @@ msgstr "周六"
 msgid "Thu"
 msgstr "周四"
 
-#: weather.js:703
+#: weather.js:735
 msgid "NOAA NWS covers US locations only — pick another provider"
 msgstr "NOAA NWS 仅覆盖美国地区 — 请选择其他服务提供商"
 
-#: weather.js:708
+#: weather.js:740
 msgid "NOAA NWS returned no forecast for this location"
 msgstr "NOAA NWS 未返回此位置的预报"
 
