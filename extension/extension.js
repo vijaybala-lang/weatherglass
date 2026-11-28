@@ -16,6 +16,8 @@ import { WeatherIcon, WarningIcon } from './animation.js';
 import { ForecastPanel } from './menu.js';
 import { WeatherClient, deriveScene, fmtTemp, alertsWithinHours,
          ensureDesktopEntry, removeDesktopEntry } from './weather.js';
+import { AqiClient } from './aqi-client.js';
+import { AqiSecretStore } from './aqi-secret.js';
 import { moonPhase } from './moon.js';
 import { resolveIsDark, resolveShellDark } from './theme.js';
 
@@ -165,6 +167,8 @@ class WeatherCoordinator {
             this._settings.get_string('provider'),
             this._settings.get_string('om-model')
         );
+        this._aqi = new AqiClient();
+        this._secrets = new AqiSecretStore();
 
         this._refreshTimerId = 0;
         this._locationTimerId = 0;
@@ -172,10 +176,13 @@ class WeatherCoordinator {
         this._data = null;
         this._busy = false;
         this._refetchPending = false;
+        this._aqiForce = false;
+        this._lastAqiStatus = null;
 
         this._onLoading = null;
         this._onData = null;
         this._onError = null;
+        this._onAqi = null;
     }
 
     get data() {
@@ -185,6 +192,41 @@ class WeatherCoordinator {
     onLoading(callback) { this._onLoading = callback; }
     onData(callback) { this._onData = callback; }
     onError(callback) { this._onError = callback; }
+    onAqi(callback) { this._onAqi = callback; }
+
+    requestManualRefresh() {
+        this._aqiForce = true;
+        this.fetch(true);
+    }
+
+    refreshAqi() {
+        this._aqi.invalidate();
+        if (this._data)
+            this._resolveAqi(this._data.latitude, this._data.longitude);
+    }
+
+    async _resolveAqi(latitude, longitude) {
+        if (!this._onAqi)
+            return;
+        const providerId = this._settings.get_string('aqi-provider');
+        const force = this._aqiForce;
+        this._aqiForce = false;
+
+        const result = await this._aqi.resolve({
+            providerId,
+            latitude,
+            longitude,
+            force,
+            getKey: id => this._secrets.lookup(id),
+        });
+        if (result.status === 'superseded' || !this._onAqi)
+            return;
+        if (result.status !== this._lastAqiStatus) {
+            this._lastAqiStatus = result.status;
+            log(`Weatherglass: air quality ${result.status}`);
+        }
+        this._onAqi(result);
+    }
 
     setProvider(providerId) {
         this._client.providerId = providerId;
@@ -225,6 +267,7 @@ class WeatherCoordinator {
             this._lastFetch = GLib.get_monotonic_time() / 1000000;
             if (this._onData)
                 this._onData(data, isAutoLocation);
+            this._resolveAqi(data.latitude, data.longitude);
         } catch (err) {
             logError(err, 'Weatherglass');
             if (this._onError)
@@ -282,9 +325,12 @@ class WeatherCoordinator {
             this._locationTimerId = 0;
         }
         this._client.destroy();
+        this._aqi.destroy();
+        this._secrets.cancel();
         this._onLoading = null;
         this._onData = null;
         this._onError = null;
+        this._onAqi = null;
     }
 }
 
@@ -331,6 +377,12 @@ const WeatherIndicator = GObject.registerClass(
                     this._panel.setError(`Weather unavailable: ${err.message}`);
                 }
             });
+            this._coordinator.onAqi(({ status, aqi }) => {
+                if (status === 'off')
+                    this._panel.clearAqi();
+                else
+                    this._panel.setAqi(aqi, { defer: this.menu.isOpen });
+            });
 
             const panelButtonBox = new St.BoxLayout({
                 style_class: 'aw-panel-box',
@@ -366,7 +418,7 @@ const WeatherIndicator = GObject.registerClass(
             this.add_child(panelButtonBox);
 
             this._panel = new ForecastPanel({ animate: this._settings.get_boolean('animate-menu') });
-            this._panel.onRefresh(() => this._coordinator.fetch(true));
+            this._panel.onRefresh(() => this._coordinator.requestManualRefresh());
             this._panel.onSettings(() => this._ext.openPreferences());
             this._panel.onSky((scene, night, temp) => {
                 this._settings.set_string('live-scene', scene);
@@ -391,6 +443,7 @@ const WeatherIndicator = GObject.registerClass(
             this._panel.setPlaceName(this._placeName());
 
             this._menuOpenChangedId = this.menu.connect('open-state-changed', (menu, open) => {
+                this._panel.flushAqi();
                 if (open && this._coordinator.isStale())
                     this._coordinator.fetch(false);
             });
@@ -541,6 +594,10 @@ const WeatherIndicator = GObject.registerClass(
                     break;
                 case 'om-model':
                     this._coordinator.setModel(this._settings.get_string('om-model'));
+                    break;
+                case 'aqi-provider':
+                case 'aqi-credentials-rev':
+                    this._coordinator.refreshAqi();
                     break;
                 case 'menu-style':
                     this._panel.setStyle(this._settings.get_string('menu-style'));
