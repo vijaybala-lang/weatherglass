@@ -338,8 +338,8 @@ export class ForecastPanel {
         this._tileIcons = [];
         this._ghostIcons = [];
         this._tabButtons = {};
-        this._alertRows = [];            // [{actor, alert}], rebuilt per render
-        this._expandedAlerts = new Set(); // user toggles, survive refreshes
+        this._alertRows = [];            // [{actor, head, body, arrow, alert}], rebuilt per render
+        this._expandedKey = null;        // single open slot (alert.id | 'aqi' | null)
         this._alertsSeedKey = '';        // id set the default expansion seeded
         this._showAllAlerts = false;     // past the 3-row cap
         this._is24Hour = false;          // chart hours + city clock (setter drives)
@@ -486,7 +486,8 @@ export class ForecastPanel {
         // advisories: empty (zero height) when there are none -- the
         // card is then exactly the card without this feature
         this._alertsBox = column('aw-alerts');
-        main.add_child(this._alertsBox);
+        this._advList = column('aw-adv-list');
+        this._alertsBox.add_child(this._advList);
         this._alertsMoreLabel = label('', 'aw-alerts-more-label');
         this._alertsMore = new St.Button({
             style_class: 'aw-alerts-more', can_focus: true,
@@ -500,7 +501,8 @@ export class ForecastPanel {
             this._applyTileInk();
         });
         this._alertsMore.visible = false;
-        main.add_child(this._alertsMore);
+        this._alertsBox.add_child(this._alertsMore);
+        main.add_child(this._alertsBox);
 
         const tabs = row('aw-tabs');
         tabs.x_align = Clutter.ActorAlign.CENTER;
@@ -595,25 +597,27 @@ export class ForecastPanel {
     }
 
     _buildAlerts() {
-        this._alertsBox.destroy_all_children();
+        this._advList.destroy_all_children();
         this._alertRows = [];
         const alerts = this._state ? (this._state.alerts ?? []) : [];
         const seedKey = alerts.map(a => a.id).join('|');
         if (seedKey !== this._alertsSeedKey) {
             this._alertsSeedKey = seedKey;
             this._showAllAlerts = false;
-            this._expandedAlerts.clear();
+            if (this._expandedKey !== 'aqi')
+                this._expandedKey = null;
         }
         for (const alert of alerts) {
             const levelClass = `aw-adv-s${alert.level ?? 0}`;
             const box = column(`aw-adv ${levelClass}`);
-            const expanded = this._expandedAlerts.has(alert.id);
+            const expanded = this._expandedKey === alert.id;
 
             const headRow = row('aw-adv-head-row');
             headRow.x_align = ACTOR_FILL;
             const icon = new WarningIcon({
                 size: 16,
                 level: alert.level ?? 0,
+                palette: 'dense',
                 style_class: 'aw-adv-icon',
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -693,22 +697,27 @@ export class ForecastPanel {
             });
             head.set_accessible_name(
                 `${word ? word + ' ' : ''}${alert.event}, ${this._alertWhen(alert)}`);
-            head.connect('clicked', () => {
-                const open = !body.visible;
-                body.visible = open;
-                arrow.icon_name = open ? 'pan-up-symbolic' : 'pan-down-symbolic';
-                if (open)
-                    this._expandedAlerts.add(alert.id);
-                else
-                    this._expandedAlerts.delete(alert.id);
-                this._skyArea.queue_repaint();
-                this._chart.queue_repaint();
-                this._applyTileInk();
-            });
+            head.connect('clicked', () => this._toggleExpanded(alert.id));
             box.add_child(head);
             box.add_child(body);
-            this._alertsBox.add_child(box);
-            this._alertRows.push({ actor: box, head, alert });
+            this._advList.add_child(box);
+            this._alertRows.push({ actor: box, head, body, arrow, alert });
+        }
+    }
+
+    _toggleExpanded(key) {
+        this._expandedKey = this._expandedKey === key ? null : key;
+        this._applyExpanded();
+        this._skyArea.queue_repaint();
+        this._chart.queue_repaint();
+        this._applyTileInk();
+    }
+
+    _applyExpanded() {
+        for (const { body, arrow, alert } of this._alertRows) {
+            const open = this._expandedKey === alert.id;
+            body.visible = open;
+            arrow.icon_name = open ? 'pan-up-symbolic' : 'pan-down-symbolic';
         }
     }
 
@@ -730,10 +739,11 @@ export class ForecastPanel {
             else if (inDay)
                 hidden++;
         }
-        this._alertsBox.visible = shown > 0;
+        this._advList.visible = shown > 0;
         this._alertsMore.visible = hidden > 0;
         if (hidden > 0)
             this._alertsMoreLabel.set_text(`+${hidden} ${_('more advisories')}`);
+        this._alertsBox.visible = shown > 0;
     }
 
     _iconButton(iconName, name, callback, size = 16) {

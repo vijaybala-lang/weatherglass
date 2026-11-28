@@ -622,6 +622,25 @@ export async function renderCards(slugs, cssPath, pngFor, captureRegion) {
             first.head.emit('clicked', 1);
             if (body.visible)
                 throw new Error(`${slug}: clicking .aw-adv-head did not collapse advisory`);
+            if (panel._alertRows.length >= 2) {
+                // Single-open accordion: opening the second row must close the first.
+                const second = panel._alertRows[1];
+                const [, secondBody] = second.actor.get_children();
+                if (secondBody.visible)
+                    throw new Error(`${slug}: second advisory started expanded`);
+                first.head.emit('clicked', 1);
+                if (!body.visible || secondBody.visible)
+                    throw new Error(`${slug}: opening first advisory left wrong accordion state`);
+                second.head.emit('clicked', 1);
+                if (body.visible || !secondBody.visible)
+                    throw new Error(`${slug}: opening second advisory did not close the first`);
+                if (first.arrow.icon_name !== 'pan-down-symbolic' ||
+                    second.arrow.icon_name !== 'pan-up-symbolic')
+                    throw new Error(`${slug}: accordion did not update chevrons on switch`);
+                second.head.emit('clicked', 1);
+                if (secondBody.visible || panel._expandedKey !== null)
+                    throw new Error(`${slug}: collapsing second advisory did not clear accordion`);
+            }
         }
         steps.rendered = true;
 
@@ -638,6 +657,18 @@ export async function renderCards(slugs, cssPath, pngFor, captureRegion) {
         const cap = await captureRegion(rect, pngFor(slug));
         steps.capture = cap.result;
         steps.bytes = cap.bytes ?? null;
+
+        if (panel._alertRows.length >= 2 && panel._alertsMore.visible) {
+            // Clicking '+N more' must reveal hidden rows without changing _expandedKey.
+            const first = panel._alertRows[0];
+            first.head.emit('clicked', 1);
+            const openKey = panel._expandedKey;
+            panel._alertsMore.emit('clicked', 1);
+            if (panel._expandedKey !== openKey || !first.body.visible)
+                throw new Error(`${slug}: clicking +N more changed _expandedKey`);
+            if (panel._alertsMore.visible)
+                throw new Error(`${slug}: clicking +N more did not reveal remaining advisories`);
+        }
 
         panel.destroy();
         host.destroy();         // BinLayout owns panel.actor; one destroy
