@@ -1,27 +1,29 @@
 // citypage.js — per-city Sky-first panel over the window-wide animated
-// sky: temperature hero, 8-day selector, hourly chart, selected-day
+// sky: temperature hero, 8-day selector, HourlyZone, selected-day
 // details, then live conditions — all wearing ADAPTIVE INK, judged
 // worst-of-five-samples against the composited ground (gradient +
-// sun/moon disc + glass), so a passing disc flips whole label families
-// exactly like the extension popup.
+// sun/moon disc), so a passing disc flips whole label families.
 
-import GLib from 'gi://GLib?version=2.0';
 import Gtk from 'gi://Gtk?version=4.0';
 import GObject from 'gi://GObject?version=2.0';
 import Adw from 'gi://Adw?version=1';
+import { clock } from './clock.js';
+import { _, N_, ngettext, fmt } from './i18n.js';
 import { makeWeatherIcon } from './glyph.js';
 import { sampleSky, bodyOf } from './sky.js';
-import { HourlyChart, CHART_SERIES } from './chart.js';
+import { CHART_SERIES } from './chart.js';
+import { HourlyZone } from './hourlyzone.js';
 import { judgeBoxes, judgeInk, lineInk, applyInk, lumOf } from './ink.js';
+import { cityWallMs, cityNowIso, daySlice } from './timezone.js';
+import { sunShade, moonPhase } from './almanac.js';
+import { effectiveScene, precipIntensity, sceneFor } from './wmo.js';
 import {
-    effectiveScene, precipIntensity, sceneFor, moonPhase, daySlice, cityWallMs,
-    alertsForDay, alertOverlapsDay, alertUrl,
-    sunShade, dayName, fmtTemp, fmtWind, fmtPressure, fmtVisibility, fmtPrecipRate,
+    dayName, fmtTemp, fmtWind, fmtPressure, fmtVisibility, fmtPrecipRate,
     fmtPrecipTotal, fmtDuration, fmtClock, fmtDayStamp, fmtLocalIso, compass,
-    uvBand, relTime, locationLabel,
-} from './weather.js';
-
-const METRIC_KEYS = ['temp', 'precip', 'wind'];
+    uvBand, relTime,
+} from './format.js';
+import { alertsForDay, alertOverlapsDay, alertUrl } from './alerts.js';
+import { locationLabel } from './geocode.js';
 
 // ANIMATED-SKY FURNITURE DOCTRINE (extension menu.js THEME_CONFIG): "the
 // animated sky carries its own contrast — the ink judge reads the painted
@@ -46,10 +48,6 @@ function statTile(title) {
     return { box, valueLbl };
 }
 
-function caption(text) {
-    return new Gtk.Label({ label: text, xalign: 0, css_classes: ['dim-label', 'caption'] });
-}
-
 function sectionHeading(title, note) {
     const box = new Gtk.Box({
         orientation: Gtk.Orientation.HORIZONTAL,
@@ -63,8 +61,16 @@ function sectionHeading(title, note) {
     return { box, titleLbl };
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const MONTHS = [
+    N_('Jan'), N_('Feb'), N_('Mar'), N_('Apr'), N_('May'), N_('Jun'),
+    N_('Jul'), N_('Aug'), N_('Sep'), N_('Oct'), N_('Nov'), N_('Dec'),
+];
+
+const SEVERITY_WORDS = {
+    1: N_('Yellow'),
+    2: N_('Orange'),
+    3: N_('Red'),
+};
 
 function dateParts(iso) {
     const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
@@ -76,8 +82,8 @@ function forecastRangeLabel(daily) {
     const last = dateParts(daily?.at(-1)?.date);
     if (!first || !last) return '';
     return first.month === last.month
-        ? `${first.day}–${last.day} ${MONTHS[first.month - 1]}`
-        : `${first.day} ${MONTHS[first.month - 1]}–${last.day} ${MONTHS[last.month - 1]}`;
+        ? `${first.day}–${last.day} ${_(MONTHS[first.month - 1])}`
+        : `${first.day} ${_(MONTHS[first.month - 1])}–${last.day} ${_(MONTHS[last.month - 1])}`;
 }
 
 function preciseLocationLabel(city) {
@@ -97,8 +103,8 @@ class CityPage extends Gtk.Box {
     #dayIndex = 0;
     #h12 = false;
     #ticker = 0;
-    #rejudgePending = false;
     #rejudgeDebounce = 0;
+    #unsubs = [];
 
     #glyphState = { scene: 'partly', night: false, phase: 0.62 };
     #moonIconState = { scene: 'moon', phase: 0.62, night: true };
@@ -115,8 +121,8 @@ class CityPage extends Gtk.Box {
     #alertsSeedKey = ''; #showAllAlerts = false;
     #tempLabel; #cityLabel; #locLabel; #condLabel; #nowBadge;
     #clockLabel; #dateLabel; #updatedLabel; #heroSpinner;
-    #chart; #daySummary; #segBox;
-    #forecastHead; #forecastRange; #tilesFlow; #dayTiles = []; #metricBtns = [];
+    #hourlyZone;
+    #forecastHead; #forecastRange; #tilesFlow; #dayTiles = [];
     #detailsHead; #detailsHeading; #detailsFlow; #detailsTiles = {};
     #detailsToggle; #detailsExpanded = false; #detailsOrder = [];
     #currentHead; #currentStrip; #currentStripLabel;
@@ -127,6 +133,7 @@ class CityPage extends Gtk.Box {
         super({ orientation: Gtk.Orientation.VERTICAL });
         this.city = city;
         this.#bus = bus;
+        this.#h12 = Boolean(bus.env?.h12 ?? bus.locale?.h12 ?? false);
 
         this.#stack = new Gtk.Stack({ vexpand: true, hexpand: true });
         const scroll = new Gtk.ScrolledWindow();
@@ -146,44 +153,45 @@ class CityPage extends Gtk.Box {
         this.append(this.#overlay);
 
         // ---- subscriptions ----------------------------------------------------
-        bus.on('forecast-updated', (id, data) => { if (id === city.id) this.apply(data); });
-        bus.on('forecast-failed', (id, err) => { if (id === city.id) this.#showFailure(err); });
-        bus.on('forecast-status', (id, fetching) => {
-            if (id === city.id) {
-                this.#heroSpinner.visible = fetching;
-                if (fetching) this.#heroSpinner.start();
-                else this.#heroSpinner.stop();
-            }
-        });
-        bus.on('units-changed', () => { if (this.#data) this.apply(this.#data, true); });
-        bus.on('locale-props', p => this.setLocale(p));
-        bus.on('config-changed', kind => {
-            if (kind === 'sky' || kind === 'animate') {
-                this.#applySkyMode();
-                this.#invalidateSky();
-            }
-        });
+        this.#unsubs.push(
+            bus.on('forecast-updated', (id, data) => { if (id === city.id) this.apply(data); }),
+            bus.on('forecast-failed', (id, err) => { if (id === city.id) this.#showFailure(err); }),
+            bus.on('forecast-status', (id, fetching) => {
+                if (id === city.id) {
+                    this.#heroSpinner.visible = fetching;
+                    if (fetching) this.#heroSpinner.start();
+                    else this.#heroSpinner.stop();
+                }
+            }),
+            bus.on('units-changed', () => { if (this.#data) this.apply(this.#data, true); }),
+            bus.on('env-changed', env => this.setLocale({ h12: env?.h12 })),
+            bus.on('locale-props', p => this.setLocale(p)),
+            bus.on('config-changed', kind => {
+                if (kind === 'backdropStyle' || kind === 'animateSky' || kind === 'animateIcons'
+                    || kind === 'skyFloor' || kind === 'skyFloorScene'
+                    || kind === 'sky' || kind === 'animate') {
+                    this.#applySkyMode();
+                    this.#invalidateSky();
+                }
+            }),
+        );
 
-        // re-judge ink on scroll / growth (debounced 80 ms, one pass)
+        // re-judge ink on scroll (debounced 80 ms, one pass)
         this.#vadj.connect('value-changed', () => this.#scheduleRejudge());
-        this.#overlay.connect('notify::default-width', () => this.#scheduleRejudge());
+        this.#hourlyZone.connect('notify::metric', () => this.#scheduleRejudge(0));
 
         this.connect('map', () => {
             if (!this.#ticker) {
-                this.#ticker = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 20, () => {
+                this.#ticker = clock.setInterval(20_000, () => {
                     this.#tickClock();
                     this.#invalidateSky();
-                    return GLib.SOURCE_CONTINUE;
                 });
                 this.#tickClock();
             }
             this.#scheduleRejudge();
         });
         this.connect('unmap', () => {
-            if (this.#ticker) {
-                GLib.Source.remove(this.#ticker);
-                this.#ticker = 0;
-            }
+            this.#stopTimers();
         });
 
         this.#applySkyMode();
@@ -195,14 +203,36 @@ class CityPage extends Gtk.Box {
             this.#goLoading();
     }
 
+    get hasData() {
+        return this.#data !== null;
+    }
+
+    dispose() {
+        this.#stopTimers();
+        for (const off of this.#unsubs.splice(0))
+            off();
+    }
+
+    #stopTimers() {
+        if (this.#ticker) {
+            clock.clearInterval(this.#ticker);
+            this.#ticker = 0;
+        }
+        if (this.#rejudgeDebounce) {
+            clock.clearTimeout(this.#rejudgeDebounce);
+            this.#rejudgeDebounce = 0;
+        }
+    }
+
     // ---- sky state ---------------------------------------------------------------
 
-    get #skyOn() { return this.#bus.config.sky; }
+    get #skyOn() { return this.#bus.config.backdropStyle === 'animated'; }
+    get #skySolid() { return this.#bus.config.backdropStyle === 'solid'; }
 
     #skyView() {
-        const wall = this.#data ? cityWallMs(this.#data) : Date.now();
+        // Almanac contract (design-doc.md §4.5): sunShade always takes UTC ms.
         const { glow, solar } = sunShade(this.city.id, this.city.latitude,
-            this.city.longitude, wall);
+            this.city.longitude, clock.now());
         return {
             scene: this.#skyScene,
             night: this.#skyNight,
@@ -219,7 +249,8 @@ class CityPage extends Gtk.Box {
     }
 
     #invalidateSky() {
-        if (this.#skyOn) this.#bus.emit('sky-invalidated', this.city.id);
+        if (this.#bus.config.backdropStyle !== 'accent')
+            this.#bus.emit('sky-invalidated', this.city.id);
     }
 
     /** Composited ground rgb at page-space px (sky + celestial disc). */
@@ -241,7 +272,7 @@ class CityPage extends Gtk.Box {
      * root so samples line up with MainWindow's whole-window sky. */
     #boxOf(widget) {
         const root = this.get_root();
-        if (!root) return null;
+        if (!root || !widget) return null;
         let x = 0, y = 0;
         let w = widget;
         while (w && w !== root) {
@@ -257,10 +288,9 @@ class CityPage extends Gtk.Box {
 
     #scheduleRejudge(debounceMs = 80) {
         if (this.#rejudgeDebounce) return;
-        this.#rejudgeDebounce = GLib.timeout_add(GLib.PRIORITY_LOW, debounceMs, () => {
+        this.#rejudgeDebounce = clock.setTimeout(debounceMs, () => {
             this.#rejudgeDebounce = 0;
             this.#rejudge();
-            return GLib.SOURCE_REMOVE;
         });
     }
 
@@ -283,25 +313,16 @@ class CityPage extends Gtk.Box {
         applyInk(this.#forecastHead, judge([this.#forecastHead], raw), on);
         applyInk(this.#detailsHead, judge([this.#detailsHead], raw), on);
         applyInk(this.#currentHead, judge([this.#currentHead], raw), on);
-        // Stat cards: fixed dark-glass furniture (extension _paintDark
-        // doctrine) — strip verdict classes; the static .sky-on card
-        // rules in style.css own their ink.
+        // Stat cards: fixed dark-glass furniture — strip verdict classes.
         applyInk(this.#statFlow, null, false);
         applyInk(this.#detailsFlow, null, false);
         applyInk(this.#currentStrip, null, false);
 
-        // Day tiles NEVER re-ink: transparent / dark-slab / dark-pill states
-        // are static CSS furniture with white ink + emboss, exactly like the
-        // extension's un-judged .aw-day row.
+        const { tabs, summary, chart } = this.#hourlyZone.inkGroups();
+        applyInk(summary, judge([summary], raw), on);
+        applyInk(tabs, judge([tabs], raw), on);
 
-        // full-bleed chart zone sits on the OPEN sky — no glass comp
-        applyInk(this.#daySummary, judge([this.#daySummary], raw), on);
-        applyInk(this.#segBox, judge([this.#segBox], raw), on);
-
-        // chart internals: the plot crosses many grounds — one ink family
-        // survives the WORST sample of the grid; series lines get walked
-        // away from the average ground until they clear 3.1:1.
-        const chartBox = this.#boxOf(this.#chart);
+        const chartBox = this.#boxOf(chart);
         if (chartBox) {
             const [bx, by, bw, bh] = chartBox;
             const bgs = [];
@@ -311,7 +332,7 @@ class CityPage extends Gtk.Box {
             const series = {};
             for (const k of Object.keys(CHART_SERIES))
                 series[k] = lineInk(CHART_SERIES[k].rgb, bgs);
-            this.#chart.setJudgedInk(judgeInk(bgs).ink, series);
+            this.#hourlyZone.applyJudgedInk({ fgRgb: judgeInk(bgs).ink, seriesRgb: series });
         }
     }
 
@@ -319,7 +340,8 @@ class CityPage extends Gtk.Box {
      * per-glyph pale verdict. Null when the sky is off (fallback palettes). */
     #chartGroundLum(px, py) {
         if (!this.#skyOn) return null;
-        const box = this.#boxOf(this.#chart);
+        const { chart } = this.#hourlyZone.inkGroups();
+        const box = this.#boxOf(chart);
         const frame = this.get_root() ?? this.#overlay;
         const W = frame.get_width(), H = frame.get_height();
         if (!box || W < 50 || H < 50) return null;
@@ -330,9 +352,8 @@ class CityPage extends Gtk.Box {
 
     #buildReady() {
         const clamp = new Adw.Clamp({ maximum_size: 780, tightening_threshold: 620 });
-        // THREE bands: a padded top column, the FULL-BLEED chart zone (GTK
-        // forbids negative margins, so the bleed is structural — the middle
-        // band simply carries no side gutters), and a padded bottom column.
+        // THREE bands: a padded top column, the FULL-BLEED HourlyZone,
+        // and a padded bottom column.
         const outer = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 0 });
         const top = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
@@ -370,7 +391,7 @@ class CityPage extends Gtk.Box {
             margin_top: 6,
         });
         this.#nowBadge = new Gtk.Label({
-            label: 'NOW', css_classes: ['now-badge'], visible: false,
+            label: _('NOW'), css_classes: ['now-badge'], visible: false,
             valign: Gtk.Align.CENTER,
         });
         this.#condLabel = new Gtk.Label({
@@ -424,16 +445,14 @@ class CityPage extends Gtk.Box {
         top.append(this.#errorBanner);
 
         // advisories ----------------------------------------------------------------
-        // Real AdwExpanderRows in a boxed list; the whole section is
-        // hidden unless an alert overlaps the selected day.
         this.#alertsSection = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
             spacing: 8,
             margin_top: 24,
             visible: false,
         });
-        const alertsHeading = sectionHeading('Advisories',
-            'active and starting within 48 h');
+        const alertsHeading = sectionHeading(_('Advisories'),
+            _('active and starting within 48 h'));
         this.#alertsTitle = alertsHeading.titleLbl;
         this.#alertsSection.append(alertsHeading.box);
         this.#alertsList = new Gtk.ListBox({ css_classes: ['boxed-list', 'alerts-list'] });
@@ -457,8 +476,8 @@ class CityPage extends Gtk.Box {
             margin_top: 32,
             css_classes: ['forecast-section'],
         });
-        const forecastHeading = sectionHeading('8-day forecast',
-            'Select a day to preview its sky and hours');
+        const forecastHeading = sectionHeading(_('8-day forecast'),
+            _('Select a day to preview its sky and hours'));
         this.#forecastHead = forecastHeading.box;
         this.#forecastRange = new Gtk.Label({
             label: '', xalign: 1, hexpand: true, css_classes: ['section-note', 'forecast-range'],
@@ -474,51 +493,13 @@ class CityPage extends Gtk.Box {
         forecastSection.append(this.#tilesFlow);
         top.append(forecastSection);
 
-        // FULL-BLEED chart zone, like the extension popup: the curve, the
-        // condition strip and the hour rail lie straight on the sky with no
-        // card behind them, bleeding to the page edges.
-        const chartCard = new Gtk.Box({
-            orientation: Gtk.Orientation.VERTICAL,
-            spacing: 4,
-            margin_top: 14,
-            css_classes: ['chart-zone'],
-        });
-        this.#segBox = new Gtk.Box({
-            css_classes: ['metric-tabs'],
-            spacing: 8,
-            halign: Gtk.Align.CENTER,
-        });
-        {
-            const btns = [];
-            for (let i = 0; i < METRIC_KEYS.length; i++) {
-                const key = METRIC_KEYS[i];
-                const btn = new Gtk.ToggleButton({
-                    label: CHART_SERIES[key].label.split(' ')[0],
-                    tooltip_text: CHART_SERIES[key].label,
-                    css_classes: ['metric-tab'],
-                });
-                if (i === 0) btn.set_active(true);
-                else btn.set_group(btns[i - 1]);
-                btn.connect('toggled', () => {
-                    if (!btn.active) return;
-                    this.#chart.metric = key;
-                    this.#scheduleRejudge(0);
-                });
-                btns.push(btn);
-            }
-            this.#metricBtns = btns;
-            for (const b of this.#metricBtns) this.#segBox.append(b);
-        }
-        chartCard.append(this.#segBox);
-        this.#daySummary = new Gtk.Label({ label: '', css_classes: ['day-summary'] });
-        chartCard.append(this.#daySummary);
-        this.#chart = new HourlyChart();
-        chartCard.append(this.#chart);
-        outer.append(chartCard);
+        // FULL-BLEED hourly zone (extracted into HourlyZone) ------------------------
+        this.#hourlyZone = new HourlyZone(this.#bus);
+        outer.append(this.#hourlyZone);
         outer.append(bottom);
 
         // selected-day details ---------------------------------------------------------
-        const detailsHeading = sectionHeading("Today's details", 'Daily forecast');
+        const detailsHeading = sectionHeading(_("Today's details"), _('Daily forecast'));
         this.#detailsHead = detailsHeading.box;
         this.#detailsHeading = detailsHeading.titleLbl;
         bottom.append(this.#detailsHead);
@@ -531,12 +512,12 @@ class CityPage extends Gtk.Box {
         this.#detailsFlow.set_sort_func((a, b) =>
             this.#detailRank(a) - this.#detailRank(b));
         for (const [key, title] of [
-            ['feels', 'Feels-like high / low'],
-            ['precipTotal', 'Precipitation total'],
-            ['windMax', 'Wind max · gusts'],
-            ['uvMax', 'UV max'],
-            ['daylight', 'Daylight · sun'],
-            ['moon', 'Moon'],
+            ['feels', _('Feels-like high / low')],
+            ['precipTotal', _('Precipitation total')],
+            ['windMax', _('Wind max · gusts')],
+            ['uvMax', _('UV max')],
+            ['daylight', _('Daylight · sun')],
+            ['moon', _('Moon')],
         ]) {
             const t = statTile(title);
             this.#detailsTiles[key] = t;
@@ -544,7 +525,7 @@ class CityPage extends Gtk.Box {
         }
         bottom.append(this.#detailsFlow);
         this.#detailsToggle = new Gtk.Button({
-            label: 'More details',
+            label: _('More details'),
             halign: Gtk.Align.START,
             margin_top: 10,
             css_classes: ['details-toggle'],
@@ -552,14 +533,14 @@ class CityPage extends Gtk.Box {
         this.#detailsToggle.connect('clicked', () => {
             this.#detailsExpanded = !this.#detailsExpanded;
             this.#detailsToggle.label = this.#detailsExpanded
-                ? 'Fewer details' : 'More details';
+                ? _('Fewer details') : _('More details');
             this.#updateDetailsVisibility();
             this.#scheduleRejudge();
         });
         bottom.append(this.#detailsToggle);
 
         // current conditions -------------------------------------------------------------
-        const currentHeading = sectionHeading('Current conditions', 'Live conditions');
+        const currentHeading = sectionHeading(_('Current conditions'), _('Live conditions'));
         this.#currentHead = currentHeading.box;
         this.#currentHead.set_margin_top(24);
         bottom.append(this.#currentHead);
@@ -580,9 +561,12 @@ class CityPage extends Gtk.Box {
         this.#statFlow.set_max_children_per_line(4);
         this.#statFlow.set_row_spacing(10);
         this.#statFlow.set_column_spacing(10);
-        for (const [key, title] of [['wind', 'Wind · gusts'], ['humidity', 'Humidity'],
-            ['pressure', 'Pressure'], ['uv', 'UV index'], ['visibility', 'Visibility'],
-            ['precip', 'Precipitation'], ['dew', 'Dew point'], ['cloud', 'Cloud cover']]) {
+        for (const [key, title] of [
+            ['wind', _('Wind · gusts')], ['humidity', _('Humidity')],
+            ['pressure', _('Pressure')], ['uv', _('UV index')],
+            ['visibility', _('Visibility')], ['precip', _('Precipitation')],
+            ['dew', _('Dew point')], ['cloud', _('Cloud cover')],
+        ]) {
             const t = statTile(title);
             this.#statFlow.insert(t.box, -1);
             this.#tiles[key] = t.valueLbl;
@@ -591,7 +575,7 @@ class CityPage extends Gtk.Box {
 
         const footer = new Gtk.LinkButton({
             uri: 'https://open-meteo.com/',
-            label: 'Weather data by Open-Meteo.com',
+            label: _('Weather data by Open-Meteo.com'),
             css_classes: ['flat', 'caption'],
             halign: Gtk.Align.CENTER,
             margin_top: 24,
@@ -611,7 +595,10 @@ class CityPage extends Gtk.Box {
         const sp = new Gtk.Spinner();
         sp.start();
         box.append(sp);
-        box.append(new Gtk.Label({ label: 'Fetching the forecast…', css_classes: ['ink-light', 'emboss-light'] }));
+        box.append(new Gtk.Label({
+            label: _('Fetching the forecast…'),
+            css_classes: ['ink-light', 'emboss-light'],
+        }));
         return box;
     }
 
@@ -624,12 +611,12 @@ class CityPage extends Gtk.Box {
         });
         box.append(makeWeatherIcon(64, () => ({ scene: 'error' }), () => false));
         this.#coldErrorLabel = new Gtk.Label({
-            label: 'Could not reach the weather service.',
+            label: _('Could not reach the weather service.'),
             css_classes: ['ink-light', 'emboss-light'],
             justify: Gtk.Justification.CENTER,
         });
         box.append(this.#coldErrorLabel);
-        const retry = new Gtk.Button({ label: 'Try Again', halign: Gtk.Align.CENTER });
+        const retry = new Gtk.Button({ label: _('Try Again'), halign: Gtk.Align.CENTER });
         retry.add_css_class('suggested-action');
         retry.connect('clicked', () => this.#bus.emit('request-refresh', this.city.id));
         box.append(retry);
@@ -639,16 +626,23 @@ class CityPage extends Gtk.Box {
     // ---- sky mode on/off -----------------------------------------------------------
 
     #applySkyMode() {
-        const on = this.#skyOn;
-        if (on) {
+        const animated = this.#skyOn;
+        const solid = this.#skySolid;
+        const { tabs, summary } = this.#hourlyZone.inkGroups();
+
+        if (animated) {
             this.add_css_class('sky-on');
-            this.#chart.setGroundSampler((x, y) => this.#chartGroundLum(x, y));
+            this.remove_css_class('sky-solid');
+            this.#hourlyZone.setGroundSampler((x, y) => this.#chartGroundLum(x, y));
         } else {
             this.remove_css_class('sky-on');
+            if (solid) this.add_css_class('sky-solid');
+            else this.remove_css_class('sky-solid');
+
             for (const w of [this.#heroLeft, this.#heroRight,
                 this.#forecastHead, this.#detailsHead, this.#currentHead,
                 this.#statFlow, this.#detailsFlow, this.#currentStrip,
-                this.#daySummary, this.#segBox])
+                summary, tabs])
                 applyInk(w, null, false);
             for (const t of this.#dayTiles) {
                 applyInk(t.btn, null, false);
@@ -657,8 +651,8 @@ class CityPage extends Gtk.Box {
                     t.icon.queue_draw();
                 }
             }
-            this.#chart.setJudgedInk(null, null);
-            this.#chart.setGroundSampler(null);
+            this.#hourlyZone.applyJudgedInk({ fgRgb: null, seriesRgb: null });
+            this.#hourlyZone.setGroundSampler(null);
         }
     }
 
@@ -666,19 +660,14 @@ class CityPage extends Gtk.Box {
 
     setLocale({ h12 }) {
         this.#h12 = !!h12;
-        this.#chart.h12 = this.#h12;
         this.#tickClock();
     }
 
     set dark(v) {
-        this.#chart.dark = v;
+        this.#hourlyZone.dark = v;
         this.#scheduleRejudge(0);
     }
 
-    /** The backdrop WEARS the selected day: picking Wednesday's storm puts
-     * Wednesday's clouds and drops behind everything (day-of-week scenes
-     * are daytime codes, so the sun and its glow stay truthful). Today
-     * rides live conditions. */
     #syncSkyScene() {
         if (!this.#data) return;
         if (this.#dayIndex > 0 && this.#data.daily[this.#dayIndex]) {
@@ -725,12 +714,15 @@ class CityPage extends Gtk.Box {
         this.#tempLabel.label = fmtTemp(c.temp, units);
         this.#cityLabel.label = this.city.name;
         this.#locLabel.label = preciseLocationLabel(this.city);
-        this.#condLabel.label = `${scene.desc} · Feels like ${fmtTemp(c.feels, units)}`;
+        this.#condLabel.label = fmt(_('{desc} · Feels like {temp}'), {
+            desc: scene.desc,
+            temp: fmtTemp(c.feels, units),
+        });
         this.#forecastRange.label = forecastRangeLabel(data.daily);
 
         const windText = `${fmtWind(c.wind, units)} ${compass(c.windDeg)}`.trim();
         this.#tiles.wind.label = c.gust != null
-            ? `${windText}\ngusts ${fmtWind(c.gust, units)}`
+            ? fmt(_('{wind}\ngusts {gust}'), { wind: windText, gust: fmtWind(c.gust, units) })
             : windText;
         this.#tiles.humidity.label = c.humidity != null ? `${Math.round(c.humidity)}%` : '—';
         this.#tiles.pressure.label = fmtPressure(c.pressure, units);
@@ -742,6 +734,7 @@ class CityPage extends Gtk.Box {
             ? `${Math.round(c.uv)} · ${uvBand(c.uv).label}`
             : '—';
         this.#moonIconState = { scene: 'moon', phase: mp.phase, night: true };
+        void this.#moonIconState;
         this.#refreshCurrentStrip();
 
         this.#errorBanner.visible = false;
@@ -755,24 +748,41 @@ class CityPage extends Gtk.Box {
     }
 
     #levelWord(alert) {
-        return { 1: 'Yellow', 2: 'Orange', 3: 'Red' }[alert.level] ?? '';
+        const key = SEVERITY_WORDS[alert.level];
+        return key ? _(key) : '';
     }
 
     #alertWhen(alert) {
-        const nowIso = this.#data?.current?.timeIso ?? '';
+        const nowIso = this.#data?.tz ? cityNowIso(this.#data.tz) : '';
         const startDay = dayName(alert.startsAt.slice(0, 10));
-        if (!alert.endsAt)
+        if (!alert.endsAt) {
             return alert.startsAt <= nowIso
-                ? 'in effect now'
-                : `starts ${startDay} ${fmtLocalIso(alert.startsAt, this.#h12)}`;
+                ? _('in effect now')
+                : fmt(_('starts {day} {time}'), {
+                    day: startDay,
+                    time: fmtLocalIso(alert.startsAt, this.#h12),
+                });
+        }
         const endDay = dayName(alert.endsAt.slice(0, 10));
-        if (alert.startsAt <= nowIso)
-            return `now until ${endDay} ${fmtLocalIso(alert.endsAt, this.#h12)}`;
-        if (alert.startsAt.slice(0, 10) === alert.endsAt.slice(0, 10))
-            return `starts ${startDay} ${fmtLocalIso(alert.startsAt, this.#h12)}`
-                + `–${fmtLocalIso(alert.endsAt, this.#h12)}`;
-        return `starts ${startDay} ${fmtLocalIso(alert.startsAt, this.#h12)}, `
-            + `until ${endDay} ${fmtLocalIso(alert.endsAt, this.#h12)}`;
+        if (alert.startsAt <= nowIso) {
+            return fmt(_('now until {day} {time}'), {
+                day: endDay,
+                time: fmtLocalIso(alert.endsAt, this.#h12),
+            });
+        }
+        if (alert.startsAt.slice(0, 10) === alert.endsAt.slice(0, 10)) {
+            return fmt(_('starts {day} {start}–{end}'), {
+                day: startDay,
+                start: fmtLocalIso(alert.startsAt, this.#h12),
+                end: fmtLocalIso(alert.endsAt, this.#h12),
+            });
+        }
+        return fmt(_('starts {startDay} {startTime}, until {endDay} {endTime}'), {
+            startDay,
+            startTime: fmtLocalIso(alert.startsAt, this.#h12),
+            endDay,
+            endTime: fmtLocalIso(alert.endsAt, this.#h12),
+        });
     }
 
     #buildAlerts() {
@@ -820,13 +830,18 @@ class CityPage extends Gtk.Box {
             const foot = new Gtk.Box({
                 orientation: Gtk.Orientation.HORIZONTAL, spacing: 8,
             });
+            const metaText = alert.areas.length
+                ? fmt(_('Issued by {source} · {areas}'), {
+                    source: issuedBy,
+                    areas: alert.areas.join('; '),
+                })
+                : fmt(_('Issued by {source}'), { source: issuedBy });
             foot.append(new Gtk.Label({
-                label: `Issued by ${issuedBy}`
-                    + (alert.areas.length ? ` · ${alert.areas.join('; ')}` : ''),
+                label: metaText,
                 xalign: 0, hexpand: true, wrap: true, css_classes: ['adv-meta'],
             }));
             foot.append(new Gtk.LinkButton({
-                label: 'Full advisory',
+                label: _('Full advisory'),
                 uri: alertUrl(alert, this.#data),
                 valign: Gtk.Align.CENTER,
             }));
@@ -856,23 +871,32 @@ class CityPage extends Gtk.Box {
         }
         this.#alertsSection.visible = shown > 0;
         this.#alertsMore.visible = hidden > 0;
-        if (hidden > 0) this.#alertsMore.label = `+${hidden} more advisories`;
-        if (this.#dayIndex > 0 && this.#data.daily[this.#dayIndex])
-            this.#alertsTitle.label =
-                `Advisories · ${dayName(this.#data.daily[this.#dayIndex].date)}`;
-        else
-            this.#alertsTitle.label = 'Advisories';
+        if (hidden > 0) {
+            this.#alertsMore.label = fmt(
+                ngettext('+{n} more advisory', '+{n} more advisories', hidden),
+                { n: hidden });
+        }
+        if (this.#dayIndex > 0 && this.#data.daily[this.#dayIndex]) {
+            this.#alertsTitle.label = fmt(_('Advisories · {day}'), {
+                day: dayName(this.#data.daily[this.#dayIndex].date),
+            });
+        } else {
+            this.#alertsTitle.label = _('Advisories');
+        }
     }
 
     #showFailure(error) {
         const state = this.#bus.forecasts?.getState(this.city.id);
+        const detail = error?.userMessage ?? error?.message ?? '';
         if (state?.data) {
-            this.#errorBannerLabel.label =
-                `Refresh failed — showing data from ${relTime(state.at)}. (${error.message})`;
+            this.#errorBannerLabel.label = fmt(
+                _('Refresh failed — showing data from {age}. ({detail})'),
+                { age: relTime(state.at), detail });
             this.#errorBanner.visible = true;
         } else {
-            this.#coldErrorLabel.label =
-                `Could not reach the weather service.\n${error.message}`;
+            this.#coldErrorLabel.label = fmt(
+                _('Could not reach the weather service.\n{detail}'),
+                { detail });
             this.#stack.visible_child_name = 'error';
             this.#skyScene = 'error';
             this.#invalidateSky();
@@ -885,12 +909,18 @@ class CityPage extends Gtk.Box {
         const units = this.#bus.config.units;
         const scene = effectiveScene(c);
         const bits = [
-            `Now in ${this.city.name} · ${fmtTemp(c.temp, units)}`,
+            fmt(_('Now in {city} · {temp}'), {
+                city: this.city.name,
+                temp: fmtTemp(c.temp, units),
+            }),
             scene.desc,
-            `Wind ${fmtWind(c.wind, units)} ${compass(c.windDeg)}`.trim(),
+            fmt(_('Wind {wind}'), {
+                wind: `${fmtWind(c.wind, units)} ${compass(c.windDeg)}`.trim(),
+            }),
         ];
-        if (c.humidity != null) bits.push(`Humidity ${Math.round(c.humidity)}%`);
-        bits.push(`Updated ${relTime(this.#data.fetchedAtWallMs)}`);
+        if (c.humidity != null)
+            bits.push(fmt(_('Humidity {pct}%'), { pct: Math.round(c.humidity) }));
+        bits.push(fmt(_('Updated {age}'), { age: relTime(this.#data.fetchedAtWallMs) }));
         this.#currentStripLabel.label = bits.join(' · ');
     }
 
@@ -922,15 +952,20 @@ class CityPage extends Gtk.Box {
     #updateDayDetails(day, units) {
         if (!day) return;
         this.#detailsHeading.label = this.#dayIndex === 0
-            ? "Today's details" : `${dayName(day.date)}'s details`;
+            ? _("Today's details")
+            : fmt(_("{day}'s details"), { day: dayName(day.date) });
         this.#detailsTiles.feels.valueLbl.label =
             `${fmtTemp(day.feelsMax ?? day.tmax, units)} / ${fmtTemp(day.feelsMin ?? day.tmin, units)}`;
-        this.#detailsTiles.precipTotal.valueLbl.label =
-            fmtPrecipTotal(day.precipSum, units)
-            + (day.precipHours != null ? ` · ${Math.round(day.precipHours)} h` : '');
-        this.#detailsTiles.windMax.valueLbl.label =
-            `${fmtWind(day.windMax, units)} ${compass(day.windDir)}`.trim()
-            + (day.gustMax != null ? ` · gusts ${fmtWind(day.gustMax, units)}` : '');
+        this.#detailsTiles.precipTotal.valueLbl.label = day.precipHours != null
+            ? fmt(_('{total} · {hours} h'), {
+                total: fmtPrecipTotal(day.precipSum, units),
+                hours: Math.round(day.precipHours),
+            })
+            : fmtPrecipTotal(day.precipSum, units);
+        const windBase = `${fmtWind(day.windMax, units)} ${compass(day.windDir)}`.trim();
+        this.#detailsTiles.windMax.valueLbl.label = day.gustMax != null
+            ? fmt(_('{wind} · gusts {gust}'), { wind: windBase, gust: fmtWind(day.gustMax, units) })
+            : windBase;
         this.#detailsTiles.uvMax.valueLbl.label = day.uv != null
             ? `${Math.round(day.uv)} · ${uvBand(day.uv).label}` : '—';
         let daylight = fmtDuration(day.daylightSec);
@@ -944,13 +979,21 @@ class CityPage extends Gtk.Box {
                 daylight = fmtDuration((set - rise) * 60);
         }
         this.#detailsTiles.daylight.valueLbl.label =
-            `${daylight} · ${fmtLocalIso(day.sunrise, this.#h12)}–${fmtLocalIso(day.sunset, this.#h12)}`;
+            day.sunrise && day.sunset
+                ? `${daylight} · ${fmtLocalIso(day.sunrise, this.#h12)}–${fmtLocalIso(day.sunset, this.#h12)}`
+                : (day.sunSource === 'polar-day'
+                    ? _('Sun stays up all day')
+                    : (day.sunSource === 'polar-night'
+                        ? _('Sun stays below the horizon')
+                        : '—'));
         const dm = /^(\d{4})-(\d{2})-(\d{2})/.exec(day.date ?? '');
         const mp = dm
             ? moonPhase(Date.UTC(Number(dm[1]), Number(dm[2]) - 1, Number(dm[3]), 12))
             : moonPhase();
-        this.#detailsTiles.moon.valueLbl.label =
-            `${mp.name} · ${Math.round(mp.illum * 100)}% lit`;
+        this.#detailsTiles.moon.valueLbl.label = fmt(_('{phase} · {pct}% lit'), {
+            phase: mp.name,
+            pct: Math.round(mp.illum * 100),
+        });
 
         this.#detailsOrder = this.#detailPriority(day);
         this.#detailsFlow.invalidate_sort();
@@ -958,8 +1001,6 @@ class CityPage extends Gtk.Box {
     }
 
     #buildDayTiles() {
-        // extension tile anatomy: name · 26px code-pose glyph · hi/lo pair,
-        // hierarchy by WEIGHT (lo is never faded away, only lighter)
         this.#tilesFlow.remove_all();
         this.#dayTiles = [];
         const units = this.#bus.config.units;
@@ -976,8 +1017,9 @@ class CityPage extends Gtk.Box {
                 margin_top: 10, margin_bottom: 9,
             });
             const dateNum = dateParts(day.date)?.day;
+            const dayText = i === 0 ? _('Today') : dayName(day.date);
             col.append(new Gtk.Label({
-                label: `${i === 0 ? 'Today' : dayName(day.date)}${dateNum ? ` ${dateNum}` : ''}`,
+                label: dateNum ? `${dayText} ${dateNum}` : dayText,
                 halign: Gtk.Align.CENTER,
                 css_classes: ['day-name'],
             }));
@@ -1018,15 +1060,15 @@ class CityPage extends Gtk.Box {
                 });
                 dot.set_can_target(false);
                 overlay.add_overlay(dot);
-                btn.tooltip_text =
-                    `${{ 1: 'Yellow', 2: 'Orange', 3: 'Red' }[dayLevel]} advisory`;
+                const levelWord = SEVERITY_WORDS[dayLevel] ? _(SEVERITY_WORDS[dayLevel]) : '';
+                btn.tooltip_text = fmt(_('{level} advisory'), { level: levelWord });
             }
             btn.set_child(overlay);
             btn.connect('toggled', () => {
                 if (!btn.active) return;
                 this.#dayIndex = i;
                 this.#detailsExpanded = false;
-                if (this.#detailsToggle) this.#detailsToggle.label = 'More details';
+                if (this.#detailsToggle) this.#detailsToggle.label = _('More details');
                 this.#rerender();
             });
             this.#tilesFlow.insert(btn, -1);
@@ -1043,7 +1085,6 @@ class CityPage extends Gtk.Box {
         const units = this.#bus.config.units;
         const slice = daySlice(this.#data.hourly, this.#data.daily, this.#dayIndex,
             cityWallMs(this.#data));
-        this.#chart.setData(slice);
 
         const future = this.#dayIndex > 0;
         this.#nowBadge.visible = future;
@@ -1051,17 +1092,24 @@ class CityPage extends Gtk.Box {
         this.#statFlow.visible = !future;
         this.#refreshCurrentStrip();
         const day = this.#data.daily[Math.min(this.#dayIndex, this.#data.daily.length - 1)];
+        let summary = '';
         if (day) {
             const info = sceneFor(day.code, true);
             const extras = [];
-            if (day.precipProb != null) extras.push(`${Math.round(day.precipProb)}% precip chance`);
-            if (day.windMax != null) extras.push(`up to ${fmtWind(day.windMax, units)}`);
-            this.#daySummary.label =
-                `${this.#dayIndex === 0 ? 'Today' : dayName(day.date)} · ${info.desc} · `
-                + `H ${fmtTemp(day.tmax, units)} L ${fmtTemp(day.tmin, units)}`
-                + (extras.length ? ` · ${extras.join(' · ')}` : '');
+            if (day.precipProb != null)
+                extras.push(fmt(_('{pct}% precip chance'), { pct: Math.round(day.precipProb) }));
+            if (day.windMax != null)
+                extras.push(fmt(_('up to {wind}'), { wind: fmtWind(day.windMax, units) }));
+            const head = fmt(_('{day} · {desc} · H {hi} L {lo}'), {
+                day: this.#dayIndex === 0 ? _('Today') : dayName(day.date),
+                desc: info.desc,
+                hi: fmtTemp(day.tmax, units),
+                lo: fmtTemp(day.tmin, units),
+            });
+            summary = extras.length ? `${head} · ${extras.join(' · ')}` : head;
             this.#updateDayDetails(day, units);
         }
+        this.#hourlyZone.setData(slice, { dayIndex: this.#dayIndex, summary });
         this.#scheduleRejudge(0);
     }
 
@@ -1073,5 +1121,4 @@ class CityPage extends Gtk.Box {
         this.#updatedLabel.label = relTime(this.#data.fetchedAtWallMs);
         this.#refreshCurrentStrip();
     }
-
 });

@@ -1,5 +1,6 @@
-// application.js — Adw.Application: single instance, config + forecast
-// coordinator ownership, CSS load, GNOME clock-format tracking.
+// application.js — Adw.Application: single instance, startup wiring in the
+// binding order of design-doc.md §2.3, desktop environment tracking,
+// animation sync, and clean shutdown flush.
 
 import GLib from 'gi://GLib?version=2.0';
 import Gio from 'gi://Gio?version=2.0';
@@ -7,9 +8,17 @@ import Gdk from 'gi://Gdk?version=4.0';
 import GObject from 'gi://GObject?version=2.0';
 import Gtk from 'gi://Gtk?version=4.0';
 import Adw from 'gi://Adw?version=1';
-import { Bus, logw, brandTexture } from './weather.js';
+import { initI18n, _ } from './i18n.js';
+import { Bus, logw } from './bus.js';
+import { clock } from './clock.js';
+import { setStartupBus } from './startup.js';
 import { Config } from './store.js';
+import { CacheStore } from './cache.js';
+import { LocationService } from './location.js';
 import { Forecasts } from './coordinator.js';
+import { syncAnimations } from './glyph.js';
+import { applyAccels } from './shortcuts.js';
+import { brandTexture } from './weather.js';
 import { MainWindow } from './window.js';
 
 export const APP_ID = 'dev.vijaybala.weatherglassapp';
@@ -27,6 +36,9 @@ class WeatherGlassApp extends Adw.Application {
     bus;
     #window = null;
     #interfaceSettings = null;
+    #interfaceHandlers = [];
+    #gtkSettings = null;
+    #gtkAnimHandler = 0;
     #cssProvider = null;
 
     constructor() {
@@ -35,46 +47,73 @@ class WeatherGlassApp extends Adw.Application {
             flags: Gio.ApplicationFlags.DEFAULT_FLAGS,
         });
         this.set_option_context_summary(
-            'WeatherGlass — multi-city weather for GNOME, powered by Open-Meteo.');
+            _('WeatherGlass — multi-city weather for GNOME.'));
     }
 
     vfunc_startup() {
         super.vfunc_startup();
 
-        // --- shared bus ---------------------------------------------------------
-        this.bus = new Bus();
-        this.bus.config = new Config(this.bus);
-        this.bus.locale = { h12: this.#readClockFormat() };
-        this.bus.forecasts = new Forecasts(this.bus);
+        // Binding startup order (design-doc.md §2.3):
+        // 1. initI18n
+        initI18n();
 
-        // --- styles ----------------------------------------------------------------
+        // 2. Bus
+        this.bus = new Bus();
+        setStartupBus(this.bus);
+
+        // 3. Config
+        this.bus.config = new Config(this.bus, { now: () => clock.now() });
+
+        // 4. CacheStore.load
+        this.bus.cache = new CacheStore();
+        this.bus.cache.load();
+
+        // 5. LocationService
+        this.bus.location = new LocationService(this.bus);
+
+        // 6. Forecasts + hydrateFromCache (before window construction)
+        this.bus.forecasts = new Forecasts(this.bus);
+        this.bus.forecasts.hydrateFromCache();
+
+        // 7. CSS
         const css = datadir().get_child('style.css');
         this.#cssProvider = new Gtk.CssProvider();
         this.#cssProvider.load_from_path(css.get_path());
-        Gtk.StyleContext.add_provider_for_display(
-            Gdk.Display.get_default(),
-            this.#cssProvider,
-            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+        const display = Gdk.Display.get_default();
+        if (display) {
+            Gtk.StyleContext.add_provider_for_display(
+                display,
+                this.#cssProvider,
+                Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION);
+        }
 
-        // --- preferences plumbing ---------------------------------------------------
+        // 8. Desktop settings -> bus.env + env-changed / locale-props
+        this.#setupDesktopEnv();
+
+        // Reactive wiring on config & env changes
         this.bus.on('config-changed', kind => {
-            if (kind === 'refresh') this.bus.forecasts.startPeriodic();
+            if (kind === 'refreshMinutes' || kind === 'refresh')
+                this.bus.forecasts.startPeriodic();
+            if (kind === 'hourFormat')
+                this.#updateEnv(true);
+            if (kind === 'animateIcons' || kind === 'animateSky'
+                || kind === 'backdropStyle' || kind === 'animate' || kind === 'sky')
+                syncAnimations();
+        });
+        this.bus.on('env-changed', () => {
+            syncAnimations();
         });
         this.bus.on('cities-changed', ({ added }) => {
             if (added) this.bus.forecasts.kick(added, true);
         });
 
-        // --- GNOME clock format (12 h vs 24 h) ---------------------------------------
-        try {
-            this.#interfaceSettings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
-            this.#interfaceSettings.connect('changed::clock-format', () => {
-                this.bus.locale.h12 = this.#readClockFormat();
-                this.bus.emit('locale-props', this.bus.locale);
-            });
-        } catch (e) {
-            logw(`interface settings unavailable (${e.message}); using 24h clock`);
-        }
+        // 9. app.quit + applyAccels
+        const quitAct = new Gio.SimpleAction({ name: 'quit' });
+        quitAct.connect('activate', () => this.quit());
+        this.add_action(quitAct);
+        applyAccels(this);
 
+        // 10-13. MainWindow, location.start, kick, startPeriodic
         this._startUi();
     }
 
@@ -91,7 +130,7 @@ class WeatherGlassApp extends Adw.Application {
         }
         this.#window.present();
 
-        // Warm every configured city once, serially, then keep them fresh.
+        this.bus.location.start();
         this.bus.forecasts.kick(this.bus.config.activeCityId);
         this.bus.forecasts.startPeriodic();
     }
@@ -104,16 +143,109 @@ class WeatherGlassApp extends Adw.Application {
     }
 
     vfunc_shutdown() {
-        this.bus.forecasts.stopPeriodic();
+        for (const id of this.#interfaceHandlers.splice(0))
+            this.#interfaceSettings?.disconnect(id);
+        this.#interfaceSettings = null;
+        if (this.#gtkSettings && this.#gtkAnimHandler) {
+            this.#gtkSettings.disconnect(this.#gtkAnimHandler);
+            this.#gtkAnimHandler = 0;
+        }
+        this.#gtkSettings = null;
+
+        this.bus?.forecasts?.stopPeriodic?.();
+        this.bus?.location?.stop?.();
+        this.bus?.undo?.commit?.();
+        this.bus?.cache?.flushSync?.();
+        this.bus?.config?.flushSync?.();
+        setStartupBus(null);
         super.vfunc_shutdown();
     }
 
-    #readClockFormat() {
+    #setupDesktopEnv() {
         try {
-            const s = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
-            return s.get_string('clock-format') === '12h';
+            this.#interfaceSettings = new Gio.Settings({
+                schema_id: 'org.gnome.desktop.interface',
+            });
+            const schema = this.#interfaceSettings.settings_schema;
+            this.#interfaceHandlers.push(
+                this.#interfaceSettings.connect('changed::clock-format', () =>
+                    this.#updateEnv(true)),
+                this.#interfaceSettings.connect('changed::font-name', () =>
+                    this.#updateEnv(true)),
+            );
+            if (schema?.has_key('enable-animations')) {
+                this.#interfaceHandlers.push(
+                    this.#interfaceSettings.connect('changed::enable-animations', () =>
+                        this.#updateEnv(true)),
+                );
+            }
+        } catch (e) {
+            logw(`interface settings unavailable (${e.message}); using defaults`);
+            this.#interfaceSettings = null;
+        }
+
+        try {
+            this.#gtkSettings = Gtk.Settings.get_default();
+            if (this.#gtkSettings) {
+                this.#gtkAnimHandler = this.#gtkSettings.connect(
+                    'notify::gtk-enable-animations', () => this.#updateEnv(true));
+            }
         } catch {
-            return false;
+            this.#gtkSettings = null;
+        }
+
+        this.#updateEnv(false);
+    }
+
+    #readEnv() {
+        let systemH12 = false;
+        let fontName = '';
+        let ifaceAnim = true;
+
+        if (this.#interfaceSettings) {
+            try {
+                systemH12 = this.#interfaceSettings.get_string('clock-format') === '12h';
+            } catch { /* fallback 24h */ }
+            try {
+                fontName = this.#interfaceSettings.get_string('font-name') || '';
+            } catch { /* fallback empty */ }
+            try {
+                if (this.#interfaceSettings.settings_schema?.has_key('enable-animations'))
+                    ifaceAnim = this.#interfaceSettings.get_boolean('enable-animations') !== false;
+            } catch { /* fallback true */ }
+        }
+
+        const gtkAnim = this.#gtkSettings
+            ? this.#gtkSettings.gtk_enable_animations !== false
+            : true;
+        const hourFormat = this.bus.config?.hourFormat ?? 'auto';
+        const h12 = hourFormat === '12h'
+            ? true
+            : (hourFormat === '24h' ? false : systemH12);
+
+        return {
+            h12,
+            fontName,
+            systemAnimations: Boolean(gtkAnim && ifaceAnim),
+        };
+    }
+
+    #updateEnv(emit) {
+        const next = this.#readEnv();
+        const prev = this.bus.env;
+        const changed = !prev
+            || prev.h12 !== next.h12
+            || prev.fontName !== next.fontName
+            || prev.systemAnimations !== next.systemAnimations;
+        const h12Changed = !prev || prev.h12 !== next.h12;
+
+        this.bus.env = next;
+        this.bus.locale = { h12: next.h12 };
+
+        if (emit && changed) {
+            this.bus.emit('env-changed', { ...next });
+            if (h12Changed)
+                this.bus.emit('locale-props', { h12: next.h12 });
         }
     }
 });
