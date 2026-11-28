@@ -1,0 +1,1630 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark" data-active-platform="desktop">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="flockit-design" content="{&quot;version&quot;: 1, &quot;layout&quot;: &quot;design-system&quot;, &quot;title&quot;: &quot;WeatherGlass Design System&quot;, &quot;preset&quot;: &quot;weatherglass-sky-glass&quot;, &quot;source_mode&quot;: &quot;discovered&quot;, &quot;platforms&quot;: [&quot;desktop_web&quot;, &quot;mobile_web&quot;], &quot;platform_labels&quot;: {&quot;desktop_web&quot;: &quot;GTK4 app&quot;, &quot;mobile_web&quot;: &quot;330px Shell card&quot;}, &quot;themes&quot;: [&quot;light&quot;, &quot;dark&quot;], &quot;default_theme&quot;: &quot;dark&quot;, &quot;screens&quot;: [{&quot;id&quot;: &quot;palettes&quot;, &quot;label&quot;: &quot;Brand &amp; Colour&quot;}, {&quot;id&quot;: &quot;typography&quot;, &quot;label&quot;: &quot;Type, Space &amp; Elevation&quot;}, {&quot;id&quot;: &quot;controls&quot;, &quot;label&quot;: &quot;Controls &amp; Forms&quot;}, {&quot;id&quot;: &quot;data-nav&quot;, &quot;label&quot;: &quot;Data &amp; Navigation&quot;}, {&quot;id&quot;: &quot;dialogs-overlays&quot;, &quot;label&quot;: &quot;Dialogs &amp; Overlays&quot;}, {&quot;id&quot;: &quot;feedback-states&quot;, &quot;label&quot;: &quot;Notifications &amp; States&quot;}]}">
+<title>WeatherGlass: Brand &amp; Component Style Guide</title>
+<style>
+
+/* Flockit Design Kit (FDK) v1 — zero-dependency offline layout primitives
+ * Supports app-mock, design-system, exploration, and flow-gallery templates.
+ * Automatically adapts between standalone browser view, compact Flockit Right Panel,
+ * and Flockit Full-Screen Design Studio.
+ */
+:root,
+html[data-theme="light"] {
+  --fdk-bg: #f8fafc;
+  --fdk-surface: #ffffff;
+  --fdk-surface-2: #f1f5f9;
+  --fdk-border: #e2e8f0;
+  --fdk-text: #0f172a;
+  --fdk-muted: #475569;
+  --fdk-accent: #2563eb;
+  --fdk-accent-fg: #ffffff;
+  --fdk-accent-soft: #dbeafe;
+  --fdk-success: #16a34a;
+  --fdk-success-soft: #dcfce7;
+  --fdk-warn: #d97706;
+  --fdk-warn-soft: #fef3c7;
+  --fdk-danger: #dc2626;
+  --fdk-danger-soft: #fee2e2;
+  --fdk-info: #0284c7;
+  --fdk-info-soft: #e0f2fe;
+  --fdk-radius: 10px;
+  --fdk-radius-sm: 8px;
+  --fdk-radius-lg: 14px;
+  --fdk-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --fdk-shadow-strong: 0 12px 32px rgba(15, 23, 42, 0.14);
+  --fdk-font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  --fdk-font-display: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+  --fdk-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --fdk-base-size: 14px;
+}
+
+html[data-theme="dark"] {
+  --fdk-bg: #0b1020;
+  --fdk-surface: #121a2f;
+  --fdk-surface-2: #1a2440;
+  --fdk-border: #263354;
+  --fdk-text: #f1f5f9;
+  --fdk-muted: #94a3b8;
+  --fdk-accent: #60a5fa;
+  --fdk-accent-fg: #0b1020;
+  --fdk-accent-soft: rgba(96, 165, 250, 0.16);
+  --fdk-success: #4ade80;
+  --fdk-success-soft: rgba(74, 222, 128, 0.16);
+  --fdk-warn: #fbbf24;
+  --fdk-warn-soft: rgba(251, 191, 36, 0.16);
+  --fdk-danger: #f87171;
+  --fdk-danger-soft: rgba(248, 113, 113, 0.16);
+  --fdk-info: #38bdf8;
+  --fdk-info-soft: rgba(56, 189, 248, 0.16);
+  --fdk-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --fdk-shadow-strong: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--fdk-bg);
+  color: var(--fdk-text);
+  font-family: var(--fdk-font);
+  font-size: var(--fdk-base-size);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--fdk-font-display); }
+
+/* Standalone chrome bar — automatically hidden when rendered inside Flockit Studio */
+.fdk-standalone-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--fdk-surface);
+  border-bottom: 1px solid var(--fdk-border);
+}
+body.flockit-hosted .fdk-standalone-bar {
+  display: none !important;
+}
+.fdk-bar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.fdk-title {
+  font-weight: 700;
+  font-size: 14px;
+  margin-right: 6px;
+}
+.fdk-pill-btn {
+  appearance: none;
+  border: 1px solid var(--fdk-border);
+  background: var(--fdk-surface-2);
+  color: var(--fdk-text);
+  border-radius: 999px;
+  padding: 4px 11px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.fdk-pill-btn:hover { border-color: var(--fdk-accent); }
+.fdk-pill-btn.active {
+  background: var(--fdk-accent);
+  color: var(--fdk-accent-fg);
+  border-color: var(--fdk-accent);
+}
+
+/* Main stage container */
+.fdk-stage {
+  width: 100%;
+  min-height: calc(100vh - 52px);
+  padding: 20px;
+}
+body.flockit-hosted .fdk-stage {
+  min-height: 100vh;
+}
+
+/* Platform visibility contract:
+ * Designers can author responsive DOM (data-platform="all" or omitted) OR dedicated
+ * Desktop (data-platform="desktop") vs Mobile (data-platform="mobile") layouts.
+ */
+html[data-active-platform="mobile"] [data-platform="desktop"],
+html[data-active-platform="mobile"] [data-platform="desktop_web"],
+html[data-active-platform="mobile"] [data-platform="desktop_app"] {
+  display: none !important;
+}
+html[data-active-platform="desktop"] [data-platform="mobile"],
+html[data-active-platform="desktop"] [data-platform="mobile_web"],
+html[data-active-platform="desktop"] [data-platform="mobile_ios"],
+html[data-active-platform="desktop"] [data-platform="mobile_android"] {
+  display: none !important;
+}
+html[data-active-platform="tablet"] [data-platform="mobile"],
+html[data-active-platform="tablet"] [data-platform="mobile_ios"],
+html[data-active-platform="tablet"] [data-platform="mobile_android"] {
+  display: none !important;
+}
+
+/* Screen & state switching */
+.fdk-screen { display: none; }
+.fdk-screen.fdk-active { display: block; }
+.fdk-state-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.fdk-state-view { display: none; }
+.fdk-state-view.fdk-active { display: block; }
+
+/* Reusable App Mock Shell */
+.fdk-app-shell {
+  background: var(--fdk-surface);
+  border: 1px solid var(--fdk-border);
+  border-radius: var(--fdk-radius);
+  box-shadow: var(--fdk-shadow);
+  overflow: hidden;
+}
+.fdk-desktop-layout {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 680px;
+}
+.fdk-sidebar {
+  border-right: 1px solid var(--fdk-border);
+  background: var(--fdk-surface-2);
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.fdk-nav-item {
+  padding: 8px 10px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--fdk-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fdk-nav-item.active {
+  background: var(--fdk-surface);
+  color: var(--fdk-text);
+  font-weight: 600;
+  box-shadow: var(--fdk-shadow);
+}
+.fdk-main {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.fdk-mobile-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: 760px;
+  background: var(--fdk-bg);
+}
+.fdk-mobile-header {
+  padding: 14px 16px;
+  background: var(--fdk-surface);
+  border-bottom: 1px solid var(--fdk-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fdk-mobile-content {
+  flex: 1;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.fdk-mobile-tabbar {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  background: var(--fdk-surface);
+  border-top: 1px solid var(--fdk-border);
+  padding: 8px 4px 14px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--fdk-muted);
+}
+.fdk-mobile-tabbar .active {
+  color: var(--fdk-accent);
+  font-weight: 600;
+}
+
+/* Design System / Palette Layout */
+.fdk-ds-section {
+  background: var(--fdk-surface);
+  border: 1px solid var(--fdk-border);
+  border-radius: var(--fdk-radius);
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--fdk-shadow);
+}
+.fdk-ds-section h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+}
+.fdk-muted { color: var(--fdk-muted); font-size: 13px; }
+.fdk-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+.fdk-swatch-card {
+  border: 1px solid var(--fdk-border);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--fdk-surface-2);
+  cursor: pointer;
+}
+.fdk-swatch-color {
+  height: 72px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 8px 10px;
+  font-family: var(--fdk-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+.fdk-swatch-meta {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.fdk-wcag-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+}
+.fdk-token-code {
+  font-family: var(--fdk-mono);
+  font-size: 11.5px;
+  color: var(--fdk-muted);
+}
+.fdk-type-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--fdk-border);
+}
+.fdk-type-row:last-child { border-bottom: none; }
+
+/* Exploration Comparison Board */
+.fdk-exploration-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 16px;
+}
+body[data-host-mode="panel"] .fdk-exploration-grid {
+  display: block;
+}
+body[data-host-mode="panel"] .fdk-option {
+  display: none;
+}
+body[data-host-mode="panel"] .fdk-option.fdk-active {
+  display: block;
+}
+.fdk-option {
+  background: var(--fdk-surface);
+  border: 1px solid var(--fdk-border);
+  border-radius: var(--fdk-radius);
+  padding: 16px;
+  box-shadow: var(--fdk-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.fdk-option.fdk-selected {
+  border-color: var(--fdk-accent);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+}
+.fdk-option-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fdk-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--fdk-surface-2);
+  border: 1px solid var(--fdk-border);
+  color: var(--fdk-text);
+}
+
+/* Flow Gallery Storyboard */
+.fdk-flow-track {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+body[data-host-mode="fullscreen"] .fdk-flow-track {
+  flex-direction: row;
+  overflow-x: auto;
+  align-items: stretch;
+  padding-bottom: 12px;
+}
+.fdk-flow-step {
+  background: var(--fdk-surface);
+  border: 1px solid var(--fdk-border);
+  border-radius: var(--fdk-radius);
+  padding: 16px;
+  min-width: 300px;
+  flex: 0 0 340px;
+  box-shadow: var(--fdk-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Common UI primitives for starter templates */
+.fdk-card {
+  background: var(--fdk-surface);
+  border: 1px solid var(--fdk-border);
+  border-radius: 8px;
+  padding: 14px;
+}
+.fdk-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.fdk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--fdk-radius-sm);
+  font-size: 13px;
+  font-weight: 600;
+  border: 1px solid var(--fdk-border);
+  background: var(--fdk-surface-2);
+  color: var(--fdk-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, opacity 0.15s ease, background 0.15s ease;
+}
+.fdk-btn:hover { border-color: var(--fdk-accent); }
+.fdk-btn:focus-visible { outline: 2px solid var(--fdk-accent); outline-offset: 2px; }
+.fdk-btn:disabled, .fdk-btn[aria-disabled="true"] { opacity: 0.48; cursor: not-allowed; }
+.fdk-btn-sm { padding: 5px 10px; font-size: 12px; }
+.fdk-btn-lg { padding: 10px 18px; font-size: 14px; }
+.fdk-btn-primary {
+  background: var(--fdk-accent);
+  color: var(--fdk-accent-fg);
+  border-color: var(--fdk-accent);
+}
+.fdk-btn-ghost { background: transparent; border-color: transparent; color: var(--fdk-muted); }
+.fdk-btn-ghost:hover { background: var(--fdk-surface-2); color: var(--fdk-text); border-color: transparent; }
+.fdk-btn-danger { background: var(--fdk-danger); color: #ffffff; border-color: var(--fdk-danger); }
+.fdk-btn-icon { width: 34px; height: 34px; padding: 0; }
+.fdk-spinner {
+  width: 13px; height: 13px; border-radius: 50%;
+  border: 2px solid currentColor; border-right-color: transparent;
+  display: inline-block; animation: fdk-spin 0.75s linear infinite;
+}
+@keyframes fdk-spin { to { transform: rotate(360deg); } }
+
+/* 18-Primitive Component Kit Gallery Styles */
+.fdk-ds-section.fdk-tab-hidden { display: none; }
+.fdk-comp-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.fdk-comp-card {
+  background: var(--fdk-surface-2);
+  border: 1px solid var(--fdk-border);
+  border-radius: var(--fdk-radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.fdk-comp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.fdk-comp-head strong { font-size: 13.5px; }
+.fdk-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fdk-stack { display: flex; flex-direction: column; gap: 10px; }
+
+/* Badges & Filter Chips */
+.fdk-badge-accent { background: var(--fdk-accent-soft); color: var(--fdk-accent); border-color: transparent; }
+.fdk-badge-success { background: var(--fdk-success-soft); color: var(--fdk-success); border-color: transparent; }
+.fdk-badge-warn { background: var(--fdk-warn-soft); color: var(--fdk-warn); border-color: transparent; }
+.fdk-badge-danger { background: var(--fdk-danger-soft); color: var(--fdk-danger); border-color: transparent; }
+.fdk-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 500;
+  background: var(--fdk-surface); border: 1px solid var(--fdk-border); color: var(--fdk-text);
+}
+
+/* Forms: Inputs, Textarea, Select, Checkbox/Radio/Switch */
+.fdk-field { display: flex; flex-direction: column; gap: 4px; }
+.fdk-label { font-size: 12px; font-weight: 600; color: var(--fdk-text); }
+.fdk-help { font-size: 11.5px; color: var(--fdk-muted); }
+.fdk-field-err { font-size: 11.5px; color: var(--fdk-danger); font-weight: 500; }
+.fdk-input, .fdk-textarea, .fdk-select {
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--fdk-radius-sm);
+  border: 1px solid var(--fdk-border);
+  background: var(--fdk-surface);
+  color: var(--fdk-text);
+  font-family: var(--fdk-font);
+  font-size: 13px;
+}
+.fdk-input:focus, .fdk-textarea:focus, .fdk-select:focus {
+  outline: none;
+  border-color: var(--fdk-accent);
+  box-shadow: 0 0 0 3px var(--fdk-accent-soft);
+}
+.fdk-input.is-error, .fdk-textarea.is-error { border-color: var(--fdk-danger); }
+.fdk-check-row {
+  display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; cursor: pointer; min-height: 28px;
+}
+.fdk-switch {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  font-size: 13px; cursor: pointer;
+}
+.fdk-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.fdk-switch-track {
+  width: 36px; height: 20px; border-radius: 999px;
+  background: var(--fdk-border); position: relative; transition: background 0.15s ease;
+}
+.fdk-switch-track::after {
+  content: ""; position: absolute; top: 2px; left: 2px;
+  width: 16px; height: 16px; border-radius: 50%; background: #ffffff;
+  transition: transform 0.15s ease; box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+.fdk-switch input:checked + .fdk-switch-track { background: var(--fdk-accent); }
+.fdk-switch input:checked + .fdk-switch-track::after { transform: translateX(16px); }
+
+/* Data Table & Mobile Card-List */
+.fdk-table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: var(--fdk-surface); border-radius: var(--fdk-radius-sm); overflow: hidden; border: 1px solid var(--fdk-border); }
+.fdk-table th, .fdk-table td { padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--fdk-border); }
+.fdk-table th { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--fdk-muted); background: var(--fdk-surface-2); }
+.fdk-table tr:last-child td { border-bottom: none; }
+.fdk-num { font-family: var(--fdk-mono); font-variant-numeric: tabular-nums; text-align: right !important; }
+.fdk-mobile-list { display: flex; flex-direction: column; gap: 8px; }
+.fdk-mobile-list-item {
+  background: var(--fdk-surface); border: 1px solid var(--fdk-border); border-radius: var(--fdk-radius-sm);
+  padding: 10px 12px; display: flex; flex-direction: column; gap: 6px;
+}
+
+/* Tabs & Segmented Controls */
+.fdk-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--fdk-border); }
+.fdk-tab {
+  background: transparent; border: none; border-bottom: 2px solid transparent;
+  padding: 8px 12px; font-size: 13px; font-weight: 600; color: var(--fdk-muted); cursor: pointer;
+}
+.fdk-tab.active { color: var(--fdk-accent); border-bottom-color: var(--fdk-accent); }
+.fdk-segmented {
+  display: inline-flex; padding: 3px; border-radius: var(--fdk-radius-sm);
+  background: var(--fdk-surface); border: 1px solid var(--fdk-border); gap: 2px;
+}
+.fdk-seg-btn {
+  border: none; background: transparent; color: var(--fdk-muted);
+  padding: 5px 11px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer;
+}
+.fdk-seg-btn.active { background: var(--fdk-accent); color: var(--fdk-accent-fg); }
+
+/* Dialogs, Drawers & Mobile Bottom Sheets */
+.fdk-dialog-specimen {
+  background: var(--fdk-surface); border: 1px solid var(--fdk-border);
+  border-radius: var(--fdk-radius-lg); box-shadow: var(--fdk-shadow-strong);
+  overflow: hidden;
+}
+.fdk-dialog-head {
+  padding: 14px 16px; border-bottom: 1px solid var(--fdk-border);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.fdk-dialog-body { padding: 14px 16px; font-size: 13px; color: var(--fdk-muted); }
+.fdk-dialog-foot {
+  padding: 12px 16px; border-top: 1px solid var(--fdk-border); background: var(--fdk-surface-2);
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+}
+.fdk-drawer-specimen {
+  background: var(--fdk-surface); border: 1px solid var(--fdk-border);
+  border-left: 3px solid var(--fdk-accent); border-radius: var(--fdk-radius);
+  box-shadow: var(--fdk-shadow-strong); padding: 14px 16px;
+}
+.fdk-sheet-specimen {
+  background: var(--fdk-surface); border: 1px solid var(--fdk-border);
+  border-radius: 18px 18px 10px 10px; box-shadow: var(--fdk-shadow-strong);
+  padding: 10px 16px 16px;
+}
+.fdk-sheet-handle {
+  width: 38px; height: 4px; border-radius: 999px; background: var(--fdk-border);
+  margin: 0 auto 12px;
+}
+
+/* 3-Tier Notification Patterns: Inline Banners, Floating Toasts & Feed Items */
+.fdk-alert {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+  padding: 10px 12px; border-radius: var(--fdk-radius-sm);
+  border: 1px solid var(--fdk-border); font-size: 12.5px;
+}
+.fdk-alert-info { background: var(--fdk-info-soft); border-color: var(--fdk-info); }
+.fdk-alert-success { background: var(--fdk-success-soft); border-color: var(--fdk-success); }
+.fdk-alert-warn { background: var(--fdk-warn-soft); border-color: var(--fdk-warn); }
+.fdk-alert-danger { background: var(--fdk-danger-soft); border-color: var(--fdk-danger); }
+.fdk-toast {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 14px; border-radius: var(--fdk-radius);
+  background: var(--fdk-text); color: var(--fdk-bg);
+  box-shadow: var(--fdk-shadow-strong); font-size: 12.5px;
+}
+.fdk-notif-item {
+  display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px;
+  background: var(--fdk-surface); border: 1px solid var(--fdk-border); border-radius: var(--fdk-radius-sm);
+}
+.fdk-notif-dot {
+  width: 8px; height: 8px; border-radius: 50%; background: var(--fdk-accent); margin-top: 6px; flex: 0 0 auto;
+}
+
+/* Avatars */
+.fdk-avatar {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 50%; font-size: 12px; font-weight: 700;
+  background: var(--fdk-accent-soft); color: var(--fdk-accent); border: 2px solid var(--fdk-surface);
+  position: relative;
+}
+.fdk-avatar-sm { width: 24px; height: 24px; font-size: 10px; }
+.fdk-avatar-lg { width: 42px; height: 42px; font-size: 14px; }
+.fdk-avatar-status {
+  position: absolute; bottom: -1px; right: -1px; width: 9px; height: 9px;
+  border-radius: 50%; background: var(--fdk-success); border: 2px solid var(--fdk-surface);
+}
+.fdk-avatar-stack { display: inline-flex; }
+.fdk-avatar-stack .fdk-avatar + .fdk-avatar { margin-left: -8px; }
+
+/* Empty States, Error Recovery & Loading Skeletons */
+.fdk-empty-box {
+  border: 1px dashed var(--fdk-border);
+  border-radius: var(--fdk-radius);
+  padding: 28px 20px;
+  text-align: center;
+  background: var(--fdk-surface);
+  color: var(--fdk-muted);
+}
+.fdk-empty-icon {
+  width: 40px; height: 40px; border-radius: 10px; margin: 0 auto 10px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--fdk-surface-2); border: 1px solid var(--fdk-border); font-size: 18px;
+}
+.fdk-error-box {
+  border: 1px solid var(--fdk-danger);
+  background: var(--fdk-surface);
+  border-radius: var(--fdk-radius);
+  padding: 16px;
+}
+.fdk-skeleton {
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--fdk-surface-2) 25%, var(--fdk-border) 50%, var(--fdk-surface-2) 75%);
+  background-size: 200% 100%;
+  animation: fdk-shimmer 1.6s ease-in-out infinite;
+}
+@keyframes fdk-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .fdk-skeleton, .fdk-spinner { animation: none; }
+}
+
+/* Spacing scale bar */
+.fdk-space-row { display: flex; align-items: center; gap: 12px; padding: 6px 0; }
+.fdk-space-bar { height: 12px; border-radius: 3px; background: var(--fdk-accent); }
+
+@media (max-width: 720px) {
+  .fdk-stage { padding: 12px; }
+  .fdk-desktop-layout { grid-template-columns: 1fr; }
+  .fdk-sidebar { border-right: none; border-bottom: 1px solid var(--fdk-border); }
+  .fdk-comp-grid { grid-template-columns: 1fr; }
+}
+
+  
+</style>
+<style>
+/* ===== WeatherGlass specimen layer =====================================
+ * --wg-* are DOCUMENTATION ALIASES generated from docs/design-system.json.
+ * The product (St / GTK CSS) uses the literal values; never var().
+ * Themed vars = solid style + judged ink families; :root vars = theme-
+ * invariant (animated-sky furniture is ALWAYS dark glass). */
+html[data-theme="light"] {
+  --wg-surface-solid: rgba(247, 249, 254, 0.80);
+  --wg-ink: #101823;
+  --wg-ink-dim: rgba(16, 24, 35, 0.66);
+  --wg-ink-low: rgba(16, 24, 35, 0.8);
+  --wg-ink-faint: rgba(16, 24, 35, 0.45);
+  --wg-tab-idle: rgba(16, 24, 35, 0.55);
+  --wg-tab-hover: rgba(16, 24, 35, 0.8);
+  --wg-icon-btn: rgba(16, 24, 35, 0.75);
+  --wg-icon-btn-hover: rgba(16, 24, 35, 0.1);
+  --wg-glass-hover: rgba(255, 255, 255, 0.4);
+  --wg-glass-selected: rgba(255, 255, 255, 0.68);
+  --wg-glass-border: rgba(16, 24, 35, 0.35);
+  --wg-ink-on-selected: #0b1220;
+  --wg-emboss: 0 1px 3px rgba(255, 255, 255, 0.6);
+  --wg-emboss-judged: 0 1px 3px rgba(255, 255, 255, 0.6), 0 0 8px rgba(255, 255, 255, 0.5);
+}
+html[data-theme="dark"] {
+  --wg-surface-solid: rgba(8, 11, 20, 0.78);
+  --wg-ink: rgba(255, 255, 255, 0.95);
+  --wg-ink-dim: rgba(255, 255, 255, 0.62);
+  --wg-ink-low: rgba(255, 255, 255, 0.85);
+  --wg-ink-faint: rgba(255, 255, 255, 0.38);
+  --wg-tab-idle: rgba(255, 255, 255, 0.6);
+  --wg-tab-hover: rgba(255, 255, 255, 0.85);
+  --wg-icon-btn: rgba(255, 255, 255, 0.85);
+  --wg-icon-btn-hover: rgba(255, 255, 255, 0.16);
+  --wg-glass-hover: rgba(16, 20, 28, 0.28);
+  --wg-glass-selected: rgba(16, 20, 28, 0.45);
+  --wg-glass-border: rgba(255, 255, 255, 0.18);
+  --wg-ink-on-selected: #ffffff;
+  --wg-emboss: 0 1px 4px rgba(0, 0, 10, 0.65);
+  --wg-emboss-judged: 0 1px 4px rgba(0, 0, 10, 0.65), 0 0 10px rgba(0, 0, 10, 0.6);
+}
+:root {
+  --wg-accent-fallback: rgb(50, 128, 220);
+  --wg-accent-drag: #3584e4;
+  --wg-focus-ring: inset 0 0 0 2px rgba(50, 128, 220, 0.8);
+  --wg-danger: #c01c28;
+  --wg-danger-hover: #a51d2d;
+  --wg-danger-active: #8b1725;
+  --wg-sky-card: rgba(13, 15, 23, 0.52);
+  --wg-sky-card-border: rgba(255, 255, 255, 0.12);
+  --wg-sidebar-shell: rgba(8, 12, 18, 0.58);
+  --wg-sidebar-ink: #e8edf1;
+  --wg-sidebar-ink-dim: rgba(232, 237, 241, 0.62);
+  --wg-sidebar-row-hover: rgba(255, 255, 255, 0.06);
+  --wg-sidebar-row-selected: rgba(255, 255, 255, 0.11);
+  --wg-sidebar-divider: rgba(255, 255, 255, 0.10);
+  --wg-plate-rest: rgba(16, 20, 28, 0.34);
+  --wg-plate-hover: rgba(16, 20, 28, 0.52);
+  --wg-plate-pressed: rgba(16, 20, 28, 0.65);
+  --wg-chip-glass: rgba(16, 20, 28, 0.4);
+  --wg-adv-s0-slab: rgba(16, 20, 28, 0.52);
+  --wg-adv-s0-icon: #c9d2dd;
+  --wg-adv-s1-slab: rgba(122, 96, 22, 0.55);
+  --wg-adv-s1-icon: #f5c542;
+  --wg-adv-s2-slab: rgba(122, 63, 18, 0.58);
+  --wg-adv-s2-icon: #f07f2e;
+  --wg-adv-s3-slab: rgba(116, 36, 40, 0.60);
+  --wg-adv-s3-icon: #ff6b72;
+  --wg-adv-s3-dot: #e5484d;
+  --wg-adv-ink: #f4f7fa;
+  --wg-adv-ink-dim: rgba(244, 247, 250, 0.72);
+  --wg-adv-ink-meta: rgba(244, 247, 250, 0.55);
+  --wg-adv-instr: rgba(10, 14, 20, 0.35);
+  --wg-adv-border: rgba(255, 255, 255, 0.16);
+  --wg-metric-temp: #f5a624;
+  --wg-metric-precip: #4da3ff;
+  --wg-metric-wind: #3dcf8f;
+  --wg-ink-dark-judged: #101823;
+  --wg-brand-sky-0: #173880;
+  --wg-brand-sky-45: #3d78cc;
+  --wg-brand-sky-78: #d18c9e;
+  --wg-brand-sky-100: #ffad66;
+}
+html[data-theme="light"] {
+  --fdk-bg: #eef1f5; --fdk-surface: #ffffff; --fdk-surface-2: #f4f6f9; --fdk-border: #d9dee5;
+  --fdk-text: #101823; --fdk-muted: rgba(16, 24, 35, 0.66); --fdk-accent: #1c71d8; --fdk-accent-fg: #ffffff;
+  --fdk-accent-soft: rgba(53, 132, 228, 0.14); --fdk-danger: #c01c28; --fdk-danger-soft: rgba(192, 28, 40, 0.10);
+  --fdk-warn: #9c6e03; --fdk-warn-soft: rgba(229, 165, 10, 0.14); --fdk-success: #1b8553; --fdk-success-soft: rgba(38, 162, 105, 0.14);
+  --fdk-info: #1c71d8; --fdk-info-soft: rgba(53, 132, 228, 0.12);
+  --wgdoc-code-bg: rgba(16, 24, 35, 0.06);
+}
+html[data-theme="dark"] {
+  --fdk-bg: #0f1218; --fdk-surface: #181c24; --fdk-surface-2: #1f242d; --fdk-border: #2c323c;
+  --fdk-text: #f4f7fa; --fdk-muted: rgba(255, 255, 255, 0.62); --fdk-accent: #78aeed; --fdk-accent-fg: #0b1220;
+  --fdk-accent-soft: rgba(53, 132, 228, 0.22); --fdk-danger: #ff7b63; --fdk-danger-soft: rgba(192, 28, 40, 0.22);
+  --fdk-warn: #cd9309; --fdk-warn-soft: rgba(229, 165, 10, 0.16); --fdk-success: #78e9ab; --fdk-success-soft: rgba(38, 162, 105, 0.2);
+  --fdk-info: #78aeed; --fdk-info-soft: rgba(53, 132, 228, 0.2);
+  --wgdoc-code-bg: rgba(255, 255, 255, 0.07);
+}
+:root {
+  --fdk-font: "Adwaita Sans", Cantarell, "Noto Sans", system-ui, sans-serif;
+  --fdk-font-display: var(--fdk-font);
+  --fdk-radius: 12px; --fdk-radius-sm: 9px; --fdk-radius-lg: 18px;
+  /* real sky grounds: extension/sky.js SKY_PALETTES (zenith -> horizon) */
+  --sky-day: linear-gradient(180deg, #2e6db3 0%, #bfe0f7 100%);
+  --sky-night: linear-gradient(180deg, #0a0f26 0%, #26335c 100%);
+  --sky-golden: linear-gradient(180deg, #4d54a8 0%, #db809e 45%, #ff944d 80%, #ffb847 100%);
+  --sky-rain: linear-gradient(180deg, #38455c 0%, #708094 100%);
+  --sky-error: linear-gradient(180deg, #734d4d 0%, #b38c8c 100%);
+  --sky-loading: linear-gradient(180deg, #4d5461 0%, #8c94a1 100%);
+  --sky-overcast: linear-gradient(180deg, #5c708a 0%, #b5c2cf 100%);
+}
+body { font-feature-settings: "tnum" 0; }
+.tnum { font-feature-settings: "tnum"; font-variant-numeric: tabular-nums; }
+code, .fdk-token-code { font-family: ui-monospace, monospace; }
+.wg-lede { max-width: 860px; color: var(--fdk-muted); line-height: 1.55; margin: 4px 0 10px; }
+.wg-rule { border-left: 3px solid var(--fdk-accent); background: var(--fdk-accent-soft); padding: 8px 12px; border-radius: 0 9px 9px 0; margin: 8px 0; font-size: 13px; line-height: 1.5; }
+.wg-rule.warn { border-color: var(--fdk-warn); background: var(--fdk-warn-soft); }
+.wg-status { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; letter-spacing: .2px; white-space: nowrap; }
+.wg-status.core { background: var(--fdk-success-soft); color: var(--fdk-success); }
+.wg-status.partial, .wg-status.adapted { background: var(--fdk-info-soft); color: var(--fdk-info); }
+.wg-status.proposed { background: var(--fdk-warn-soft); color: var(--fdk-warn); }
+.wg-status.not_applicable { background: var(--fdk-surface-2); color: var(--fdk-muted); }
+.wg-src { font-size: 11.5px; color: var(--fdk-muted); margin-top: 6px; line-height: 1.5; word-break: break-word; }
+.wg-src code { background: var(--wgdoc-code-bg); padding: 1px 4px; border-radius: 4px; font-size: 11px; }
+.wg-dd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; font-size: 12.5px; }
+.wg-dd > div { padding: 6px 9px; border-radius: 8px; line-height: 1.4; }
+.wg-do { background: var(--fdk-success-soft); } .wg-dont { background: var(--fdk-danger-soft); }
+.wg-do b { color: var(--fdk-success); } .wg-dont b { color: var(--fdk-danger); }
+.wg-grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr)); gap: 14px; }
+.wg-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.wg-cap { font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: var(--fdk-muted); margin: 10px 0 6px; }
+.wg-stagelabel { font-size: 11px; color: var(--fdk-muted); margin-top: 6px; }
+
+/* ---------- swatches ---------- */
+.wg-sw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); gap: 10px; }
+.wg-sw { border: 1px solid var(--fdk-border); border-radius: 12px; overflow: hidden; background: var(--fdk-surface); cursor: copy; }
+.wg-sw-chip { height: 74px; position: relative; display: flex; align-items: flex-end; justify-content: space-between; padding: 8px; font-size: 13px; font-weight: 600; }
+.wg-sw-chip.on-sky { background: var(--sky-day); }
+.wg-sw-chip.on-night { background: var(--sky-night); }
+.wg-sw-chip .layer { position: absolute; inset: 0; }
+.wg-sw-chip > span { position: relative; }
+.wg-sw-meta { padding: 7px 9px; font-size: 12px; line-height: 1.45; }
+.wg-sw-meta strong { display: block; font-size: 12.5px; }
+.wg-sw-meta code { font-size: 11px; color: var(--fdk-muted); word-break: break-all; }
+.wg-badge { font-size: 10px; font-weight: 800; padding: 2px 6px; border-radius: 999px; background: rgba(0,0,0,.55); color: #fff; letter-spacing: .3px; }
+.wg-badge.fail { background: #c01c28; } .wg-badge.ok { background: #1b6b44; } .wg-badge.mid { background: #7a5a00; }
+
+/* ---------- contrast table ---------- */
+.wg-ct { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.wg-ct th, .wg-ct td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--fdk-border); vertical-align: top; }
+.wg-ct th { font-size: 11px; text-transform: uppercase; letter-spacing: .5px; color: var(--fdk-muted); }
+.wg-ct td.r { font-weight: 700; font-feature-settings: "tnum"; white-space: nowrap; }
+.wg-ct-wrap { overflow-x: auto; }
+
+/* ---------- typography ---------- */
+.wg-type { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: baseline; border-bottom: 1px solid var(--fdk-border); padding: 8px 0; }
+.wg-type .s { font-size: 11.5px; color: var(--fdk-muted); text-align: right; font-family: ui-monospace, monospace; }
+.wg-scale { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; }
+.wg-scale div { background: var(--fdk-accent); opacity: .8; border-radius: 3px; }
+.wg-scale figure { margin: 0; text-align: center; font-size: 11px; color: var(--fdk-muted); }
+.wg-radii { display: flex; gap: 12px; flex-wrap: wrap; }
+.wg-radii figure { margin: 0; text-align: center; font-size: 11px; color: var(--fdk-muted); }
+.wg-radii div { width: 64px; height: 44px; border: 2px solid var(--fdk-accent); background: var(--fdk-accent-soft); margin-bottom: 4px; }
+.wg-elev { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.wg-elev > div { background: var(--sky-day); border-radius: 12px; padding: 16px 10px; min-height: 92px; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; color: #fff; font-size: 12px; }
+
+/* ====== PRODUCT SPECIMENS (St / GTK look, rendered in HTML) ========== */
+.sky { position: relative; color: var(--wg-sky-ink, rgba(255,255,255,.95)); font-family: var(--fdk-font); }
+.sky.day { background: var(--sky-day); } .sky.night { background: var(--sky-night); } .sky.golden { background: var(--sky-golden); }
+.sky.rain { background: var(--sky-rain); } .sky.error { background: var(--sky-error); } .sky.loading { background: var(--sky-loading); }
+.sky.overcast { background: var(--sky-overcast); }
+/* judged ink families (chart.js judgeInk): applied per GROUP, never per word */
+.ink-light { color: rgba(255, 255, 255, 0.95); text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65); }
+.ink-light .dim { color: rgba(255, 255, 255, 0.62); }
+.ink-dark { color: #101823; text-shadow: 0 1px 3px rgba(255, 255, 255, 0.6); }
+.ink-dark .dim { color: rgba(16, 24, 35, 0.66); }
+.emboss-light { text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65), 0 0 10px rgba(0, 0, 10, 0.6); }
+
+/* Shell card (.aw-content) */
+.aw-content { width: 330px; max-width: 100%; min-height: 430px; border-radius: 18px; overflow: hidden; padding: 12px 0 8px; box-shadow: 0 10px 30px rgba(0,0,0,.35); font-size: 14.5px; }
+.aw-header { display: flex; justify-content: space-between; padding: 2px 14px 6px; gap: 10px; }
+.aw-current-temp { font-size: 3em; font-weight: 200; line-height: 1; font-feature-settings: "tnum"; }
+.aw-desc { font-size: .85em; margin: 2px 0 4px; }
+.aw-city { font-size: 1.15em; font-weight: 700; text-align: right; }
+.aw-clockline { font-size: .85em; text-align: right; }
+.aw-btn-row { display: flex; gap: 2px; justify-content: flex-end; margin-top: 2px; }
+.aw-icon-btn { width: 24px; height: 24px; border-radius: 99px; border: 0; background: transparent; color: inherit; display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
+.aw-icon-btn:hover { background: rgba(255, 255, 255, 0.16); }
+.aw-icon-btn svg { width: 16px; height: 16px; filter: drop-shadow(0 1px 2px rgba(0,0,10,.85)); }
+.aw-tabs { display: flex; gap: 8px; padding: 2px 14px 4px; }
+.aw-tab { border: 1px solid transparent; border-radius: 99px; padding: 3px 10px; font-size: .9em; font-weight: 700; background: transparent; color: rgba(255, 255, 255, 0.6); font-family: inherit; cursor: pointer; text-shadow: inherit; }
+.aw-tab:hover { color: rgba(255, 255, 255, 0.85); }
+.aw-tab.active { background: rgba(16, 20, 28, 0.45); border-color: rgba(255, 255, 255, 0.18); color: #ffffff; }
+.ink-dark .aw-tab { color: rgba(16, 24, 35, 0.55); } .ink-dark .aw-tab:hover { color: rgba(16, 24, 35, 0.8); }
+.ink-dark .aw-tab.active { color: #fff; text-shadow: 0 1px 4px rgba(0,0,10,.65); }
+.aw-chart { display: block; width: 100%; height: 104px; }
+.aw-days { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 0 14px; margin-top: 4px; }
+.aw-day { border-radius: 12px; padding: 10px 2px 8px; border: 1px solid transparent; text-align: center; font-size: .8em; cursor: pointer; background: transparent; color: inherit; font-family: inherit; text-shadow: inherit; }
+.aw-day:hover { background: rgba(16, 20, 28, 0.28); }
+.aw-day.sel { background: rgba(16, 20, 28, 0.45); border-color: rgba(255, 255, 255, 0.18); color: #fff; text-shadow: 0 1px 4px rgba(0,0,10,.65); }
+.aw-day .n { font-weight: 700; display: flex; gap: 3px; align-items: center; justify-content: center; }
+.aw-day .hl { display: flex; gap: 5px; justify-content: center; font-feature-settings: "tnum"; }
+.aw-day .hi { font-weight: 600; } .aw-day .lo { font-weight: 400; opacity: 1; }
+.ink-light .aw-day .lo { color: rgba(255,255,255,.85); } .ink-dark .aw-day .lo { color: rgba(16,24,35,.8); }
+.aw-day.sel .lo { color: rgba(255,255,255,.85); }
+.aw-day svg { width: 26px; height: 26px; margin: 3px auto; display: block; }
+.dot { width: 7px; height: 7px; border-radius: 99px; display: inline-block; }
+.dot.s1 { background: #f5c542; } .dot.s2 { background: #f07f2e; } .dot.s3 { background: #e5484d; }
+
+/* advisory slabs (.aw-adv-sN / row.adv-sN) */
+.aw-adv { border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); color: #f4f7fa; text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65); overflow: hidden; }
+.aw-adv.s0 { background: rgba(16, 20, 28, 0.52); } .aw-adv.s1 { background: rgba(122, 96, 22, 0.55); }
+.aw-adv.s2 { background: rgba(122, 63, 18, 0.58); } .aw-adv.s3 { background: rgba(116, 36, 40, 0.60); }
+.aw-adv-head { display: flex; align-items: center; gap: 8px; padding: 7px 9px; }
+.aw-adv-head svg { width: 16px; height: 16px; flex: none; }
+.aw-adv.s0 .ic { color: #c9d2dd; } .aw-adv.s1 .ic { color: #f5c542; } .aw-adv.s2 .ic { color: #f07f2e; } .aw-adv.s3 .ic { color: #ff6b72; }
+.aw-adv-title { font-weight: 700; font-size: .92em; flex: 1; min-width: 0; }
+.aw-adv-when { font-size: .8em; color: rgba(244, 247, 250, 0.72); white-space: nowrap; }
+.aw-adv-body { padding: 0 9px 8px; font-size: .85em; display: grid; gap: 5px; }
+.aw-adv-instr { background: rgba(10, 14, 20, 0.35); border-radius: 8px; padding: 6px 8px; }
+.aw-adv-foot { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.aw-adv-meta { font-size: .85em; color: rgba(244, 247, 250, 0.55); }
+.aw-adv-link { padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.10); color: rgba(244, 247, 250, 0.88); font-size: .85em; font-weight: 700; border: 0; font-family: inherit; cursor: pointer; }
+.aw-adv-link:hover { background: rgba(255, 255, 255, 0.20); color: #fff; }
+
+/* App: GTK + libadwaita specimens */
+.gtk { font-family: var(--fdk-font); font-size: 14px; }
+.btn { font: inherit; font-weight: 700; font-size: 14px; min-height: 34px; padding: 0 16px; border-radius: 9px; border: 0; cursor: pointer;
+  background: rgba(128,128,128,.16); color: var(--fdk-text); display: inline-flex; align-items: center; gap: 8px; }
+.btn:hover { background: rgba(128,128,128,.24); } .btn:active { background: rgba(128,128,128,.34); }
+.btn:focus-visible { outline: 2px solid var(--fdk-accent); outline-offset: 2px; }
+.btn.suggested { background: #3584e4; color: #fff; } .btn.suggested:hover { background: #3a8ae9; }
+.btn.destructive { background: #c01c28; color: #fff; } .btn.destructive:hover { background: #a51d2d; }
+.btn.flat { background: transparent; } .btn.flat:hover { background: rgba(128,128,128,.14); }
+.btn[disabled] { opacity: .5; cursor: default; }
+.details-toggle { font: inherit; font-size: 12px; font-weight: 650; border-radius: 999px; padding: 6px 12px; background: rgba(16, 20, 28, 0.4); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; cursor: pointer; }
+.win-close { width: 30px; height: 30px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(16, 20, 28, 0.34); color: #fff; display: inline-grid; place-items: center; cursor: pointer; padding: 0; }
+.win-close:hover { background: rgba(16, 20, 28, 0.52); } .win-close:active { background: rgba(16, 20, 28, 0.65); }
+.win-close svg { width: 14px; height: 14px; }
+.remove-pill { min-width: 32px; height: 32px; border-radius: 999px; border: 0; background: #c01c28; color: #fff; padding: 0 8px; cursor: pointer; display: inline-grid; place-items: center; }
+.remove-pill:hover { background: #a51d2d; } .remove-pill:active { background: #8b1725; }
+.boxed { border-radius: 12px; background: var(--fdk-surface); border: 1px solid var(--fdk-border); overflow: hidden; }
+.boxed > .row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 6px 14px; border-bottom: 1px solid var(--fdk-border); }
+.boxed > .row:last-child { border-bottom: 0; }
+.row .t { flex: 1; min-width: 0; } .row .t b { display: block; font-weight: 600; font-size: 14px; } .row .t small { color: var(--fdk-muted); font-size: 12.5px; }
+.entry { position: relative; }
+.entry label { position: absolute; left: 14px; top: 7px; font-size: 11.5px; color: var(--fdk-muted); }
+.entry input { width: 100%; border: 0; background: transparent; padding: 24px 40px 8px 14px; font: inherit; color: var(--fdk-text); outline: none; }
+.entry:focus-within { box-shadow: inset 0 0 0 2px var(--fdk-accent); border-radius: 12px; }
+.entry.error { box-shadow: inset 0 0 0 2px #e01b24; border-radius: 12px; }
+.entry .clr { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 22px; height: 22px; border-radius: 99px; border: 0; background: transparent; color: var(--fdk-muted); cursor: pointer; }
+.err-text { color: var(--fdk-danger); font-size: 12.5px; margin: 6px 4px 0; }
+.combo { display: flex; align-items: center; gap: 6px; color: var(--fdk-muted); font-size: 13.5px; white-space: nowrap; }
+.combo svg { width: 12px; height: 12px; }
+.sw { width: 42px; height: 24px; border-radius: 99px; background: rgba(128,128,128,.35); position: relative; flex: none; border: 0; cursor: pointer; padding: 0; }
+.sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 99px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .15s; }
+.sw[aria-checked="true"] { background: #3584e4; } .sw[aria-checked="true"]::after { left: 21px; }
+.sw[disabled] { opacity: .45; }
+.now-badge { font-size: 10.5px; font-weight: 700; letter-spacing: .4px; background: rgba(16, 20, 28, 0.5); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; padding: 2px 7px; color: #fff; }
+.warning-banner { display: flex; gap: 10px; align-items: flex-start; border: 1px solid rgba(205, 147, 9, 0.5); background: rgba(205, 147, 9, 0.12); padding: 8px 12px; border-radius: 10px; font-size: 13.5px; }
+html[data-theme="light"] .warning-banner { border-color: rgba(156, 110, 3, 0.5); background: rgba(156, 110, 3, 0.12); }
+.warning-banner svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--fdk-warn); }
+.sky .warning-banner { background: rgba(13, 15, 23, 0.52); border-color: rgba(229, 165, 10, 0.6); color: rgba(255,255,255,.95); }
+.sky .warning-banner svg { color: #f5c542; }
+
+/* app window */
+.appwin { position: relative; display: flex; border-radius: 14px; overflow: hidden; min-height: 560px; box-shadow: 0 18px 50px rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.10); }
+.sidebar-shell { width: 250px; flex: none; background: rgba(8, 12, 18, 0.58); color: #e8edf1; border-right: 1px solid rgba(255, 255, 255, 0.10); display: flex; flex-direction: column; backdrop-filter: blur(14px); }
+.sidebar-toolbar { display: flex; align-items: center; justify-content: space-between; padding: 11px 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); font-weight: 700; }
+.city-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin: 3px 8px; border-radius: 9px; cursor: pointer; }
+.city-row:hover { background: rgba(255, 255, 255, 0.06); }
+.city-row.sel { background: rgba(255, 255, 255, 0.11); color: #fff; }
+.city-row svg { width: 26px; height: 26px; flex: none; }
+.city-row .nm { font-weight: 600; font-size: 13.5px; } .city-row .cap { font-size: 11px; color: rgba(232, 237, 241, 0.62); }
+.city-temp { margin-left: auto; font-weight: 800; font-size: 15px; font-feature-settings: "tnum"; }
+.sidebar-add { margin: auto 10px 12px; padding: 8px; border-radius: 9px; border: 1px dashed rgba(255, 255, 255, 0.28); background: transparent; color: #cfd6dd; font: inherit; font-size: 13px; cursor: pointer; }
+.citypage { flex: 1; min-width: 0; padding: 22px 26px 18px; }
+.hero { display: flex; justify-content: space-between; gap: 16px; }
+.hero-temp { font-size: 56px; font-weight: 200; line-height: 1; font-feature-settings: "tnum"; }
+.hero-city { font-size: 26px; font-weight: 700; margin-top: 10px; }
+.hero-cond { font-size: 13.5px; } .hero-loc, .hero-date { font-size: 12.5px; }
+.hero-clock { font-size: 17px; font-weight: 650; font-feature-settings: "tnum"; text-align: right; }
+.hero-updated { font-size: 11px; color: rgba(255,255,255,.38); text-align: right; }
+.metric-tabs { display: flex; gap: 6px; margin: 14px 0 4px; }
+.metric-tab { border-radius: 99px; border: 1px solid transparent; background: transparent; font: inherit; font-size: 15px; font-weight: 600; padding: 8px 18px; cursor: pointer; color: rgba(255,255,255,.6); text-shadow: inherit; }
+.metric-tab:hover { color: rgba(255,255,255,.85); }
+.metric-tab.on { background: rgba(16, 20, 28, 0.45); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
+.day-tiles { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+.day-tile { border-radius: 12px; border: 1px solid transparent; background: transparent; color: rgba(255,255,255,.95); text-shadow: 0 1px 4px rgba(0,0,10,.65); padding: 9px 2px 8px; text-align: center; font: inherit; cursor: pointer; }
+.day-tile:hover { background: rgba(16, 20, 28, 0.28); }
+.day-tile.on { background: rgba(16, 20, 28, 0.45); border-color: rgba(255, 255, 255, 0.18); color: #fff; }
+.day-tile .day-name { font-weight: 700; font-size: 11.7px; } .day-tile .hl { font-size: 11.7px; font-feature-settings: "tnum"; display: flex; gap: 5px; justify-content: center; }
+.day-tile .hi { font-weight: 600; } .day-tile .lo { font-weight: 400; color: rgba(255,255,255,.85); }
+.day-tile svg { width: 26px; height: 26px; display: block; margin: 4px auto; }
+.sky-card { background: rgba(13, 15, 23, 0.52); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 18px; color: rgba(255,255,255,.95); text-shadow: 0 1px 4px rgba(0,0,10,.65); }
+.stat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 8px; margin-top: 12px; }
+.stat-tile { padding: 10px 14px; }
+.stat-title { font-size: 10.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; opacity: .55; }
+.stat-value { font-size: 15px; font-weight: 600; font-feature-settings: "tnum"; }
+.day-summary { font-size: 12.5px; font-weight: 600; color: rgba(255,255,255,.62); margin: 8px 0 0; }
+.win-close.pos { position: absolute; top: 7px; right: 7px; z-index: 3; }
+
+/* solid-style specimen: THE ONLY place light/dark re-skins the card */
+.solid-card { position: relative; border-radius: 18px; overflow: hidden; width: 330px; max-width: 100%; }
+.solid-card .scrim { position: absolute; inset: 0; background: var(--wg-surface-solid); }
+.solid-card .in { position: relative; padding: 12px 14px; color: var(--wg-ink); text-shadow: var(--wg-emboss); }
+.solid-card .dim { color: var(--wg-ink-dim); }
+.solid-card .aw-tab { color: var(--wg-tab-idle); } .solid-card .aw-tab:hover { color: var(--wg-tab-hover); }
+.solid-card .aw-tab.active { background: var(--wg-glass-selected); border-color: var(--wg-glass-border); color: var(--wg-ink-on-selected); }
+.solid-card .aw-day:hover { background: var(--wg-glass-hover); }
+.solid-card .aw-day.sel { background: var(--wg-glass-selected); border-color: var(--wg-glass-border); color: var(--wg-ink-on-selected); text-shadow: none; }
+.solid-card .aw-day .lo { color: var(--wg-ink-low); } .solid-card .aw-day.sel .lo { color: var(--wg-ink-low); }
+.solid-card .aw-days { padding: 0; }
+.accent-card { border-radius: 18px; padding: 12px 14px; width: 330px; max-width: 100%; background: var(--fdk-surface-2); border: 1px solid var(--fdk-border); }
+.accent-card .aw-tab { color: var(--fdk-muted); text-shadow: none; } .accent-card .aw-tab:hover { background: rgba(53,132,228,.14); }
+.accent-card .aw-tab.active { background: rgba(53,132,228,.18); color: var(--fdk-text); border-color: transparent; }
+.accent-card .aw-day { text-shadow: none; } .accent-card .aw-day:hover { background: rgba(53,132,228,.14); }
+.accent-card .aw-day.sel { background: rgba(53,132,228,.22); color: var(--fdk-text); border-color: transparent; text-shadow: none; }
+.accent-card .aw-day .lo { color: var(--fdk-muted); } .accent-card .aw-days { padding: 0; }
+.accent-card .aw-tab:focus-visible, .accent-card .aw-day:focus-visible { outline: none; box-shadow: inset 0 0 0 2px rgba(50, 128, 220, 0.8); }
+
+/* dialogs / sheets */
+.dialog { background: var(--fdk-surface); color: var(--fdk-text); border-radius: 14px; box-shadow: 0 0 0 1px rgba(0,0,0,.06), 0 12px 36px rgba(0,0,0,.30); overflow: hidden; width: min(380px, 100%); }
+.dialog-hb { display: flex; align-items: center; justify-content: center; position: relative; min-height: 46px; font-weight: 700; font-size: 14px; }
+.dialog-hb .x { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; border-radius: 99px; border: 0; background: rgba(128,128,128,.14); color: inherit; cursor: pointer; }
+.dialog-body { padding: 4px 14px 14px; display: grid; gap: 10px; }
+.scrim-demo { background: rgba(0,0,0,.42); border-radius: 14px; padding: 22px 14px; display: flex; justify-content: center; }
+.sheet { width: 100%; max-width: 360px; margin: 0 auto; background: var(--fdk-surface); border-radius: 18px 18px 0 0; box-shadow: 0 -8px 26px rgba(0,0,0,.30); }
+.sheet .grab { width: 36px; height: 4px; border-radius: 4px; background: var(--fdk-border); margin: 8px auto 2px; }
+.reveal { margin: 0 12px 8px; display: flex; gap: 8px; }
+.reveal .btn { flex: 1; } .reveal .btn.keep { flex: none; }
+.about { text-align: center; padding: 18px 14px; }
+.about img { width: 96px; height: 96px; }
+
+/* toasts / feed */
+.toast { display: inline-flex; align-items: center; gap: 14px; background: #2b2f36; color: #fff; border-radius: 999px; padding: 8px 8px 8px 18px; box-shadow: 0 6px 18px rgba(0,0,0,.35); font-size: 13.5px; }
+.toast .btn { min-height: 30px; background: rgba(255,255,255,.12); color: #fff; padding: 0 12px; border-radius: 99px; }
+.proposed-frame { outline: 2px dashed var(--fdk-warn); outline-offset: 4px; border-radius: 14px; }
+.more-row { font-size: .82em; font-weight: 700; padding: 1px 2px; color: rgba(255,255,255,.85); }
+
+/* empty / error / loading */
+.state-box { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; padding: 34px 18px; border-radius: 14px; min-height: 240px; }
+.state-box p { margin: 0; line-height: 1.5; font-size: 14px; }
+.spinner { width: 28px; height: 28px; border-radius: 99px; border: 3px solid rgba(255,255,255,.25); border-top-color: rgba(255,255,255,.95); animation: wgspin 1s linear infinite; }
+.spinner.sm { width: 14px; height: 14px; border-width: 2px; }
+.gtk .spinner.on-surface { border-color: rgba(128,128,128,.3); border-top-color: var(--fdk-text); }
+@keyframes wgspin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+
+/* glyph sizes */
+.g16 { width: 16px; height: 16px; } .g26 { width: 26px; height: 26px; } .g34 { width: 34px; height: 34px; } .g56 { width: 56px; height: 56px; }
+
+/* ---------- mobile (narrow = 330px Shell card / proposed collapsed app) ---------- */
+html[data-active-platform="mobile"] .fdk-stage { max-width: 420px; margin: 0 auto; }
+html[data-active-platform="mobile"] .wg-grid2, html[data-active-platform="mobile"] .fdk-comp-grid { grid-template-columns: minmax(0, 1fr); }
+.fdk-comp-card, .wg-grid2 > *, .fdk-comp-grid > *, .wg-sw { min-width: 0; }
+html[data-active-platform="mobile"] .wg-dd { grid-template-columns: 1fr; }
+html[data-active-platform="mobile"] .btn { min-height: 44px; }
+@media (max-width: 720px) {
+  .wg-dd { grid-template-columns: 1fr; }
+  .appwin { flex-direction: column; } .sidebar-shell { width: auto; }
+  .day-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+</style>
+</head>
+<body data-host-mode="standalone">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="gSun" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#fff6c8"/><stop offset=".55" stop-color="#ffd25a"/><stop offset="1" stop-color="#f5a624"/></radialGradient>
+    <linearGradient id="gCloud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#d5dde6"/></linearGradient>
+    <linearGradient id="gCloudDark" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8e99a8"/><stop offset="1" stop-color="#5d6877"/></linearGradient>
+    <symbol id="i-sun" viewBox="0 0 32 32"><circle cx="16" cy="16" r="7.5" fill="url(#gSun)"/><g stroke="#ffd25a" stroke-width="2" stroke-linecap="round"><path d="M16 3v3M16 26v3M3 16h3M26 16h3M6.8 6.8l2.1 2.1M23.1 23.1l2.1 2.1M6.8 25.2l2.1-2.1M23.1 8.9l2.1-2.1"/></g></symbol>
+    <symbol id="i-partly" viewBox="0 0 32 32"><circle cx="12" cy="12" r="6.5" fill="url(#gSun)"/><path d="M10 26h14a5 5 0 0 0 .4-10 6.5 6.5 0 0 0-12.4 1.6A4.3 4.3 0 0 0 10 26z" fill="url(#gCloud)"/></symbol>
+    <symbol id="i-cloud" viewBox="0 0 32 32"><path d="M8 25h16a6 6 0 0 0 .5-12 7.5 7.5 0 0 0-14.3 2A5 5 0 0 0 8 25z" fill="url(#gCloud)"/></symbol>
+    <symbol id="i-rain" viewBox="0 0 32 32"><path d="M8 20h16a5.5 5.5 0 0 0 .5-11 7 7 0 0 0-13.4 1.8A4.6 4.6 0 0 0 8 20z" fill="url(#gCloudDark)"/><g stroke="#4da3ff" stroke-width="2" stroke-linecap="round"><path d="M11 23l-1.5 4M16.5 23l-1.5 4M22 23l-1.5 4"/></g></symbol>
+    <symbol id="i-storm" viewBox="0 0 32 32"><path d="M8 19h16a5.5 5.5 0 0 0 .5-11 7 7 0 0 0-13.4 1.8A4.6 4.6 0 0 0 8 19z" fill="url(#gCloudDark)"/><path d="M17 18l-4 6h3.5l-2 6 6-8h-3.6l2.1-4z" fill="#f5c542"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 32 32"><path d="M20.5 5.5a11 11 0 1 0 6 18.6A9 9 0 0 1 20.5 5.5z" fill="#e9eef6"/><circle cx="13" cy="15" r="1.6" fill="#c9d2dd"/><circle cx="17.5" cy="21" r="1.1" fill="#c9d2dd"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 16 16"><path d="M8 1.5 15 14H1z" fill="currentColor"/><path d="M8 6v4" stroke="#1b1b1b" stroke-width="1.6" stroke-linecap="round"/><circle cx="8" cy="12" r=".9" fill="#1b1b1b"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    <symbol id="i-x" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+    <symbol id="i-down" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 16 16"><path d="M3 4.5h10M3 8h10M3 11.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-back" viewBox="0 0 16 16"><path d="M10 3.5 5.5 8l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 16 16"><path d="M3 4.5h10M6.5 4.5V3h3v1.5M4.5 4.5l.7 8.5h5.6l.7-8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-brand" viewBox="0 0 128 128"><image href="data:image/png;base64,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" width="128" height="128"/></symbol>
+  </defs>
+</svg>
+<header class="fdk-standalone-bar"><div class="fdk-bar-group"><span class="fdk-title">WeatherGlass · Design System</span><button type="button" class="fdk-pill-btn active" data-fdk-screen-btn="all">All</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="palettes">Brand &amp; Colour</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="typography">Type, Space &amp; Elevation</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="controls">Controls &amp; Forms</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="data-nav">Data &amp; Navigation</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="dialogs-overlays">Dialogs &amp; Overlays</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="feedback-states">Notifications &amp; States</button></div><div class="fdk-bar-group"><button type="button" class="fdk-pill-btn active" data-fdk-platform-btn="desktop_web" title="GTK4 app window">Desktop (app)</button><button type="button" class="fdk-pill-btn" data-fdk-platform-btn="mobile_web" title="330px Shell card / proposed collapsed app">Narrow (Shell card)</button><button type="button" class="fdk-pill-btn" data-fdk-theme-btn="light">Light</button><button type="button" class="fdk-pill-btn active" data-fdk-theme-btn="dark">Dark</button></div></header>
+<main class="fdk-stage">
+
+<!-- ================================================================ 1 -->
+<section class="fdk-ds-section" data-section="palettes" data-design-label="Brand & Colour">
+  <div class="fdk-comp-head"><h2>WeatherGlass: Brand &amp; Colour</h2><span class="wg-status core">source_mode: discovered @ 0a74029</span></div>
+  <p class="wg-lede">Animated weather for GNOME, built once and worn twice: a <b>Shell extension</b> (St/Clutter + an Adwaita prefs window) and a <b>GTK4/libadwaita app</b>. The product <i>is</i> the sky; chrome is glass, hairlines and judged ink riding on top of it. Every value below is the literal shipped in <code>extension/stylesheet.css</code>, <code>app/data/style.css</code> or <code>menu.js</code>. The <code>--wg-*</code> names are documentation aliases, because St CSS has no custom properties.</p>
+  <div class="wg-rule"><b>Light / Dark here re-skins only the <i>solid</i> menu style and the page chrome.</b> Furniture over the animated sky (tiles, pills, plates, sidebar, advisory slabs) is <b>always dark glass</b> under either OS theme (<code>menu.js THEME_CONFIG</code>; parity check 3b rejects verdict-keyed tile / <code>:checked</code> rules). Toggle the theme and watch the "theme-invariant" swatches stay put.</div>
+
+  <div class="wg-grid2" style="margin-top:12px">
+    <article class="fdk-comp-card" data-design-label="Brand mark">
+      <div class="fdk-comp-head"><strong>Mark: glass weather orb</strong><span class="fdk-token-code">shared/art/icon-render.mjs</span></div>
+      <div class="wg-row" style="gap:18px">
+        <svg width="96" height="96" role="img" aria-label="WeatherGlass mark: a glass orb holding a sun and cloud on a sky-gradient card" data-design-label="Brand mark 128px raster"><use href="#i-brand"/></svg>
+        <svg width="48" height="48" aria-hidden="true" data-design-label="Brand mark 48px"><use href="#i-brand"/></svg>
+        <svg width="32" height="32" aria-hidden="true" data-design-label="Brand mark 32px (minimum)"><use href="#i-brand"/></svg>
+      </div>
+      <div class="wg-src">Rasters: <code>extension/assets/weatherglass-icon-{128,512}.png</code>, <code>app/data/icons/dev.vijaybala.weatherglassapp-{32…1024}.png</code>. Regenerate with <code>cd app &amp;&amp; gjs -m tools/branding-icon.mjs</code>. <b>No SVG logo exists</b>: every size is drawn by the Cairo pipeline (byte-synced to <code>extension/tools/icon-render.mjs</code>).</div>
+      <div class="wg-dd"><div class="wg-do"><b>Do</b>: use from 32&nbsp;px up, with ≥&nbsp;12.5&nbsp;% clear space, on plain grounds.</div><div class="wg-dont"><b>Don't</b>: recolour, outline, add a shadow, or hand-trace an SVG.</div></div>
+    </article>
+    <article class="fdk-comp-card" data-design-label="Brand gradient">
+      <div class="fdk-comp-head"><strong>Brand card sky (zenith → ember)</strong><span class="fdk-token-code">paintCard()</span></div>
+      <div style="height:64px;border-radius:12px;background:linear-gradient(180deg,#173880 0%, #3d78cc 45%, #d18c9e 78%, #ffad66 100%)" data-design-label="Brand gradient strip"></div>
+      <div class="wg-sw-grid" style="margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"><div class="wg-sw" data-copy-token="#173880" data-design-label="Swatch: --wg-brand-sky-0"><div class="wg-sw-chip" style="background:#173880;height:46px"></div><div class="wg-sw-meta"><strong>#173880</strong><code>--wg-brand-sky-0</code></div></div><div class="wg-sw" data-copy-token="#3d78cc" data-design-label="Swatch: --wg-brand-sky-45"><div class="wg-sw-chip" style="background:#3d78cc;height:46px"></div><div class="wg-sw-meta"><strong>#3d78cc</strong><code>--wg-brand-sky-45</code></div></div><div class="wg-sw" data-copy-token="#d18c9e" data-design-label="Swatch: --wg-brand-sky-78"><div class="wg-sw-chip" style="background:#d18c9e;height:46px"></div><div class="wg-sw-meta"><strong>#d18c9e</strong><code>--wg-brand-sky-78</code></div></div><div class="wg-sw" data-copy-token="#ffad66" data-design-label="Swatch: --wg-brand-sky-100"><div class="wg-sw-chip" style="background:#ffad66;height:46px"></div><div class="wg-sw-meta"><strong>#ffad66</strong><code>--wg-brand-sky-100</code></div></div></div>
+      <div class="wg-src">Use for the mark, store art and marketing only. Inside the product, the live sky (<code>sky.js SKY_PALETTES</code>) is the brand.</div>
+    </article>
+  </div>
+
+  <div class="wg-cap">Paired light / dark semantic tokens (solid style + judged ink): flip the theme</div>
+  <div class="wg-sw-grid"><div class="wg-sw" data-copy-token="light rgba(247, 249, 254, 0.80) · dark rgba(8, 11, 20, 0.78)" data-design-label="Swatch: --wg-surface-solid"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink)">Solid scrim</span></div><div class="wg-sw-meta"><strong>--wg-surface-solid</strong><code>light rgba(247, 249, 254, 0.80) · dark rgba(8, 11, 20, 0.78)</code><br><span class="fdk-muted">Solid-style card ground: scrim painted over the sky (menu.js THEME_CONFIG.scrimSolid)</span><br><code>extension/menu.js</code></div></div><div class="wg-sw" data-copy-token="light #101823 · dark rgba(255, 255, 255, 0.95)" data-design-label="Swatch: --wg-ink"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink);text-shadow:var(--wg-emboss);font-size:15px">Berlin 18°</span><span data-theme-badge><span class="wg-badge ok" title="solid-dark/ink worst on clear-day-horizon">D 10.6 AAA</span><span class="wg-badge ok" title="solid-light/ink worst on clear-night-zenith">L 10.9 AAA</span></span></div><div class="wg-sw-meta"><strong>--wg-ink</strong><code>light #101823 · dark rgba(255, 255, 255, 0.95)</code><br><span class="fdk-muted">Primary text (judged ink families; .aw-dark/.aw-light colour)</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(16, 24, 35, 0.66) · dark rgba(255, 255, 255, 0.62)" data-design-label="Swatch: --wg-ink-dim"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink-dim);text-shadow:var(--wg-emboss);font-size:15px">Berlin 18°</span><span data-theme-badge><span class="wg-badge ok" title="solid-dark/ink-dim worst on clear-day-horizon">D 5.5 AA</span><span class="wg-badge ok" title="solid-light/ink-dim worst on clear-night-zenith">L 4.6 AA</span></span></div><div class="wg-sw-meta"><strong>--wg-ink-dim</strong><code>light rgba(16, 24, 35, 0.66) · dark rgba(255, 255, 255, 0.62)</code><br><span class="fdk-muted">Caption tier: .aw-desc / .aw-clockline / placeholder text; app .hero-cond, .section-note</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(16, 24, 35, 0.8) · dark rgba(255, 255, 255, 0.85)" data-design-label="Swatch: --wg-ink-low"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink-low);text-shadow:var(--wg-emboss);font-size:15px">Berlin 18°</span><span data-theme-badge><span class="wg-badge ok" title="solid-dark/ink-low worst on clear-day-horizon">D 8.8 AAA</span><span class="wg-badge ok" title="solid-light/ink-low worst on clear-night-zenith">L 6.8 AA</span></span></div><div class="wg-sw-meta"><strong>--wg-ink-low</strong><code>light rgba(16, 24, 35, 0.8) · dark rgba(255, 255, 255, 0.85)</code><br><span class="fdk-muted">Forecast lows: dimmed only to .85/.80 + weight 400 (hierarchy by weight, never opacity)</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(16, 24, 35, 0.45) · dark rgba(255, 255, 255, 0.38)" data-design-label="Swatch: --wg-ink-faint"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink-faint);text-shadow:var(--wg-emboss);font-size:15px">Berlin 18°</span><span data-theme-badge><span class="wg-badge mid" title="solid-dark/ink-faint worst on clear-day-horizon">D 3.1 AA-large</span><span class="wg-badge fail" title="solid-light/ink-faint worst on clear-night-zenith">L 2.6 FAIL</span></span></div><div class="wg-sw-meta"><strong>--wg-ink-faint</strong><code>light rgba(16, 24, 35, 0.45) · dark rgba(255, 255, 255, 0.38)</code><br><span class="fdk-muted">App-only &quot;Updated …&quot; stamp tier (.hero-updated)</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(16, 24, 35, 0.55) · dark rgba(255, 255, 255, 0.6)" data-design-label="Swatch: --wg-tab-idle"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-tab-idle);text-shadow:var(--wg-emboss);font-size:15px">Berlin 18°</span><span data-theme-badge><span class="wg-badge ok" title="solid-dark/tab-idle worst on clear-day-horizon">D 5.3 AA</span><span class="wg-badge mid" title="solid-light/tab-idle worst on clear-night-zenith">L 3.4 AA-large</span></span></div><div class="wg-sw-meta"><strong>--wg-tab-idle</strong><code>light rgba(16, 24, 35, 0.55) · dark rgba(255, 255, 255, 0.6)</code><br><span class="fdk-muted">Inactive metric-tab label (.aw-tab / .metric-tab:not(:checked))</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(16, 24, 35, 0.8) · dark rgba(255, 255, 255, 0.85)" data-design-label="Swatch: --wg-tab-hover"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-tab-hover);text-shadow:var(--wg-emboss);font-size:15px">Berlin 18°</span></div><div class="wg-sw-meta"><strong>--wg-tab-hover</strong><code>light rgba(16, 24, 35, 0.8) · dark rgba(255, 255, 255, 0.85)</code><br><span class="fdk-muted">Hovered inactive tab label</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(16, 24, 35, 0.75) · dark rgba(255, 255, 255, 0.85)" data-design-label="Swatch: --wg-icon-btn"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-icon-btn);text-shadow:var(--wg-emboss);font-size:15px">Berlin 18°</span></div><div class="wg-sw-meta"><strong>--wg-icon-btn</strong><code>light rgba(16, 24, 35, 0.75) · dark rgba(255, 255, 255, 0.85)</code><br><span class="fdk-muted">Ghost icon button glyph (.aw-icon-btn)</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(16, 24, 35, 0.1) · dark rgba(255, 255, 255, 0.16)" data-design-label="Swatch: --wg-icon-btn-hover"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink);padding:6px 10px;border-radius:12px;background:var(--wg-icon-btn-hover)">glass</span></div><div class="wg-sw-meta"><strong>--wg-icon-btn-hover</strong><code>light rgba(16, 24, 35, 0.1) · dark rgba(255, 255, 255, 0.16)</code><br><span class="fdk-muted">Ghost icon button hover disc</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(255, 255, 255, 0.4) · dark rgba(16, 20, 28, 0.28)" data-design-label="Swatch: --wg-glass-hover"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink);padding:6px 10px;border-radius:12px;background:var(--wg-glass-hover)">glass</span></div><div class="wg-sw-meta"><strong>--wg-glass-hover</strong><code>light rgba(255, 255, 255, 0.4) · dark rgba(16, 20, 28, 0.28)</code><br><span class="fdk-muted">Day-tile hover glass (.aw-day:hover). PARITY TOKEN (dark).</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(255, 255, 255, 0.68) · dark rgba(16, 20, 28, 0.45)" data-design-label="Swatch: --wg-glass-selected"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink);padding:6px 10px;border-radius:12px;background:var(--wg-glass-selected);border:1px solid var(--wg-glass-border)">glass</span></div><div class="wg-sw-meta"><strong>--wg-glass-selected</strong><code>light rgba(255, 255, 255, 0.68) · dark rgba(16, 20, 28, 0.45)</code><br><span class="fdk-muted">Selected tile / active tab glass (.aw-day-sel, .aw-tab-active). PARITY TOKEN (dark).</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light rgba(16, 24, 35, 0.35) · dark rgba(255, 255, 255, 0.18)" data-design-label="Swatch: --wg-glass-border"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink);padding:6px 10px;border-radius:10px;border:1px solid var(--wg-glass-border)">hairline</span></div><div class="wg-sw-meta"><strong>--wg-glass-border</strong><code>light rgba(16, 24, 35, 0.35) · dark rgba(255, 255, 255, 0.18)</code><br><span class="fdk-muted">Hairline on selected glass. PARITY TOKEN (dark).</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light #0b1220 · dark #ffffff" data-design-label="Swatch: --wg-ink-on-selected"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid);box-shadow:inset 0 0 0 100px var(--wg-glass-selected)"></div><span style="color:var(--wg-ink-on-selected);text-shadow:var(--wg-emboss);font-size:15px">Berlin 18°</span><span data-theme-badge><span class="wg-badge ok" title="solid-dark/ink-on-selected worst on clear-day-horizon">D 14.7 AAA</span><span class="wg-badge ok" title="solid-light/ink-on-selected worst on clear-night-zenith">L 16.2 AAA</span></span></div><div class="wg-sw-meta"><strong>--wg-ink-on-selected</strong><code>light #0b1220 · dark #ffffff</code><br><span class="fdk-muted">Label on selected glass (flip to full-strength ink)</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light 0 1px 3px rgba(255, 255, 255, 0.6) · dark 0 1px 4px rgba(0, 0, 10, 0.65)" data-design-label="Swatch: --wg-emboss"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink);text-shadow:var(--wg-emboss);font-size:18px">Aa 18°</span></div><div class="wg-sw-meta"><strong>--wg-emboss</strong><code>light 0 1px 3px rgba(255, 255, 255, 0.6) · dark 0 1px 4px rgba(0, 0, 10, 0.65)</code><br><span class="fdk-muted">Card-wide text emboss (.aw-content / .aw-light); switchable via &quot;Text emboss&quot; pref (.aw-flat)</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="light 0 1px 3px rgba(255, 255, 255, 0.6), 0 0 8px rgba(255, 255, 255, 0.5) · dark 0 1px 4px rgba(0, 0, 10, 0.65), 0 0 10px rgba(0, 0, 10, 0.6)" data-design-label="Swatch: --wg-emboss-judged"><div class="wg-sw-chip on-sky"><div class="layer" style="background:var(--wg-surface-solid)"></div><span style="color:var(--wg-ink);text-shadow:var(--wg-emboss-judged);font-size:18px">Aa 18°</span></div><div class="wg-sw-meta"><strong>--wg-emboss-judged</strong><code>light 0 1px 3px rgba(255, 255, 255, 0.6), 0 0 8px rgba(255, 255, 255, 0.5) · dark 0 1px 4px rgba(0, 0, 10, 0.65), 0 0 10px rgba(0, 0, 10, 0.6)</code><br><span class="fdk-muted">Stacked glow when a judged ground is &lt; 3:1 (app .emboss-light/.emboss-dark)</span><br><code>app/data/style.css</code></div></div></div>
+
+  <div class="wg-cap">Theme-invariant: animated-sky furniture (always dark glass)</div>
+  <div class="wg-sw-grid"><div class="wg-sw" data-copy-token="rgba(13, 15, 23, 0.52)" data-design-label="Swatch: --wg-sky-card"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(13, 15, 23, 0.52)"></div><span style="color:#fff;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">glass</span><span class="wg-badge ok" title="furniture/sky-card worst on clear-day-horizon">4.6 AA</span></div><div class="wg-sw-meta"><strong>--wg-sky-card</strong><code>rgba(13, 15, 23, 0.52)</code><br><span class="fdk-muted">App card over the animated sky (.sky-on card)</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(255, 255, 255, 0.12)" data-design-label="Swatch: --wg-sky-card-border"><div class="wg-sw-chip on-sky"><span style="color:#fff;padding:6px 10px;border-radius:10px;border:1px solid rgba(255, 255, 255, 0.12);background:rgba(13,15,23,.52)">hairline</span></div><div class="wg-sw-meta"><strong>--wg-sky-card-border</strong><code>rgba(255, 255, 255, 0.12)</code><br><span class="fdk-muted">Hairline on sky cards</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(8, 12, 18, 0.58)" data-design-label="Swatch: --wg-sidebar-shell"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(8, 12, 18, 0.58)"></div><span style="color:#fff;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">glass</span><span class="wg-badge ok" title="furniture/sidebar worst on clear-day-horizon">5.1 AA</span></div><div class="wg-sw-meta"><strong>--wg-sidebar-shell</strong><code>rgba(8, 12, 18, 0.58)</code><br><span class="fdk-muted">Tinted-glass sidebar over the window sky</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="#e8edf1" data-design-label="Swatch: --wg-sidebar-ink"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(8,12,18,.58)"></div><span style="color:#e8edf1;font-weight:700">Reykjavík 7°</span><span class="wg-badge ok" title="furniture/sidebar worst on clear-day-horizon">5.1 AA</span></div><div class="wg-sw-meta"><strong>--wg-sidebar-ink</strong><code>#e8edf1</code><br><span class="fdk-muted">Sidebar text</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(232, 237, 241, 0.62)" data-design-label="Swatch: --wg-sidebar-ink-dim"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(8,12,18,.58)"></div><span style="color:rgba(232, 237, 241, 0.62);font-weight:700">Reykjavík 7°</span><span class="wg-badge mid" title="furniture/sidebar-dim worst on clear-day-horizon">3.0 AA-large</span></div><div class="wg-sw-meta"><strong>--wg-sidebar-ink-dim</strong><code>rgba(232, 237, 241, 0.62)</code><br><span class="fdk-muted">Sidebar caption</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(255, 255, 255, 0.06)" data-design-label="Swatch: --wg-sidebar-row-hover"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(255, 255, 255, 0.06)"></div><span style="color:#fff;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">glass</span></div><div class="wg-sw-meta"><strong>--wg-sidebar-row-hover</strong><code>rgba(255, 255, 255, 0.06)</code><br><span class="fdk-muted">Sidebar row :hover</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(255, 255, 255, 0.11)" data-design-label="Swatch: --wg-sidebar-row-selected"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(255, 255, 255, 0.11)"></div><span style="color:#fff;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">glass</span></div><div class="wg-sw-meta"><strong>--wg-sidebar-row-selected</strong><code>rgba(255, 255, 255, 0.11)</code><br><span class="fdk-muted">Sidebar row :selected</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(255, 255, 255, 0.10)" data-design-label="Swatch: --wg-sidebar-divider"><div class="wg-sw-chip on-sky"><span style="color:#fff;padding:6px 10px;border-radius:10px;border:1px solid rgba(255, 255, 255, 0.10);background:rgba(13,15,23,.52)">hairline</span></div><div class="wg-sw-meta"><strong>--wg-sidebar-divider</strong><code>rgba(255, 255, 255, 0.10)</code><br><span class="fdk-muted">Sidebar right edge</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(16, 20, 28, 0.34)" data-design-label="Swatch: --wg-plate-rest"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(16, 20, 28, 0.34)"></div><span style="color:#fff;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">glass</span><span class="wg-badge fail" title="furniture/win-close worst on clear-day-horizon">2.9 FAIL</span></div><div class="wg-sw-meta"><strong>--wg-plate-rest</strong><code>rgba(16, 20, 28, 0.34)</code><br><span class="fdk-muted">Window-close plate at rest (button.win-close)</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(16, 20, 28, 0.52)" data-design-label="Swatch: --wg-plate-hover"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(16, 20, 28, 0.52)"></div><span style="color:#fff;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">glass</span></div><div class="wg-sw-meta"><strong>--wg-plate-hover</strong><code>rgba(16, 20, 28, 0.52)</code><br><span class="fdk-muted">Plate :hover</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(16, 20, 28, 0.65)" data-design-label="Swatch: --wg-plate-pressed"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(16, 20, 28, 0.65)"></div><span style="color:#fff;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">glass</span></div><div class="wg-sw-meta"><strong>--wg-plate-pressed</strong><code>rgba(16, 20, 28, 0.65)</code><br><span class="fdk-muted">Plate :active</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="rgba(16, 20, 28, 0.4)" data-design-label="Swatch: --wg-chip-glass"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(16, 20, 28, 0.4)"></div><span style="color:#fff;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">glass</span></div><div class="wg-sw-meta"><strong>--wg-chip-glass</strong><code>rgba(16, 20, 28, 0.4)</code><br><span class="fdk-muted">&quot;More details&quot; glass pill + NOW badge (.details-toggle / .now-badge)</span><br><code>app/data/style.css</code></div></div></div>
+
+  <div class="wg-cap">Advisory severity ladder (identical literals in both products)</div>
+  <div class="wg-sw-grid"><div class="wg-sw" data-copy-token="rgba(16, 20, 28, 0.52)" data-design-label="Swatch: --wg-adv-s0-slab"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(16, 20, 28, 0.52)"></div><span style="color:#f4f7fa;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">S0 advisory</span><span class="wg-badge mid" title="advisory/s0-ink worst on clear-day-horizon">4.4 AA-large</span></div><div class="wg-sw-meta"><strong>--wg-adv-s0-slab</strong><code>rgba(16, 20, 28, 0.52)</code><br><span class="fdk-muted">Advisory slab s0: Unknown severity (colourless)</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="#c9d2dd" data-design-label="Swatch: --wg-adv-s0-icon"><div class="wg-sw-chip on-night"><div class="layer" style="background:rgba(16,20,28,.52)"></div><span style="color:#c9d2dd;font-size:26px;line-height:1">●</span></div><div class="wg-sw-meta"><strong>--wg-adv-s0-icon</strong><code>#c9d2dd</code><br><span class="fdk-muted">Advisory icon s0</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="rgba(122, 96, 22, 0.55)" data-design-label="Swatch: --wg-adv-s1-slab"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(122, 96, 22, 0.55)"></div><span style="color:#f4f7fa;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">S1 advisory</span><span class="wg-badge fail" title="advisory/s1-ink worst on clear-day-horizon">2.7 FAIL</span></div><div class="wg-sw-meta"><strong>--wg-adv-s1-slab</strong><code>rgba(122, 96, 22, 0.55)</code><br><span class="fdk-muted">Advisory slab s1: Minor / advisory (amber)</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="#f5c542" data-design-label="Swatch: --wg-adv-s1-icon"><div class="wg-sw-chip on-night"><div class="layer" style="background:rgba(16,20,28,.52)"></div><span style="color:#f5c542;font-size:26px;line-height:1">●</span></div><div class="wg-sw-meta"><strong>--wg-adv-s1-icon</strong><code>#f5c542</code><br><span class="fdk-muted">Advisory icon s1</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="rgba(122, 63, 18, 0.58)" data-design-label="Swatch: --wg-adv-s2-slab"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(122, 63, 18, 0.58)"></div><span style="color:#f4f7fa;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">S2 advisory</span><span class="wg-badge mid" title="advisory/s2-ink worst on clear-day-horizon">3.4 AA-large</span></div><div class="wg-sw-meta"><strong>--wg-adv-s2-slab</strong><code>rgba(122, 63, 18, 0.58)</code><br><span class="fdk-muted">Advisory slab s2: Moderate / watch (orange)</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="#f07f2e" data-design-label="Swatch: --wg-adv-s2-icon"><div class="wg-sw-chip on-night"><div class="layer" style="background:rgba(16,20,28,.52)"></div><span style="color:#f07f2e;font-size:26px;line-height:1">●</span></div><div class="wg-sw-meta"><strong>--wg-adv-s2-icon</strong><code>#f07f2e</code><br><span class="fdk-muted">Advisory icon s2</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="rgba(116, 36, 40, 0.60)" data-design-label="Swatch: --wg-adv-s3-slab"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(116, 36, 40, 0.60)"></div><span style="color:#f4f7fa;font-weight:700;text-shadow:0 1px 4px rgba(0,0,10,.65)">S3 advisory</span><span class="wg-badge mid" title="advisory/s3-ink worst on clear-day-horizon">4.1 AA-large</span></div><div class="wg-sw-meta"><strong>--wg-adv-s3-slab</strong><code>rgba(116, 36, 40, 0.60)</code><br><span class="fdk-muted">Advisory slab s3: Severe / warning (red)</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="#ff6b72" data-design-label="Swatch: --wg-adv-s3-icon"><div class="wg-sw-chip on-night"><div class="layer" style="background:rgba(16,20,28,.52)"></div><span style="color:#ff6b72;font-size:26px;line-height:1">●</span></div><div class="wg-sw-meta"><strong>--wg-adv-s3-icon</strong><code>#ff6b72</code><br><span class="fdk-muted">Advisory icon s3</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="#e5484d" data-design-label="Swatch: --wg-adv-s3-dot"><div class="wg-sw-chip on-night"><div class="layer" style="background:rgba(16,20,28,.52)"></div><span style="color:#e5484d;font-size:26px;line-height:1">●</span></div><div class="wg-sw-meta"><strong>--wg-adv-s3-dot</strong><code>#e5484d</code><br><span class="fdk-muted">Severe day-dot (tile marker). NOTE: differs from adv-s3-icon #ff6b72 by design (solid dot vs glyph)</span><br><code>app/data/style.css, extension/menu.js</code></div></div><div class="wg-sw" data-copy-token="#f4f7fa" data-design-label="Swatch: --wg-adv-ink"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(116,36,40,.6)"></div><span style="color:#f4f7fa;font-weight:600">Issued by DWD</span></div><div class="wg-sw-meta"><strong>--wg-adv-ink</strong><code>#f4f7fa</code><br><span class="fdk-muted">Advisory text on every slab</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="rgba(244, 247, 250, 0.72)" data-design-label="Swatch: --wg-adv-ink-dim"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(116,36,40,.6)"></div><span style="color:rgba(244, 247, 250, 0.72);font-weight:600">Issued by DWD</span></div><div class="wg-sw-meta"><strong>--wg-adv-ink-dim</strong><code>rgba(244, 247, 250, 0.72)</code><br><span class="fdk-muted">Advisory &quot;when&quot; + arrow</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="rgba(244, 247, 250, 0.55)" data-design-label="Swatch: --wg-adv-ink-meta"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(116,36,40,.6)"></div><span style="color:rgba(244, 247, 250, 0.55);font-weight:600">Issued by DWD</span></div><div class="wg-sw-meta"><strong>--wg-adv-ink-meta</strong><code>rgba(244, 247, 250, 0.55)</code><br><span class="fdk-muted">Issuer / meta line</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="rgba(10, 14, 20, 0.35)" data-design-label="Swatch: --wg-adv-instr"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(10, 14, 20, 0.35)"></div><span style="color:#f4f7fa;font-weight:600">inset</span></div><div class="wg-sw-meta"><strong>--wg-adv-instr</strong><code>rgba(10, 14, 20, 0.35)</code><br><span class="fdk-muted">Instruction inset slab</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="rgba(255, 255, 255, 0.16)" data-design-label="Swatch: --wg-adv-border"><div class="wg-sw-chip on-sky"><div class="layer" style="background:rgba(255, 255, 255, 0.16)"></div><span style="color:#f4f7fa;font-weight:600">inset</span></div><div class="wg-sw-meta"><strong>--wg-adv-border</strong><code>rgba(255, 255, 255, 0.16)</code><br><span class="fdk-muted">Advisory slab hairline</span><br><code>extension/stylesheet.css</code></div></div></div>
+
+  <div class="wg-cap">Data-viz metric accents · accent / status</div>
+  <div class="wg-sw-grid"><div class="wg-sw" data-copy-token="rgb(50, 128, 220)" data-design-label="Swatch: --wg-accent-fallback"><div class="wg-sw-chip "><div class="layer" style="background:rgb(50, 128, 220)"></div><span style="color:#fff;font-weight:700">Aa</span></div><div class="wg-sw-meta"><strong>--wg-accent-fallback</strong><code>rgb(50, 128, 220)</code><br><span class="fdk-muted">Fallback selection blue when -st-accent-color is unknown (.aw-theme)</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="-st-accent-color | @accent_bg_color" data-design-label="Swatch: --wg-accent-system"><div class="wg-sw-chip "><div class="layer" style="background:var(--fdk-surface-2)"></div><span style="color:var(--fdk-text);font-size:12px">system / Adwaita ref</span></div><div class="wg-sw-meta"><strong>--wg-accent-system</strong><code>-st-accent-color | @accent_bg_color</code><br><span class="fdk-muted">System accent: St -st-accent-color / GTK @accent_bg_color (never hard-code)</span><br><code>app/data/style.css, extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="#3584e4" data-design-label="Swatch: --wg-accent-drag"><div class="wg-sw-chip "><div class="layer" style="background:#3584e4"></div><span style="color:#fff;font-weight:700">Aa</span><span class="wg-badge mid" title="accent/drag-ghost worst on accent">3.8 AA-large</span></div><div class="wg-sw-meta"><strong>--wg-accent-drag</strong><code>#3584e4</code><br><span class="fdk-muted">Organize-mode drag ghost + drop bar (Adwaita blue 3)</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="inset 0 0 0 2px rgba(50, 128, 220, 0.8)" data-design-label="Swatch: --wg-focus-ring"><div class="wg-sw-chip "><div class="layer" style="background:var(--fdk-surface-2)"></div><span style="box-shadow:inset 0 0 0 2px rgba(50, 128, 220, 0.8);padding:8px 12px;border-radius:9px;color:var(--fdk-text)">focus</span></div><div class="wg-sw-meta"><strong>--wg-focus-ring</strong><code>inset 0 0 0 2px rgba(50, 128, 220, 0.8)</code><br><span class="fdk-muted">Keyboard focus ring (.aw-theme): inset 2px accent at 80%</span><br><code>extension/stylesheet.css</code></div></div><div class="wg-sw" data-copy-token="#c01c28" data-design-label="Swatch: --wg-danger"><div class="wg-sw-chip "><div class="layer" style="background:#c01c28"></div><span style="color:#fff;font-weight:700">Aa</span><span class="wg-badge ok" title="danger/remove-pill worst on danger">6.1 AA</span></div><div class="wg-sw-meta"><strong>--wg-danger</strong><code>#c01c28</code><br><span class="fdk-muted">Destructive fill: city remove pill (Adwaita red 3)</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="#a51d2d" data-design-label="Swatch: --wg-danger-hover"><div class="wg-sw-chip "><div class="layer" style="background:#a51d2d"></div><span style="color:#fff;font-weight:700">Aa</span></div><div class="wg-sw-meta"><strong>--wg-danger-hover</strong><code>#a51d2d</code><br><span class="fdk-muted">Remove pill :hover</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="#8b1725" data-design-label="Swatch: --wg-danger-active"><div class="wg-sw-chip "><div class="layer" style="background:#8b1725"></div><span style="color:#fff;font-weight:700">Aa</span></div><div class="wg-sw-meta"><strong>--wg-danger-active</strong><code>#8b1725</code><br><span class="fdk-muted">Remove pill :active</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="alpha(@warning_color, 0.12) / alpha(@warning_color, 0.5)" data-design-label="Swatch: --wg-warning-banner"><div class="wg-sw-chip "><div class="layer" style="background:var(--fdk-surface-2)"></div><span style="color:var(--fdk-text);font-size:12px">system / Adwaita ref</span></div><div class="wg-sw-meta"><strong>--wg-warning-banner</strong><code>alpha(@warning_color, 0.12) / alpha(@warning_color, 0.5)</code><br><span class="fdk-muted">Stale-data inline banner: @warning_color at 12% fill / 50% border</span><br><code>app/data/style.css</code></div></div><div class="wg-sw" data-copy-token="#f5a624" data-design-label="Swatch: --wg-metric-temp"><div class="wg-sw-chip on-night"><span style="background:#f5a624;width:38px;height:38px;border-radius:99px;display:inline-block"></span><span class="wg-badge ok" title="solid-dark/metric-temp worst on clear-day-horizon">5.7 PASS-3:1</span></div><div class="wg-sw-meta"><strong>--wg-metric-temp</strong><code>#f5a624</code><br><span class="fdk-muted">Temperature curve/area/bars accent (menu.js METRICS.temp); re-safened to &gt;=3.1:1 by contrastSafe()</span><br><code>extension/menu.js</code></div></div><div class="wg-sw" data-copy-token="#4da3ff" data-design-label="Swatch: --wg-metric-precip"><div class="wg-sw-chip on-night"><span style="background:#4da3ff;width:38px;height:38px;border-radius:99px;display:inline-block"></span><span class="wg-badge ok" title="solid-dark/metric-precip worst on clear-day-horizon">4.4 PASS-3:1</span></div><div class="wg-sw-meta"><strong>--wg-metric-precip</strong><code>#4da3ff</code><br><span class="fdk-muted">Precipitation curve/area/bars accent (menu.js METRICS.precip); re-safened to &gt;=3.1:1 by contrastSafe()</span><br><code>extension/menu.js</code></div></div><div class="wg-sw" data-copy-token="#3dcf8f" data-design-label="Swatch: --wg-metric-wind"><div class="wg-sw-chip on-night"><span style="background:#3dcf8f;width:38px;height:38px;border-radius:99px;display:inline-block"></span><span class="wg-badge ok" title="solid-dark/metric-wind worst on clear-day-horizon">5.8 PASS-3:1</span></div><div class="wg-sw-meta"><strong>--wg-metric-wind</strong><code>#3dcf8f</code><br><span class="fdk-muted">Wind curve/area/bars accent (menu.js METRICS.wind); re-safened to &gt;=3.1:1 by contrastSafe()</span><br><code>extension/menu.js</code></div></div><div class="wg-sw" data-copy-token="#101823" data-design-label="Swatch: --wg-ink-dark-judged"><div class="wg-sw-chip on-night"><span style="background:#101823;width:38px;height:38px;border-radius:99px;display:inline-block"></span></div><div class="wg-sw-meta"><strong>--wg-ink-dark-judged</strong><code>#101823</code><br><span class="fdk-muted">chart.js INK_DARK: the dark ink family the judge flips to over bright grounds</span><br><code>extension/chart.js</code></div></div></div>
+
+  <div class="wg-cap">WCAG contrast: computed over real sky grounds (worst ground, emboss excluded)</div>
+  <div class="wg-rule warn">The raw sky fails <i>both</i> ink families. That is why <code>judgeInk()</code> exists. Raw metric accents fail on the light solid surface, so always paint them through <code>contrastSafe()</code> / <code>lineInk()</code>. Rows marked FAIL are documented risks with a computed fix, <b>not</b> changes made by this guide.</div>
+  <div class="wg-ct-wrap" data-design-label="Contrast table"><table class="wg-ct"><thead><tr><th>Pair</th><th>Surface</th><th>Ratio</th><th>Grade</th><th>Worst ground</th><th>Fix / note</th></tr></thead><tbody><tr data-design-label="Contrast solid-dark/ink"><td><code>solid-dark/ink</code></td><td>Solid dark</td><td class="r">10.59</td><td><span class="wg-badge ok">AAA</span></td><td>clear-day-horizon</td><td></td></tr><tr data-design-label="Contrast solid-dark/ink-dim"><td><code>solid-dark/ink-dim</code></td><td>Solid dark</td><td class="r">5.55</td><td><span class="wg-badge ok">AA</span></td><td>clear-day-horizon</td><td></td></tr><tr data-design-label="Contrast solid-dark/ink-low"><td><code>solid-dark/ink-low</code></td><td>Solid dark</td><td class="r">8.85</td><td><span class="wg-badge ok">AAA</span></td><td>clear-day-horizon</td><td></td></tr><tr data-design-label="Contrast solid-dark/tab-idle"><td><code>solid-dark/tab-idle</code></td><td>Solid dark</td><td class="r">5.30</td><td><span class="wg-badge ok">AA</span></td><td>clear-day-horizon</td><td></td></tr><tr data-design-label="Contrast solid-dark/ink-faint"><td><code>solid-dark/ink-faint</code></td><td>Solid dark</td><td class="r">3.09</td><td><span class="wg-badge mid">AA-large</span></td><td>clear-day-horizon</td><td>app-only stamp; decorative timestamp</td></tr><tr data-design-label="Contrast solid-dark/ink-on-selected"><td><code>solid-dark/ink-on-selected</code></td><td>Solid dark + selected glass</td><td class="r">14.68</td><td><span class="wg-badge ok">AAA</span></td><td>clear-day-horizon</td><td></td></tr><tr data-design-label="Contrast solid-dark/metric-temp"><td><code>solid-dark/metric-temp</code></td><td>Solid dark</td><td class="r">5.69</td><td><span class="wg-badge ok">PASS-3:1</span></td><td>clear-day-horizon</td><td>non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time</td></tr><tr data-design-label="Contrast solid-dark/metric-precip"><td><code>solid-dark/metric-precip</code></td><td>Solid dark</td><td class="r">4.40</td><td><span class="wg-badge ok">PASS-3:1</span></td><td>clear-day-horizon</td><td>non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time</td></tr><tr data-design-label="Contrast solid-dark/metric-wind"><td><code>solid-dark/metric-wind</code></td><td>Solid dark</td><td class="r">5.78</td><td><span class="wg-badge ok">PASS-3:1</span></td><td>clear-day-horizon</td><td>non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time</td></tr><tr data-design-label="Contrast solid-light/ink"><td><code>solid-light/ink</code></td><td>Solid light</td><td class="r">10.92</td><td><span class="wg-badge ok">AAA</span></td><td>clear-night-zenith</td><td></td></tr><tr data-design-label="Contrast solid-light/ink-dim"><td><code>solid-light/ink-dim</code></td><td>Solid light</td><td class="r">4.63</td><td><span class="wg-badge ok">AA</span></td><td>clear-night-zenith</td><td></td></tr><tr data-design-label="Contrast solid-light/ink-low"><td><code>solid-light/ink-low</code></td><td>Solid light</td><td class="r">6.85</td><td><span class="wg-badge ok">AA</span></td><td>clear-night-zenith</td><td></td></tr><tr data-design-label="Contrast solid-light/tab-idle"><td><code>solid-light/tab-idle</code></td><td>Solid light</td><td class="r">3.42</td><td><span class="wg-badge mid">AA-large</span></td><td>clear-night-zenith</td><td></td></tr><tr data-design-label="Contrast solid-light/ink-faint"><td><code>solid-light/ink-faint</code></td><td>Solid light</td><td class="r">2.64</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-night-zenith</td><td>app-only stamp; decorative timestamp</td></tr><tr data-design-label="Contrast solid-light/ink-on-selected"><td><code>solid-light/ink-on-selected</code></td><td>Solid light + selected glass</td><td class="r">16.16</td><td><span class="wg-badge ok">AAA</span></td><td>clear-night-zenith</td><td></td></tr><tr data-design-label="Contrast solid-light/metric-temp"><td><code>solid-light/metric-temp</code></td><td>Solid light</td><td class="r">1.24</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-night-zenith</td><td>non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time</td></tr><tr data-design-label="Contrast solid-light/metric-precip"><td><code>solid-light/metric-precip</code></td><td>Solid light</td><td class="r">1.61</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-night-zenith</td><td>non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time</td></tr><tr data-design-label="Contrast solid-light/metric-wind"><td><code>solid-light/metric-wind</code></td><td>Solid light</td><td class="r">1.22</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-night-zenith</td><td>non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time</td></tr><tr data-design-label="Contrast sky/white-ink-unjudged"><td><code>sky/white-ink-unjudged</code></td><td>Animated sky (raw)</td><td class="r">1.35</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-day-horizon</td><td>FAILS on bright horizon -&gt; judgeInk flips to INK_DARK + emboss; never ship static white over sky</td></tr><tr data-design-label="Contrast sky/dark-ink-unjudged"><td><code>sky/dark-ink-unjudged</code></td><td>Animated sky (raw)</td><td class="r">1.06</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-night-zenith</td><td>FAILS at night -&gt; judge keeps light family</td></tr><tr data-design-label="Contrast sky/judged-dark-on-bright"><td><code>sky/judged-dark-on-bright</code></td><td>Animated sky (judge picks dark)</td><td class="r">9.82</td><td><span class="wg-badge ok">AAA</span></td><td>overcast-day-horizon</td><td></td></tr><tr data-design-label="Contrast sky/judged-light-on-dark"><td><code>sky/judged-light-on-dark</code></td><td>Animated sky (judge picks light)</td><td class="r">4.94</td><td><span class="wg-badge ok">AA</span></td><td>clear-day-zenith</td><td></td></tr><tr data-design-label="Contrast furniture/selected-tile"><td><code>furniture/selected-tile</code></td><td>Selected tile glass .45 over sky</td><td class="r">3.85</td><td><span class="wg-badge mid">AA-large</span></td><td>clear-day-horizon</td><td>raise slab alpha 0.45 -&gt; 0.51 for &gt;= 4.5:1 on every reference sky</td></tr><tr data-design-label="Contrast furniture/sky-card"><td><code>furniture/sky-card</code></td><td>App sky card .52</td><td class="r">4.57</td><td><span class="wg-badge ok">AA</span></td><td>clear-day-horizon</td><td></td></tr><tr data-design-label="Contrast furniture/sky-card-dim"><td><code>furniture/sky-card-dim</code></td><td>App sky card .52</td><td class="r">2.93</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-day-horizon</td><td>raise slab alpha 0.52 -&gt; 0.71 for &gt;= 4.5:1 on every reference sky</td></tr><tr data-design-label="Contrast furniture/sidebar"><td><code>furniture/sidebar</code></td><td>Sidebar shell .58</td><td class="r">5.09</td><td><span class="wg-badge ok">AA</span></td><td>clear-day-horizon</td><td></td></tr><tr data-design-label="Contrast furniture/sidebar-dim"><td><code>furniture/sidebar-dim</code></td><td>Sidebar shell .58</td><td class="r">3.03</td><td><span class="wg-badge mid">AA-large</span></td><td>clear-day-horizon</td><td>raise slab alpha 0.58 -&gt; 0.75 for &gt;= 4.5:1 on every reference sky</td></tr><tr data-design-label="Contrast furniture/win-close"><td><code>furniture/win-close</code></td><td>Close plate .34 (glyph)</td><td class="r">2.89</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-day-horizon</td><td>raise slab alpha 0.34 -&gt; 0.36 for &gt;= 3.0:1 on every reference sky</td></tr><tr data-design-label="Contrast advisory/s0-ink"><td><code>advisory/s0-ink</code></td><td>Advisory s0 slab</td><td class="r">4.36</td><td><span class="wg-badge mid">AA-large</span></td><td>clear-day-horizon</td><td>raise slab alpha 0.52 -&gt; 0.54 for &gt;= 4.5:1 on every reference sky</td></tr><tr data-design-label="Contrast advisory/s1-ink"><td><code>advisory/s1-ink</code></td><td>Advisory s1 slab</td><td class="r">2.69</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-day-horizon</td><td>raise slab alpha 0.55 -&gt; 0.88 for &gt;= 4.5:1 on every reference sky</td></tr><tr data-design-label="Contrast advisory/s2-ink"><td><code>advisory/s2-ink</code></td><td>Advisory s2 slab</td><td class="r">3.37</td><td><span class="wg-badge mid">AA-large</span></td><td>clear-day-horizon</td><td>raise slab alpha 0.58 -&gt; 0.73 for &gt;= 4.5:1 on every reference sky</td></tr><tr data-design-label="Contrast advisory/s3-ink"><td><code>advisory/s3-ink</code></td><td>Advisory s3 slab</td><td class="r">4.07</td><td><span class="wg-badge mid">AA-large</span></td><td>clear-day-horizon</td><td>raise slab alpha 0.6 -&gt; 0.65 for &gt;= 4.5:1 on every reference sky</td></tr><tr data-design-label="Contrast advisory/s3-meta"><td><code>advisory/s3-meta</code></td><td>Advisory s3 slab</td><td class="r">2.34</td><td><span class="wg-badge fail">FAIL</span></td><td>clear-day-horizon</td><td>meta tier: small text; below AA on brightest skies -&gt; keep to non-essential metadata</td></tr><tr data-design-label="Contrast danger/remove-pill"><td><code>danger/remove-pill</code></td><td>Danger pill</td><td class="r">6.11</td><td><span class="wg-badge ok">AA</span></td><td>danger</td><td></td></tr><tr data-design-label="Contrast accent/drag-ghost"><td><code>accent/drag-ghost</code></td><td>Drag ghost</td><td class="r">3.77</td><td><span class="wg-badge mid">AA-large</span></td><td>accent</td><td></td></tr></tbody></table></div>
+</section>
+
+<!-- ================================================================ 2 -->
+<section class="fdk-ds-section" data-section="typography" data-design-label="Typography, Spacing, Radii & Elevation">
+  <h2>Type, Space, Radii &amp; Elevation</h2>
+  <p class="wg-lede">Widget text inherits the GNOME UI font: <b>Adwaita Sans</b> on GNOME 48+, Cantarell on 45–47. Cairo chart labels hard-code Cantarell (<code>chart.js</code>; see Known drift). Every figure uses tabular numerals. The signature is a huge <b>thin</b> numeral against a bold city name: <b>hierarchy by weight, never opacity</b>.</p>
+  <div class="wg-grid2">
+    <article class="fdk-comp-card" data-design-label="Type scale">
+      <div class="fdk-comp-head"><strong>App scale (GTK px)</strong><span class="fdk-token-code">app/data/style.css</span></div>
+      <div class="wg-type"><span class="tnum" style="font-size:56px;font-weight:200;line-height:1">18°</span><span class="s">.hero-temp 56/200 tnum</span></div>
+      <div class="wg-type"><span style="font-size:26px;font-weight:700">Berlin</span><span class="s">.hero-city 26/700</span></div>
+      <div class="wg-type"><span class="tnum" style="font-size:17px;font-weight:650">14:05</span><span class="s">.hero-clock 17/650 tnum</span></div>
+      <div class="wg-type"><span style="font-size:15px;font-weight:600">Precipitation</span><span class="s">.metric-tab 15/600</span></div>
+      <div class="wg-type"><span style="font-size:13.5px">Partly cloudy · feels like 16°</span><span class="s">.hero-cond 13.5/400</span></div>
+      <div class="wg-type"><span style="font-size:12.5px;font-weight:700">Next 8 days</span><span class="s">.section-title 12.5/700</span></div>
+      <div class="wg-type"><span class="tnum" style="font-size:11.7px"><b>Thu</b> · <b style="font-weight:600">21°</b> <span>12°</span></span><span class="s">.day-* 11.7 · 700/600/400</span></div>
+      <div class="wg-type"><span style="font-size:10.5px;font-weight:700;letter-spacing:.6px;text-transform:uppercase;opacity:.55">Humidity</span><span class="s">.stat-title 10.5/700 UPPER</span></div>
+    </article>
+    <article class="fdk-comp-card" data-design-label="Shell type scale">
+      <div class="fdk-comp-head"><strong>Shell card scale (St em)</strong><span class="fdk-token-code">extension/stylesheet.css</span></div>
+      <div class="wg-type"><span class="tnum" style="font-size:3em;font-weight:200;line-height:1">18°</span><span class="s">.aw-current-temp 3em/200</span></div>
+      <div class="wg-type"><span style="font-size:1.15em;font-weight:700">Berlin</span><span class="s">.aw-city 1.15em bold</span></div>
+      <div class="wg-type"><span style="font-size:.9em;font-weight:700">Temperature</span><span class="s">.aw-tab-label .9em bold</span></div>
+      <div class="wg-type"><span style="font-size:.85em">Partly cloudy</span><span class="s">.aw-desc .85em</span></div>
+      <div class="wg-type"><span style="font-size:.8em"><b>Fri</b> <b style="font-weight:600">19°</b> 11°</span><span class="s">.aw-day-* .8em</span></div>
+      <div class="wg-type"><span style="font-size:.75em">Issued by DWD</span><span class="s">.aw-adv-meta .75em</span></div>
+      <div class="wg-dd"><div class="wg-do"><b>Do</b>: dim lows to the .85/.80 colour + weight 400.</div><div class="wg-dont"><b>Don't</b>: use <code>opacity</code> for dim tiers (it fades the emboss, and .95×.6 ≠ .62).</div></div>
+    </article>
+    <article class="fdk-comp-card" data-design-label="Spacing scale">
+      <div class="fdk-comp-head"><strong>Spacing: 2&nbsp;px micro-grid, 14&nbsp;px gutter</strong></div>
+      <div class="wg-scale">
+        <figure><div style="width:8px;height:4px"></div>4</figure><figure><div style="width:8px;height:6px"></div>6</figure>
+        <figure><div style="width:8px;height:8px"></div>8</figure><figure><div style="width:8px;height:10px"></div>10</figure>
+        <figure><div style="width:8px;height:12px"></div>12</figure><figure><div style="width:8px;height:14px;opacity:1"></div><b>14 gutter</b></figure>
+        <figure><div style="width:8px;height:18px"></div>18</figure><figure><div style="width:8px;height:22px"></div>22</figure>
+      </div>
+      <div class="wg-src">Shell card <code>330 × ≥430</code>, padding <code>12px 0 8px</code>; the chart is full-bleed (<code>PADDING_X = 2</code>) and rows pad themselves. Tile gap 4–5, tab gap 8.</div>
+      <div class="wg-cap">Radii</div>
+      <div class="wg-radii">
+        <figure><div style="border-radius:2px"></div>2 hairline</figure><figure><div style="border-radius:8px"></div>8 inset</figure>
+        <figure><div style="border-radius:9px"></div>9 row</figure><figure><div style="border-radius:10px"></div>10 banner</figure>
+        <figure><div style="border-radius:12px"></div>12 tile</figure><figure><div style="border-radius:18px"></div>18 card</figure>
+        <figure><div style="border-radius:99px"></div>99 pill</figure>
+      </div>
+    </article>
+    <article class="fdk-comp-card" data-design-label="Elevation">
+      <div class="fdk-comp-head"><strong>Elevation is glass, not shadow</strong></div>
+      <div class="wg-elev">
+        <div data-design-label="Elevation 0 sky"><b class="ink-light" style="font-size:22px;font-weight:200">0 · sky</b><span class="ink-light">ink + emboss</span></div>
+        <div data-design-label="Elevation 1 glass"><span style="background:rgba(16,20,28,.45);border:1px solid rgba(255,255,255,.18);border-radius:12px;padding:10px">1 · glass .45 + hairline</span></div>
+        <div data-design-label="Elevation 2 plate"><span class="wg-row"><span class="win-close"><svg><use href="#i-x"/></svg></span> 2 · plate .34/.52/.65</span></div>
+        <div data-design-label="Elevation 3 drag"><span style="background:rgba(53,132,228,.95);border-radius:8px;padding:4px 14px;box-shadow:0 6px 16px rgba(0,0,0,.45);font-weight:700">3 · drag ghost only</span></div>
+      </div>
+      <div class="wg-src">Overlays (Shell popup, <code>Adw.Dialog</code>) keep platform shadows. Furniture uses <code>transition: none</code>: hover lands on the state-change frame.</div>
+    </article>
+  </div>
+</section>
+
+<!-- ================================================================ 3 -->
+<section class="fdk-ds-section" data-section="controls" data-design-label="Controls & Forms">
+  <h2>Controls &amp; Forms (Primitives 1–6)</h2>
+  <div class="fdk-comp-grid">
+    <article class="fdk-comp-card gtk" data-component="button" data-design-label="Component: Button">
+      <div class="fdk-comp-head"><strong>1. Button</strong><span class="wg-status core">core</span></div>
+      <div class="wg-cap">Adwaita (dialogs, sidebar, empty / error)</div>
+      <div class="wg-row">
+        <button type="button" class="btn suggested" data-design-label="Button suggested">Add a City</button>
+        <button type="button" class="btn" data-design-label="Button default">Keep</button>
+        <button type="button" class="btn destructive" data-design-label="Button destructive">Confirm Remove</button>
+        <button type="button" class="btn flat" data-design-label="Button flat">Add City</button>
+        <button type="button" class="btn" disabled data-design-label="Button disabled">Add this point</button>
+      </div>
+      <div class="wg-cap">Furniture over the sky (theme-invariant)</div>
+      <div class="sky day wg-row" style="padding:14px;border-radius:12px" data-design-label="Furniture buttons on sky">
+        <button type="button" class="details-toggle" data-design-label="Glass pill details-toggle">More details</button>
+        <button type="button" class="win-close" aria-label="Close" title="Close (Ctrl+W)" data-design-label="Window close plate"><svg><use href="#i-x"/></svg></button>
+        <button type="button" class="remove-pill" aria-label="Remove city" data-design-label="City remove pill"><svg class="g16"><use href="#i-trash"/></svg></button>
+        <span class="ink-light wg-row" style="gap:2px">
+          <button type="button" class="aw-icon-btn" aria-label="Refresh" data-design-label="Ghost icon refresh"><svg><use href="#i-refresh"/></svg></button>
+          <button type="button" class="aw-icon-btn" aria-label="Preferences" data-design-label="Ghost icon preferences"><svg><use href="#i-gear"/></svg></button>
+        </span>
+      </div>
+      <div class="wg-src"><code>.suggested-action</code> · <code>.destructive-action</code> · <code>button.details-toggle</code> · <code>button.win-close</code> · <code>button.city-remove-pill</code> · <code>.aw-icon-btn</code> · <code>.aw-hour-nav</code>. Code: <code>app/src/window.js</code>, <code>citypage.js</code>, <code>addcity.js</code>, <code>extension/menu.js</code></div>
+      <div class="wg-dd"><div class="wg-do"><b>Do</b>: one suggested action per view; tooltips on icon-only buttons.</div><div class="wg-dont"><b>Don't</b>: put white or light buttons on the sky, or animate furniture hover.</div></div>
+    </article>
+
+    <article class="fdk-comp-card gtk" data-component="text-input" data-design-label="Component: Text Input (Adw.EntryRow)">
+      <div class="fdk-comp-head"><strong>2. Text Input: Adw.EntryRow</strong><span class="wg-status core">core</span></div>
+      <div class="boxed">
+        <div class="entry" data-design-label="EntryRow search"><label for="e1">Search cities or regions</label><input id="e1" value="Reykjav" aria-label="Search cities or regions"><button type="button" class="clr" aria-label="Clear"><svg class="g16"><use href="#i-x"/></svg></button></div>
+      </div>
+      <div class="boxed" style="margin-top:10px">
+        <div class="entry error" data-design-label="EntryRow error"><label for="e2">Latitude (-90 … 90)</label><input id="e2" value="94.2" aria-invalid="true" aria-describedby="e2err"></div>
+      </div>
+      <p class="err-text" id="e2err">Latitude must be between -90 and 90.</p>
+      <div class="wg-src"><code>Adw.EntryRow</code> + <code>entryrow.error</code> (outline <code>@error_color</code>). Code: <code>app/src/addcity.js:41,70–72</code>, <code>extension/prefs.js:318,385–387</code>. Search runs on Enter (<code>entry-activated</code>).</div>
+    </article>
+
+    <article class="fdk-comp-card gtk" data-component="textarea" data-design-label="Component: Textarea (not applicable)">
+      <div class="fdk-comp-head"><strong>3. Textarea</strong><span class="wg-status not_applicable">not applicable</span></div>
+      <p class="fdk-muted" style="margin:0;font-size:13px;line-height:1.5">WeatherGlass collects only search terms and coordinates; there is no multi-line input. If one is ever needed, use <code>Gtk.TextView</code> inside a <code>.card</code> in an <code>Adw.PreferencesGroup</code>:</p>
+      <div class="boxed proposed-frame" style="margin-top:10px;padding:10px 14px;min-height:64px;color:var(--fdk-muted);font-size:13.5px" data-design-label="Textarea recommended pattern">Notes for this location…</div>
+    </article>
+
+    <article class="fdk-comp-card gtk" data-component="select" data-design-label="Component: Select (Adw.ComboRow)">
+      <div class="fdk-comp-head"><strong>4. Select: Adw.ComboRow</strong><span class="wg-status core">core</span></div>
+      <div class="boxed">
+        <div class="row" data-design-label="ComboRow background style"><div class="t"><b>Background style</b><small>How the dropdown fills itself behind the forecast</small></div><span class="combo">Animated sky <svg><use href="#i-down"/></svg></span></div>
+        <div class="row" data-design-label="ComboRow provider"><div class="t"><b>Weather provider</b><small>All keyless · MET Norway data licensed CC BY-SA 4.0</small></div><span class="combo">Open-Meteo <svg><use href="#i-down"/></svg></span></div>
+        <div class="row" style="opacity:.5" data-design-label="ComboRow insensitive"><div class="t"><b>Ground scene</b><small>Landscape shown along the bottom when ground scenes are enabled</small></div><span class="combo">Meadow <svg><use href="#i-down"/></svg></span></div>
+      </div>
+      <div class="wg-src">11 rows in <code>extension/prefs.js</code>. Dependent rows go <b>insensitive</b>, not hidden.</div>
+    </article>
+
+    <article class="fdk-comp-card gtk" data-component="toggle-controls" data-design-label="Component: Switch, Checkbox & Radio">
+      <div class="fdk-comp-head"><strong>5. Switch / Checkbox / Radio</strong><span class="wg-status partial">partial</span></div>
+      <div class="boxed">
+        <div class="row" data-design-label="SwitchRow on"><div class="t"><b>Animate the icon</b><small>Turn off for zero idle GPU and battery use</small></div><button type="button" class="sw" role="switch" aria-checked="true" aria-label="Animate the icon" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked')!=='true')"></button></div>
+        <div class="row" data-design-label="SwitchRow off"><div class="t"><b>Show ground scenes</b><small>Weather landscapes and animations along the bottom of the sky</small></div><button type="button" class="sw" role="switch" aria-checked="false" aria-label="Show ground scenes" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked')!=='true')"></button></div>
+      </div>
+      <div class="wg-src"><code>Adw.SwitchRow</code> ×8 in <code>extension/prefs.js</code>. Radio semantics are expressed as exclusive toggle groups (metric pills, day tiles, see 9 / 7). There are <b>no checkboxes or radios</b>; use <code>Gtk.CheckButton</code> in an <code>Adw.ActionRow</code> only for a future multi-select list.</div>
+    </article>
+
+    <article class="fdk-comp-card" data-component="badge" data-design-label="Component: Badge, Chip & Severity Dot">
+      <div class="fdk-comp-head"><strong>6. Badge / Chip / Dot</strong><span class="wg-status core">core</span></div>
+      <div class="sky day wg-row" style="padding:14px;border-radius:12px;gap:14px">
+        <span class="now-badge" data-design-label="NOW badge">NOW</span>
+        <span class="wg-row ink-light" style="gap:6px;font-size:12px" data-design-label="Severity dots"><span class="dot s1"></span>s1 <span class="dot s2"></span>s2 <span class="dot s3"></span>s3</span>
+        <button type="button" class="aw-adv-link" style="text-shadow:none" data-design-label="Full advisory link chip">Full advisory ↗</button>
+      </div>
+      <div class="wg-src"><code>.now-badge</code> (<code>citypage.js:373</code>), <code>.aw-day-dot</code> / <code>.adv-dot-sN</code> (<code>menu.js:1410</code>), <code>.aw-adv-link</code>. A dot is <b>never</b> the only severity signal.</div>
+    </article>
+  </div>
+</section>
+
+<!-- ================================================================ 4 -->
+<section class="fdk-ds-section" data-section="data-nav" data-design-label="Data & Navigation">
+  <h2>Data &amp; Navigation (Primitives 7–9, 13–15)</h2>
+
+  <article class="fdk-comp-card" data-component="desktop-nav" data-design-label="Component: Desktop Navigation Shell (app window)">
+    <div class="fdk-comp-head"><strong>13. Desktop Nav Shell: Adw.NavigationSplitView over one window sky</strong><span class="wg-status core">core</span></div>
+    <p class="fdk-muted" data-platform="mobile" style="font-size:13px;margin:0 0 8px">Desktop-only shell (1040×740 window). Switch to <b>Desktop (app)</b> to see the split view; its narrow counterpart is 14 below.</p>
+    <div class="appwin sky day" data-platform="desktop" data-design-label="App window specimen">
+      <button type="button" class="win-close pos" aria-label="Close" title="Close (Ctrl+W)"><svg><use href="#i-x"/></svg></button>
+      <aside class="sidebar-shell" data-design-label="Sidebar shell (tinted glass)">
+        <div class="sidebar-toolbar"><span>WeatherGlass</span><svg class="g16"><use href="#i-menu"/></svg></div>
+        <div class="city-row sel" data-design-label="City row selected"><svg><use href="#i-partly"/></svg><div><div class="nm">Berlin</div><div class="cap tnum">14:05</div></div><span class="city-temp">18°</span></div>
+        <div class="city-row" data-design-label="City row"><svg><use href="#i-rain"/></svg><div><div class="nm">Reykjavík</div><div class="cap tnum">13:05</div></div><span class="city-temp">7°</span></div>
+        <div class="city-row" data-design-label="City row night"><svg><use href="#i-moon"/></svg><div><div class="nm">Tokyo</div><div class="cap tnum">22:05</div></div><span class="city-temp">12°</span></div>
+        <div class="city-row" data-design-label="City row storm"><svg><use href="#i-storm"/></svg><div><div class="nm">Miami</div><div class="cap tnum">08:05</div></div><span class="city-temp">27°</span></div>
+        <button type="button" class="sidebar-add" data-design-label="Sidebar add (dashed)">+ Add City</button>
+      </aside>
+      <div class="citypage" data-design-label="City page">
+        <div class="hero">
+          <div class="ink-light" data-design-label="Hero left (judged as one group)"><div class="wg-row" style="gap:10px"><span class="hero-temp">18°</span><span class="now-badge">NOW</span></div><div class="hero-city">Berlin</div><div class="hero-loc dim">Germany · 52.52°N 13.40°E</div><div class="hero-cond dim">Partly cloudy · feels like 16°</div></div>
+          <div class="ink-light" style="padding-right:40px" data-design-label="Hero right (judged as one group)"><div class="hero-clock">14:05</div><div class="hero-date dim" style="text-align:right">Thursday, 27 November</div><div class="hero-updated wg-row" style="justify-content:flex-end;gap:6px"><span class="spinner sm"></span>Updated 2 min ago</div></div>
+        </div>
+        <div class="metric-tabs ink-light" role="tablist" data-design-label="Metric tabs"><button type="button" role="tab" aria-selected="true" class="metric-tab on">Temperature</button><button type="button" role="tab" aria-selected="false" class="metric-tab">Precipitation</button><button type="button" role="tab" aria-selected="false" class="metric-tab">Wind</button></div>
+        <svg viewBox="0 0 600 110" class="aw-chart" style="height:110px" preserveAspectRatio="none" aria-label="Hourly temperature chart" data-design-label="Hourly chart (full bleed)"><defs><linearGradient id="gA" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5a624" stop-opacity=".38"/><stop offset="1" stop-color="#f5a624" stop-opacity="0"/></linearGradient></defs><path d="M0 78 C60 74 100 60 160 48 S260 22 320 26 420 52 480 64 560 70 600 72 V110 H0Z" fill="url(#gA)"/><path d="M0 78 C60 74 100 60 160 48 S260 22 320 26 420 52 480 64 560 70 600 72" fill="none" stroke="#f5a624" stroke-width="3"/><line x1="200" y1="10" x2="200" y2="100" stroke="#fff" stroke-dasharray="3 4" stroke-opacity=".7"/></svg>
+        <p class="day-summary ink-dark" style="color:rgba(16,24,35,.66)" data-design-label="Day summary (judged: dark ink near bright horizon)">Dry until evening; light rain after 21:00.</p>
+        <div class="day-tiles" role="radiogroup" aria-label="Daily forecast" data-design-label="Day tiles (8)">
+          <button type="button" class="day-tile on" role="radio" aria-checked="true"><div class="day-name">Today</div><svg><use href="#i-partly"/></svg><div class="hl"><span class="hi">19°</span><span class="lo">11°</span></div></button>
+          <button type="button" class="day-tile" role="radio" aria-checked="false"><div class="day-name">Fri <span class="dot s1"></span></div><svg><use href="#i-rain"/></svg><div class="hl"><span class="hi">14°</span><span class="lo">9°</span></div></button>
+          <button type="button" class="day-tile" role="radio" aria-checked="false"><div class="day-name">Sat <span class="dot s3"></span></div><svg><use href="#i-storm"/></svg><div class="hl"><span class="hi">13°</span><span class="lo">8°</span></div></button>
+          <button type="button" class="day-tile" role="radio" aria-checked="false"><div class="day-name">Sun</div><svg><use href="#i-cloud"/></svg><div class="hl"><span class="hi">12°</span><span class="lo">6°</span></div></button>
+          <button type="button" class="day-tile" role="radio" aria-checked="false"><div class="day-name">Mon</div><svg><use href="#i-sun"/></svg><div class="hl"><span class="hi">15°</span><span class="lo">5°</span></div></button>
+          <button type="button" class="day-tile" role="radio" aria-checked="false"><div class="day-name">Tue</div><svg><use href="#i-sun"/></svg><div class="hl"><span class="hi">17°</span><span class="lo">7°</span></div></button>
+          <button type="button" class="day-tile" role="radio" aria-checked="false"><div class="day-name">Wed</div><svg><use href="#i-partly"/></svg><div class="hl"><span class="hi">16°</span><span class="lo">8°</span></div></button>
+          <button type="button" class="day-tile" role="radio" aria-checked="false"><div class="day-name">Thu</div><svg><use href="#i-cloud"/></svg><div class="hl"><span class="hi">14°</span><span class="lo">9°</span></div></button>
+        </div>
+      </div>
+    </div>
+    <div class="wg-src"><code>app/src/window.js:351</code> (<code>Adw.NavigationSplitView</code>, <code>collapsed: false</code>), <code>.sky-window .sidebar-shell</code>, rows = glyph · name · local clock · temp. App day tiles are <b>un-judged furniture</b> (white + emboss, <code>.sky-on button.day-tile</code>); the summary line above them is judged and flips to dark ink on the bright horizon. Shell counterpart: the top-bar indicator <code>.aw-panel-box</code> (<code>extension/extension.js:336</code>).</div>
+  </article>
+
+  <article class="fdk-comp-card" data-component="mobile-nav" data-design-label="Component: Narrow / Mobile Navigation Shell" style="margin-top:14px">
+    <div class="fdk-comp-head"><strong>14. Narrow Nav: Shell card (real) + collapsed app (proposed)</strong><span class="wg-status proposed">proposed</span></div>
+    <p class="fdk-muted" style="font-size:13px;margin:0 0 10px">There is no phone target. The real narrow surface is the <b>330&nbsp;px Shell dropdown card</b> (single city, no nav). The app hard-codes <code>collapsed: false</code>; proposed: <code>Adw.Breakpoint 'max-width: 600sp'</code> → <code>collapsed = true</code>.</p>
+    <p class="fdk-muted" data-platform="desktop" style="font-size:12.5px;margin:0 0 8px">Switch to <b>Narrow (Shell card)</b> to view these at 390&nbsp;px.</p>
+    <div class="wg-row" style="align-items:flex-start;gap:16px">
+      <div class="sidebar-shell proposed-frame" style="width:300px;border-radius:14px;min-height:300px;background:linear-gradient(rgba(8,12,18,.58),rgba(8,12,18,.58)),var(--sky-day)" data-design-label="Proposed collapsed app: city list root">
+        <div class="sidebar-toolbar"><span>Cities</span><svg class="g16"><use href="#i-menu"/></svg></div>
+        <div class="city-row" style="min-height:44px"><svg><use href="#i-partly"/></svg><div><div class="nm">Berlin</div><div class="cap">14:05</div></div><span class="city-temp">18°</span></div>
+        <div class="city-row" style="min-height:44px"><svg><use href="#i-rain"/></svg><div><div class="nm">Reykjavík</div><div class="cap">13:05</div></div><span class="city-temp">7°</span></div>
+        <button type="button" class="sidebar-add" style="min-height:44px">+ Add City</button>
+      </div>
+      <div class="sky day proposed-frame" style="width:300px;border-radius:14px;min-height:300px;padding:10px 14px" data-design-label="Proposed collapsed app: pushed city page">
+        <button type="button" class="win-close" aria-label="Back" style="width:36px;height:36px"><svg><use href="#i-back"/></svg></button>
+        <div class="ink-light" style="margin-top:10px"><div class="hero-temp" style="font-size:48px">18°</div><div class="hero-city" style="font-size:22px">Berlin</div><div class="dim">Partly cloudy</div></div>
+      </div>
+    </div>
+    <div class="wg-src">The back affordance sits on a glass plate, never on bare sky. Keep the window sky behind both pages.</div>
+  </article>
+
+  <div class="fdk-comp-grid" style="margin-top:14px">
+    <article class="fdk-comp-card" data-component="card" data-design-label="Component: Card, KPI & Forecast Tile">
+      <div class="fdk-comp-head"><strong>7. Card / KPI / Forecast tile</strong><span class="wg-status core">core</span></div>
+      <div class="sky golden" style="padding:12px;border-radius:14px">
+        <div class="stat-grid" style="margin:0" data-design-label="Stat (KPI) tiles on sky">
+          <div class="sky-card stat-tile" data-design-label="Stat tile"><div class="stat-title">Humidity</div><div class="stat-value">72%</div></div>
+          <div class="sky-card stat-tile"><div class="stat-title">Wind</div><div class="stat-value">14 km/h NW</div></div>
+          <div class="sky-card stat-tile"><div class="stat-title">UV index</div><div class="stat-value">3 · Moderate</div></div>
+          <div class="sky-card stat-tile"><div class="stat-title">Sunset</div><div class="stat-value">16:01</div></div>
+        </div>
+      </div>
+      <div class="wg-src"><code>.sky-on card</code> = glass <code>alpha(#0d0f17, .52)</code> + hairline <code>alpha(#fff, .12)</code>; <code>.stat-tile</code> min-width 130 (FlowBox). Shell card <code>.aw-content</code>: 330&nbsp;px, r18, full-bleed (see 8 / Narrow).</div>
+      <div class="wg-dd"><div class="wg-do"><b>Do</b>: tile states transparent → .28 hover → .45 selected + hairline + full ink.</div><div class="wg-dont"><b>Don't</b>: put a card behind the chart, or light glass on the sky.</div></div>
+    </article>
+
+    <article class="fdk-comp-card" data-component="tabs" data-design-label="Component: Tabs / Segmented Pills">
+      <div class="fdk-comp-head"><strong>9. Tabs: metric pills</strong><span class="wg-status core">core</span></div>
+      <div class="sky night" style="padding:12px;border-radius:12px"><div class="aw-tabs ink-light" style="padding:0" role="tablist" data-design-label="Metric pills on night sky"><button type="button" role="tab" aria-selected="false" class="aw-tab">Temperature</button><button type="button" role="tab" aria-selected="true" class="aw-tab active">Precipitation</button><button type="button" role="tab" aria-selected="false" class="aw-tab">Wind</button></div></div>
+      <div class="sky day" style="padding:12px;border-radius:12px;margin-top:8px;background:#bfe0f7"><div class="aw-tabs ink-dark" style="padding:0" role="tablist" data-design-label="Metric pills judged dark ink on bright sky"><button type="button" role="tab" aria-selected="true" class="aw-tab active">Temperature</button><button type="button" role="tab" aria-selected="false" class="aw-tab">Precipitation</button><button type="button" role="tab" aria-selected="false" class="aw-tab">Wind</button></div></div>
+      <div class="wg-src">The idle row is judged as <b>one group</b> (<code>ink-policy.js tabsIdle</code>); the active pill is static dark glass. <code>.aw-tab.aw-tab-active</code> / <code>.metric-tab:checked</code>. Prefs pages (Location · Display · Data) are Adwaita page tabs. No underline tabs.</div>
+    </article>
+
+    <article class="fdk-comp-card" data-component="avatar" data-design-label="Component: Avatar → Weather Glyph">
+      <div class="fdk-comp-head"><strong>15. Avatar → Weather glyph</strong><span class="wg-status adapted">adapted</span></div>
+      <div class="sky night wg-row" style="padding:14px;border-radius:12px;gap:14px">
+        <svg class="g34" data-design-label="Glyph partly"><use href="#i-partly"/></svg><svg class="g34"><use href="#i-rain"/></svg><svg class="g34"><use href="#i-storm"/></svg><svg class="g34"><use href="#i-moon"/></svg><svg class="g26"><use href="#i-sun"/></svg><svg class="g16"><use href="#i-cloud"/></svg>
+      </div>
+      <div class="wg-src">There are no people in this product. The animated glyph (<code>app/src/glyph.js makeWeatherIcon</code> → <code>painter.js</code>, byte-synced ×3) fills the leading-visual slot: rows 26&nbsp;px, tiles 26&nbsp;px, placeholder 34&nbsp;px, panel icon. It is decorative; the condition text carries the meaning. <i>Specimen glyphs are simplified SVG stand-ins for the Cairo painter.</i></div>
+    </article>
+  </div>
+
+  <article class="fdk-comp-card" data-component="data-table" data-design-label="Component: Data Display (chart, tile grid, city list)" style="margin-top:14px">
+    <div class="fdk-comp-head"><strong>8. Data display (in place of a table): Desktop grid ↔ Narrow 2×4 Shell card</strong><span class="wg-status adapted">adapted</span></div>
+    <div data-platform="desktop">
+      <p class="fdk-muted" style="font-size:13px;margin:0 0 8px">Desktop: the hourly chart plus 8 tiles in one row (see the app window above) and the stat FlowBox. The real narrow layout is the Shell card. Switch to <b>Narrow</b> to see it.</p>
+      <div class="wg-ct-wrap"><table class="wg-ct" data-design-label="Data surfaces table"><thead><tr><th>Surface</th><th>Widget</th><th>Code</th><th>Narrow behaviour</th></tr></thead><tbody>
+        <tr><td>Hourly chart / pills</td><td>Cairo DrawingArea</td><td><code>extension/chart.js</code>, <code>app/src/chart.js</code></td><td>Full-bleed; pills page with &lt; / &gt; steppers (<code>.aw-hour-nav</code>)</td></tr>
+        <tr><td>Daily tiles</td><td>Gtk.FlowBox / St grid</td><td><code>citypage.js:468</code>, <code>menu.js:557</code></td><td>Two rows of four</td></tr>
+        <tr><td>Stats</td><td>Gtk.FlowBox <code>.current-grid</code></td><td><code>citypage.js:577</code></td><td>Reflow at 130&nbsp;px min</td></tr>
+        <tr><td>Cities</td><td>Gtk.ListBox <code>.navigation-sidebar</code></td><td><code>window.js:283</code></td><td>Root page (proposed)</td></tr>
+      </tbody></table></div>
+    </div>
+    <div data-platform="mobile" style="display:flex;justify-content:center">
+      <div class="aw-content sky day" data-design-label="Shell card specimen (330px)">
+        <div class="aw-header">
+          <div class="ink-light" data-design-label="Header left group"><div class="aw-current-temp">18°</div><div class="aw-desc dim">Partly cloudy</div></div>
+          <div class="ink-light" data-design-label="Header right group"><div class="aw-city">Berlin</div><div class="aw-clockline dim tnum">Thu 14:05</div><div class="aw-btn-row"><button type="button" class="aw-icon-btn" aria-label="Refresh"><svg><use href="#i-refresh"/></svg></button><button type="button" class="aw-icon-btn" aria-label="Preferences"><svg><use href="#i-gear"/></svg></button></div></div>
+        </div>
+        <div style="padding:2px 14px 4px"><div class="aw-adv s1" data-design-label="Advisory s1 collapsed"><div class="aw-adv-head"><svg class="ic"><use href="#i-warn"/></svg><span class="aw-adv-title">Wind advisory</span><span class="aw-adv-when">Fri 06:00 – 18:00</span></div></div></div>
+        <div class="aw-tabs ink-light" role="tablist"><button type="button" role="tab" aria-selected="true" class="aw-tab active">Temperature</button><button type="button" role="tab" aria-selected="false" class="aw-tab">Precipitation</button><button type="button" role="tab" aria-selected="false" class="aw-tab">Wind</button></div>
+        <svg viewBox="0 0 330 104" class="aw-chart" preserveAspectRatio="none" aria-label="Hourly temperature"><defs><linearGradient id="gB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5a624" stop-opacity=".38"/><stop offset="1" stop-color="#f5a624" stop-opacity="0"/></linearGradient></defs><path d="M2 70 C40 64 70 50 110 40 S180 22 220 30 290 54 328 60 V104 H2Z" fill="url(#gB)"/><path d="M2 70 C40 64 70 50 110 40 S180 22 220 30 290 54 328 60" fill="none" stroke="#c77e0a" stroke-width="3"/><g font-size="10" fill="#101823" font-family="Cantarell, sans-serif"><text x="10" y="98">15</text><text x="90" y="98">18</text><text x="170" y="98">21</text><text x="250" y="98">00</text></g></svg>
+        <div class="aw-days ink-dark" role="radiogroup" aria-label="Daily forecast" data-design-label="Day tiles 2x4 (judged dark ink near horizon)">
+          <button type="button" class="aw-day sel" role="radio" aria-checked="true"><div class="n">Today</div><svg><use href="#i-partly"/></svg><div class="hl"><span class="hi">19°</span><span class="lo">11°</span></div></button>
+          <button type="button" class="aw-day" role="radio" aria-checked="false"><div class="n">Fri <span class="dot s1"></span></div><svg><use href="#i-rain"/></svg><div class="hl"><span class="hi">14°</span><span class="lo">9°</span></div></button>
+          <button type="button" class="aw-day" role="radio" aria-checked="false"><div class="n">Sat <span class="dot s3"></span></div><svg><use href="#i-storm"/></svg><div class="hl"><span class="hi">13°</span><span class="lo">8°</span></div></button>
+          <button type="button" class="aw-day" role="radio" aria-checked="false"><div class="n">Sun</div><svg><use href="#i-cloud"/></svg><div class="hl"><span class="hi">12°</span><span class="lo">6°</span></div></button>
+          <button type="button" class="aw-day" role="radio" aria-checked="false"><div class="n">Mon</div><svg><use href="#i-sun"/></svg><div class="hl"><span class="hi">15°</span><span class="lo">5°</span></div></button>
+          <button type="button" class="aw-day" role="radio" aria-checked="false"><div class="n">Tue</div><svg><use href="#i-sun"/></svg><div class="hl"><span class="hi">17°</span><span class="lo">7°</span></div></button>
+          <button type="button" class="aw-day" role="radio" aria-checked="false"><div class="n">Wed</div><svg><use href="#i-partly"/></svg><div class="hl"><span class="hi">16°</span><span class="lo">8°</span></div></button>
+          <button type="button" class="aw-day" role="radio" aria-checked="false"><div class="n">Thu</div><svg><use href="#i-cloud"/></svg><div class="hl"><span class="hi">14°</span><span class="lo">9°</span></div></button>
+        </div>
+      </div>
+    </div>
+    <div class="wg-src">Note the <b>judged ink</b>: the header near the zenith wears the light family, while the tiles near the bright horizon flip to <code>INK_DARK #101823</code> + a white halo. The selected tile stays dark glass + white. The curve is deepened by <code>lineInk()</code> on the bright ground. ✅ Pair every chart with a text summary (<code>.day-summary</code>); tabular numerals everywhere.</div>
+  </article>
+
+  <article class="fdk-comp-card" data-design-label="Menu styles × themes" style="margin-top:14px">
+    <div class="fdk-comp-head"><strong>Menu styles: animated (invariant) · solid (themed) · accent (system)</strong><span class="fdk-token-code">menu-style</span></div>
+    <div class="wg-row" style="align-items:flex-start;gap:16px">
+      <div><div class="wg-cap">solid: flip Light / Dark</div>
+        <div class="solid-card sky day" data-design-label="Solid style card (themed tokens)"><div class="scrim"></div><div class="in">
+          <div style="display:flex;justify-content:space-between"><div><div class="aw-current-temp">18°</div><div class="aw-desc dim">Partly cloudy</div></div><div style="text-align:right"><div class="aw-city">Berlin</div><div class="aw-clockline dim">Thu 14:05</div></div></div>
+          <div class="aw-tabs" style="padding:8px 0 6px"><button type="button" class="aw-tab active">Temperature</button><button type="button" class="aw-tab">Precipitation</button><button type="button" class="aw-tab">Wind</button></div>
+          <div class="aw-days"><button type="button" class="aw-day sel"><div class="n">Today</div><svg><use href="#i-partly"/></svg><div class="hl"><span class="hi">19°</span><span class="lo">11°</span></div></button><button type="button" class="aw-day"><div class="n">Fri</div><svg><use href="#i-rain"/></svg><div class="hl"><span class="hi">14°</span><span class="lo">9°</span></div></button><button type="button" class="aw-day"><div class="n">Sat</div><svg><use href="#i-storm"/></svg><div class="hl"><span class="hi">13°</span><span class="lo">8°</span></div></button><button type="button" class="aw-day"><div class="n">Sun</div><svg><use href="#i-cloud"/></svg><div class="hl"><span class="hi">12°</span><span class="lo">6°</span></div></button></div>
+        </div></div></div>
+      <div><div class="wg-cap">accent ("Use system theme")</div>
+        <div class="accent-card" data-design-label="Accent style card (system accent)">
+          <div style="display:flex;justify-content:space-between"><div><div class="aw-current-temp">18°</div><div class="aw-desc" style="color:var(--fdk-muted)">Partly cloudy</div></div><div style="text-align:right"><div class="aw-city">Berlin</div><div class="aw-clockline" style="color:var(--fdk-muted)">Thu 14:05</div></div></div>
+          <div class="aw-tabs" style="padding:8px 0 6px"><button type="button" class="aw-tab active">Temperature</button><button type="button" class="aw-tab">Precipitation</button><button type="button" class="aw-tab">Wind</button></div>
+          <div class="aw-days"><button type="button" class="aw-day sel"><div class="n">Today</div><svg><use href="#i-partly"/></svg><div class="hl"><span class="hi">19°</span><span class="lo">11°</span></div></button><button type="button" class="aw-day"><div class="n">Fri</div><svg><use href="#i-rain"/></svg><div class="hl"><span class="hi">14°</span><span class="lo">9°</span></div></button><button type="button" class="aw-day"><div class="n">Sat</div><svg><use href="#i-storm"/></svg><div class="hl"><span class="hi">13°</span><span class="lo">8°</span></div></button><button type="button" class="aw-day"><div class="n">Sun</div><svg><use href="#i-cloud"/></svg><div class="hl"><span class="hi">12°</span><span class="lo">6°</span></div></button></div>
+        </div></div>
+    </div>
+    <div class="wg-src">Solid = <code>THEME_CONFIG.scrimSolid</code> + <code>.aw-dark</code>/<code>.aw-light</code>. Accent = <code>st-mix(-st-accent-color, transparent, 14–26%)</code>, with an <code>rgba(50,128,220,a)</code> fallback declared first; the app's sky-off mode uses <code>@accent_bg_color</code>.</div>
+  </article>
+</section>
+
+<!-- ================================================================ 5 -->
+<section class="fdk-ds-section" data-section="dialogs-overlays" data-design-label="Dialogs & Overlays">
+  <h2>Dialogs &amp; Overlays (Primitives 10–11)</h2>
+  <div class="fdk-comp-grid">
+    <article class="fdk-comp-card gtk" data-component="modal-dialog" data-design-label="Component: Standard, Destructive & Form Dialogs">
+      <div class="fdk-comp-head"><strong>10. Dialogs: form · standard · destructive (inline)</strong><span class="wg-status core">core</span></div>
+      <div class="wg-cap">Form: AddCityDialog (Adw.Dialog 380×460)</div>
+      <div class="scrim-demo" data-platform="desktop"><div class="dialog" role="dialog" aria-label="Add a City or Region" data-design-label="AddCityDialog form">
+        <div class="dialog-hb">Add a City or Region<button type="button" class="x" aria-label="Close">✕</button></div>
+        <div class="dialog-body">
+          <div class="boxed"><div class="entry"><label for="d1">Search cities or regions</label><input id="d1" value="Port" aria-label="Search cities or regions"></div></div>
+          <div class="boxed"><div class="row"><div class="t"><b>Porto</b><small>Portugal</small></div></div><div class="row"><div class="t"><b>Portland</b><small>Oregon, United States</small></div></div><div class="row"><div class="t"><b>Port Louis</b><small>Mauritius</small></div></div></div>
+          <div class="boxed"><div class="row"><div class="t"><b>Add by coordinates</b></div><svg class="g16"><use href="#i-down"/></svg></div></div>
+        </div></div></div>
+      <div class="sheet" data-platform="mobile" data-design-label="AddCityDialog as bottom sheet (narrow)"><div class="grab"></div><div class="dialog-hb">Add a City or Region</div><div class="dialog-body"><div class="boxed"><div class="entry"><label for="d2">Search cities or regions</label><input id="d2" value="Port" aria-label="Search cities or regions"></div></div><div class="boxed"><div class="row" style="min-height:48px"><div class="t"><b>Porto</b><small>Portugal</small></div></div><div class="row" style="min-height:48px"><div class="t"><b>Portland</b><small>Oregon, United States</small></div></div></div></div></div>
+      <div class="wg-cap">Destructive: inline revealer under the city row (not modal)</div>
+      <div class="sidebar-shell" style="width:auto;border-radius:12px;padding-bottom:4px;background:linear-gradient(rgba(8,12,18,.58),rgba(8,12,18,.58)),var(--sky-day)" data-design-label="Inline destructive confirm">
+        <div class="city-row"><span style="color:rgba(255,255,255,.35);font-weight:800">‖</span><svg><use href="#i-rain"/></svg><div><div class="nm">Reykjavík</div><div class="cap">13:05</div></div><button type="button" class="remove-pill" style="margin-left:auto" aria-label="Remove Reykjavík"><svg class="g16"><use href="#i-trash"/></svg></button></div>
+        <div class="reveal"><button type="button" class="btn destructive">Confirm Remove</button><button type="button" class="btn keep" style="background:rgba(255,255,255,.12);color:#fff">Keep</button></div>
+      </div>
+      <div class="wg-src">Form: <code>app/src/addcity.js</code>. Standard: <code>Adw.AboutDialog</code>, <code>Gtk.ShortcutsWindow</code> (<code>window.js:716,742</code>). Destructive: <code>Gtk.Revealer</code> (<code>window.js:108–123</code>). Use <code>Adw.AlertDialog</code> only if a destructive action ever spans more than one item.</div>
+      <div class="wg-dd"><div class="wg-do"><b>Do</b>: name the act ("Confirm Remove") and keep a verb for the safe path ("Keep").</div><div class="wg-dont"><b>Don't</b>: use a modal "Are you sure? OK / Cancel" for a single, in-place action.</div></div>
+    </article>
+
+    <article class="fdk-comp-card gtk" data-design-label="Standard dialog: About">
+      <div class="fdk-comp-head"><strong>10b. Standard: Adw.AboutDialog</strong><span class="wg-status core">core</span></div>
+      <div class="dialog about" style="margin:0 auto" data-design-label="About dialog">
+        <svg width="96" height="96" role="img" aria-label="WeatherGlass"><use href="#i-brand"/></svg>
+        <div style="font-size:20px;font-weight:800;margin-top:8px">WeatherGlass</div>
+        <div class="fdk-muted" style="font-size:13px">vijaybala</div>
+        <div style="margin-top:8px"><span class="wg-status partial">0.1.0</span></div>
+        <p class="fdk-muted" style="font-size:12.5px;margin:10px 0 0">A standalone weather app for GNOME — multiple cities, procedural animated icons, powered by Open-Meteo.</p>
+        <div class="boxed" style="margin-top:12px;text-align:left"><div class="row"><div class="t"><b>Website</b></div>↗</div><div class="row"><div class="t"><b>Credits</b></div>›</div><div class="row"><div class="t"><b>Legal</b></div>›</div></div>
+      </div>
+    </article>
+
+    <article class="fdk-comp-card" data-component="drawer-sheet" data-design-label="Component: Drawer, Dropdown Sheet & Disclosure">
+      <div class="fdk-comp-head"><strong>11. Drawer / Sheet / Disclosure</strong><span class="wg-status adapted">adapted</span></div>
+      <div class="wg-cap">The Shell card IS the dropdown sheet (from the top bar)</div>
+      <div style="background:#1b1d22;border-radius:12px;padding:0 0 12px;overflow:hidden" data-design-label="Shell top bar + dropdown">
+        <div style="display:flex;justify-content:center;gap:6px;align-items:center;height:30px;color:#fff;font-size:13px;font-weight:700;background:#000" data-design-label="Panel indicator .aw-panel-box"><span style="font-weight:400;opacity:.8">Thu 14:05</span><span style="margin-left:24px;display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.16)"><svg class="g16"><use href="#i-partly"/></svg>18°</span></div>
+        <div style="width:200px;margin:8px auto 0;height:90px;border-radius:18px;background:var(--sky-day);box-shadow:0 8px 24px rgba(0,0,0,.4)"></div>
+      </div>
+      <div class="wg-cap">In-page disclosure: Gtk.Revealer · expander row</div>
+      <div class="sky night" style="padding:12px;border-radius:12px"><button type="button" class="details-toggle" aria-expanded="true">Fewer details</button><div class="sky-card stat-tile" style="margin-top:8px;font-size:13px">Dew point 9° · Pressure 1014 hPa · Visibility 24 km</div></div>
+      <div class="wg-src"><code>PopupMenu.PopupMenuSection</code> + <code>.aw-menu</code> (<code>extension/extension.js</code>); <code>Gtk.Revealer</code> "More details" (<code>citypage.js:547</code>); <code>Adw.ExpanderRow</code>. Narrow app: <code>Adw.Dialog</code> already presents as a bottom sheet; <code>Adw.BottomSheet</code> (libadwaita ≥ 1.6) is <b>proposed</b> for anything persistent.</div>
+    </article>
+  </div>
+</section>
+
+<!-- ================================================================ 6 -->
+<section class="fdk-ds-section" data-section="feedback-states" data-design-label="Notifications & States">
+  <h2>Notifications &amp; States (Primitives 12, 16–18)</h2>
+  <article class="fdk-comp-card" data-component="notifications" data-design-label="Component: 3-Tier Notifications">
+    <div class="fdk-comp-head"><strong>12. Notifications: inline banner (core) · toast (proposed) · feed (adapted)</strong><span class="wg-status partial">partial</span></div>
+    <div class="wg-grid2">
+      <div>
+        <div class="wg-cap">Tier 1: inline banners</div>
+        <div class="sky day" style="padding:12px;border-radius:12px;display:grid;gap:8px">
+          <div class="warning-banner" role="status" data-design-label="Stale-data warning banner"><svg><use href="#i-warn"/></svg><span>Couldn't refresh. Showing the forecast from 09:40; it may be out of date.</span></div>
+          <div class="aw-adv s3" data-design-label="Advisory s3 expanded"><div class="aw-adv-head"><svg class="ic"><use href="#i-warn"/></svg><span class="aw-adv-title">Severe thunderstorm warning</span><span class="aw-adv-when">Sat 14:00 – 22:00</span></div>
+            <div class="aw-adv-body"><div>Gusts up to 100 km/h, hail around 3 cm and heavy rain are possible.</div><div class="aw-adv-instr">Stay indoors and away from windows. Secure loose objects.</div><div class="aw-adv-foot"><span class="aw-adv-meta">Issued by DWD</span><button type="button" class="aw-adv-link">Full advisory ↗</button></div></div></div>
+          <div class="aw-adv s2" data-design-label="Advisory s2"><div class="aw-adv-head"><svg class="ic"><use href="#i-warn"/></svg><span class="aw-adv-title">Heavy rain watch</span><span class="aw-adv-when">Fri 18:00 – 06:00</span></div></div>
+          <div class="aw-adv s1" data-design-label="Advisory s1"><div class="aw-adv-head"><svg class="ic"><use href="#i-warn"/></svg><span class="aw-adv-title">Wind advisory</span><span class="aw-adv-when">Fri 06:00 – 18:00</span></div></div>
+          <div class="aw-adv s0" data-design-label="Advisory s0 unknown"><div class="aw-adv-head"><svg class="ic"><use href="#i-warn"/></svg><span class="aw-adv-title">Special weather statement</span><span class="aw-adv-when">Thu</span></div></div>
+        </div>
+      </div>
+      <div>
+        <div class="wg-cap">Tier 2: toast (PROPOSED Adw.ToastOverlay)</div>
+        <div class="proposed-frame" style="padding:14px;display:flex;justify-content:center" data-design-label="Proposed toast with Undo"><span class="toast" role="status">Reykjavík removed <button type="button" class="btn">Undo</button></span></div>
+        <div class="wg-src">Not implemented. Use for city added/removed (with <b>Undo</b>) and "Copied". Never use Shell <code>Main.notify</code> for routine events.</div>
+        <div class="wg-cap">Tier 3: feed (advisories list + "+N more")</div>
+        <div class="sky night" style="padding:12px;border-radius:12px;display:grid;gap:6px" data-design-label="Advisory feed with more row">
+          <div class="aw-adv s3"><div class="aw-adv-head"><svg class="ic"><use href="#i-warn"/></svg><span class="aw-adv-title">Severe thunderstorm warning</span><span class="aw-adv-when">Sat</span></div></div>
+          <div class="aw-adv s2"><div class="aw-adv-head"><svg class="ic"><use href="#i-warn"/></svg><span class="aw-adv-title">Heavy rain watch</span><span class="aw-adv-when">Fri</span></div></div>
+          <div class="more-row ink-light">+2 more advisories</div>
+        </div>
+        <div class="wg-src">Ordered by severity; there is <b>no unread state</b> (advisories expire, they are not "read"). <code>.aw-alerts-more</code> (<code>menu.js:490</code>), <code>.alerts-list</code> + <code>.alerts-more</code> (<code>citypage.js:439–444</code>).</div>
+      </div>
+    </div>
+    <div class="wg-src">Banner: <code>.warning-banner</code> (<code>citypage.js:414</code>; <code>alpha(@warning_color, .12/.5)</code>). Advisories: <code>.aw-adv-s0…s3</code> / <code>row.adv-s0…s3</code>. Severity = slab hue + icon colour + title text. Worst-case contrast for s1 on the brightest horizon is below AA; see the contrast table.</div>
+  </article>
+
+  <div class="fdk-comp-grid" style="margin-top:14px">
+    <article class="fdk-comp-card gtk" data-component="empty-state" data-design-label="Component: First-Run & No-Results Empty States">
+      <div class="fdk-comp-head"><strong>16. Empty: first-run · no-results</strong><span class="wg-status core">core</span></div>
+      <div class="state-box" style="background:var(--fdk-surface-2)" data-design-label="First-run empty state">
+        <svg width="64" height="64" aria-hidden="true"><use href="#i-brand"/></svg>
+        <p><b>No cities yet.</b><br><span class="fdk-muted">Add a city or region to see its forecast here.</span></p>
+        <button type="button" class="btn suggested">Add a City</button>
+      </div>
+      <div class="boxed" style="margin-top:10px" data-design-label="No-results row"><div class="row"><div class="t"><b>No matches</b><small>Try another spelling, or add coordinates below.</small></div></div></div>
+      <div class="wg-src">First-run: <code>window.js:272–277</code>. No-results: <code>addcity.js:125</code>, <code>prefs.js:355</code>. One sentence of what, one of what next; the CTA repeats the verb.</div>
+    </article>
+
+    <article class="fdk-comp-card gtk" data-component="error-state" data-design-label="Component: Error & Recovery States">
+      <div class="fdk-comp-head"><strong>17. Error &amp; recovery</strong><span class="wg-status core">core</span></div>
+      <div class="state-box sky error" data-design-label="Cold error on error sky">
+        <svg class="g34" style="color:#f5c542"><use href="#i-warn"/></svg>
+        <p class="ink-light">Could not reach the weather service.</p>
+        <button type="button" class="btn suggested">Try Again</button>
+      </div>
+      <div class="wg-src">Cold: <code>citypage.js:627–633</code>. Stale: the banner over last-good data (Tier 1). Shell: <code>menu.js:767</code> "Could not load the forecast" on <code>sky.js</code> palette <code>error</code>. Field: <code>entryrow.error</code>. ❌ Never blank good data on a failed refresh.</div>
+    </article>
+
+    <article class="fdk-comp-card gtk" data-component="loading-skeleton" data-design-label="Component: Loading (spinner + loading sky)">
+      <div class="fdk-comp-head"><strong>18. Loading: spinner + loading sky (no skeletons)</strong><span class="wg-status partial">partial</span></div>
+      <div class="state-box sky loading" data-design-label="Cold loading on loading sky">
+        <div class="spinner" role="progressbar" aria-label="Loading"></div>
+        <p class="ink-light">Fetching the forecast…</p>
+      </div>
+      <div class="sky night ink-light wg-row" style="margin-top:10px;padding:10px 14px;border-radius:12px;font-size:12px;gap:8px" data-design-label="Refresh spinner keeps content"><span class="spinner sm"></span><span class="tnum">18° · Berlin · Updated 2 min ago</span></div>
+      <div class="wg-src">Cold: <code>citypage.js:611–614</code>; Shell placeholder: loading glyph + "Fetching weather…" (<code>menu.js:411–421</code>); refresh: hero spinner with content kept (<code>citypage.js:403</code>). <code>Adw.Spinner</code> (libadwaita ≥ 1.6) is the HIG-recommended replacement.</div>
+    </article>
+  </div>
+</section>
+
+</main>
+<script>
+
+(function () {
+  var root = document.documentElement;
+  var state = {
+    theme: root.getAttribute("data-theme") || "light",
+    platform: root.getAttribute("data-active-platform") || "desktop",
+    screen: "",
+    option: "",
+    viewState: "default",
+    hostMode: "standalone"
+  };
+
+  function normPlatform(p) {
+    var v = String(p || "").toLowerCase();
+    if (v === "mobile" || v === "mobile_web" || v === "mobile_ios" || v === "mobile_android") return "mobile";
+    if (v === "tablet") return "tablet";
+    return "desktop";
+  }
+
+  function applyTheme(t) {
+    if (!t) return;
+    state.theme = String(t).toLowerCase();
+    root.setAttribute("data-theme", state.theme);
+    document.querySelectorAll("[data-fdk-theme-btn]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-fdk-theme-btn") === state.theme);
+    });
+  }
+
+  function applyPlatform(p) {
+    if (!p) return;
+    state.platform = normPlatform(p);
+    root.setAttribute("data-active-platform", state.platform);
+    document.querySelectorAll("[data-fdk-platform-btn]").forEach(function (b) {
+      b.classList.toggle("active", normPlatform(b.getAttribute("data-fdk-platform-btn")) === state.platform);
+    });
+  }
+
+  function applyScreen(id) {
+    var screens = document.querySelectorAll(".fdk-screen[data-screen]");
+    if (screens.length) {
+      var target = id || state.screen || screens[0].getAttribute("data-screen");
+      state.screen = target;
+      screens.forEach(function (el) {
+        el.classList.toggle("fdk-active", el.getAttribute("data-screen") === target);
+      });
+      document.querySelectorAll("[data-fdk-screen-btn]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-fdk-screen-btn") === target);
+      });
+      return;
+    }
+    var sections = document.querySelectorAll(".fdk-ds-section[data-section]");
+    if (sections.length) {
+      var secTarget = id || state.screen || "all";
+      state.screen = secTarget;
+      sections.forEach(function (el) {
+        var match = secTarget === "all" || el.getAttribute("data-section") === secTarget;
+        el.classList.toggle("fdk-tab-hidden", !match);
+      });
+      document.querySelectorAll("[data-fdk-screen-btn]").forEach(function (b) {
+        b.classList.toggle("active", b.getAttribute("data-fdk-screen-btn") === secTarget);
+      });
+    }
+  }
+
+  function applyOption(id) {
+    var opts = document.querySelectorAll(".fdk-option[data-option]");
+    if (!opts.length) return;
+    var target = id || state.option || opts[0].getAttribute("data-option");
+    state.option = target;
+    opts.forEach(function (el) {
+      var active = el.getAttribute("data-option") === target;
+      el.classList.toggle("fdk-active", active);
+      el.classList.toggle("fdk-selected", active);
+    });
+    document.querySelectorAll("[data-fdk-option-btn]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-fdk-option-btn") === target);
+    });
+  }
+
+  function applyViewState(st) {
+    if (!st) return;
+    state.viewState = String(st).toLowerCase();
+    document.querySelectorAll(".fdk-state-view[data-state]").forEach(function (el) {
+      el.classList.toggle("fdk-active", el.getAttribute("data-state") === state.viewState);
+    });
+    document.querySelectorAll("[data-fdk-state-btn]").forEach(function (b) {
+      b.classList.toggle("active", b.getAttribute("data-fdk-state-btn") === state.viewState);
+    });
+  }
+
+  // Wire standalone buttons, interactive specimen tabs/segments, + swatch copy helpers
+  document.addEventListener("click", function (ev) {
+    var tabBtn = ev.target && ev.target.closest ? ev.target.closest(".fdk-tab, .fdk-seg-btn") : null;
+    if (tabBtn && tabBtn.parentElement) {
+      var cls = tabBtn.classList.contains("fdk-tab") ? ".fdk-tab" : ".fdk-seg-btn";
+      tabBtn.parentElement.querySelectorAll(cls).forEach(function (sibling) {
+        sibling.classList.toggle("active", sibling === tabBtn);
+        sibling.setAttribute("aria-selected", sibling === tabBtn ? "true" : "false");
+      });
+      return;
+    }
+    var btn = ev.target && ev.target.closest ? ev.target.closest("[data-fdk-theme-btn],[data-fdk-platform-btn],[data-fdk-screen-btn],[data-fdk-option-btn],[data-fdk-state-btn],[data-copy-token]") : null;
+    if (!btn) return;
+    if (btn.hasAttribute("data-fdk-theme-btn")) applyTheme(btn.getAttribute("data-fdk-theme-btn"));
+    else if (btn.hasAttribute("data-fdk-platform-btn")) applyPlatform(btn.getAttribute("data-fdk-platform-btn"));
+    else if (btn.hasAttribute("data-fdk-screen-btn")) applyScreen(btn.getAttribute("data-fdk-screen-btn"));
+    else if (btn.hasAttribute("data-fdk-option-btn")) applyOption(btn.getAttribute("data-fdk-option-btn"));
+    else if (btn.hasAttribute("data-fdk-state-btn")) applyViewState(btn.getAttribute("data-fdk-state-btn"));
+    else if (btn.hasAttribute("data-copy-token") && navigator.clipboard) {
+      navigator.clipboard.writeText(btn.getAttribute("data-copy-token")).catch(function () {});
+    }
+  });
+
+  // Allow headless Chrome verification or direct URL links to initialize state via ?platform=mobile&theme=dark&screen=...
+  try {
+    var params = new URLSearchParams(window.location.search || "");
+    if (params.get("theme")) applyTheme(params.get("theme"));
+    if (params.get("platform")) applyPlatform(params.get("platform"));
+    if (params.get("screen")) applyScreen(params.get("screen"));
+    if (params.get("option")) applyOption(params.get("option"));
+    if (params.get("state")) applyViewState(params.get("state"));
+  } catch (_) {}
+
+  window.__flockitDesignKit = {
+    applyTheme: applyTheme,
+    applyPlatform: applyPlatform,
+    applyScreen: applyScreen,
+    applyOption: applyOption,
+    applyViewState: applyViewState,
+    getState: function () { return Object.assign({}, state); }
+  };
+
+  applyTheme(state.theme);
+  applyPlatform(state.platform);
+  applyScreen(state.screen);
+  applyOption(state.option);
+  applyViewState(state.viewState);
+})();
+
+  
+</script>
+</body>
+</html>

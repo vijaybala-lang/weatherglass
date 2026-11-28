@@ -1,0 +1,1311 @@
+{
+  "version": 1,
+  "name": "WeatherGlass Design System",
+  "preset": "weatherglass-sky-glass (discovered; no flockit preset)",
+  "source_mode": "discovered",
+  "generated_from_commit": "0a74029d315bbfb8bf011c90e1e7739c987a19f5",
+  "ui_stack": {
+    "framework": "GJS (ES modules)",
+    "products": {
+      "extension": "GNOME Shell extension — St/Clutter actors styled by extension/stylesheet.css; prefs in GTK4 + libadwaita",
+      "app": "Standalone GTK4 + libadwaita app (dev.vijaybala.weatherglassapp) styled by app/data/style.css at APPLICATION priority"
+    },
+    "styling": "St CSS and GTK CSS (no CSS custom properties in St; tokens are LITERALS, the --wg-* names are documentation aliases)",
+    "ui_library": "libadwaita (Adw) + Gtk 4 + St",
+    "token_files": [
+      "extension/stylesheet.css",
+      "app/data/style.css",
+      "extension/menu.js (THEME_CONFIG, METRICS)",
+      "extension/chart.js (INK_DARK, judgeInk)"
+    ],
+    "canvas": "Cairo: sky.js, painter.js, moon.js (byte-synced across extension/, app/src/, shared/art/), chart.js",
+    "parity_gate": "python3 scripts/check-design-parity.py",
+    "font": "System UI font inherited (Adwaita Sans on GNOME 48+, Cantarell on 45-47); Cairo chart labels hard-code Cantarell"
+  },
+  "platforms": [
+    "gnome_shell_extension",
+    "gtk4_libadwaita_app"
+  ],
+  "platform_notes": {
+    "desktop": "GTK4 app window (default 1040x740) + Shell top-bar indicator",
+    "mobile": "No phone target. The narrow form factor is the 330px Shell dropdown card; a collapsed app layout is PROPOSED (see mobile-nav).",
+    "specimen_mapping": {
+      "desktop_web": "gtk4_libadwaita_app",
+      "mobile_web": "gnome_shell_extension (330px card)"
+    }
+  },
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "theme_model": {
+    "menu_styles": {
+      "animated": "Default. Animated sky; furniture ALWAYS dark glass regardless of OS theme; text ink judged per pixel (chart.js judgeInk, ink-policy.js).",
+      "solid": "Per-theme scrim (surface-solid) over the sky; .aw-light / .aw-dark ink + glass. This is what tokens.light / tokens.dark describe.",
+      "accent": "\"Use system theme\": transparent surface on the Shell popup; interaction states use -st-accent-color (fallback rgba(50,128,220,a))."
+    },
+    "theme_source": "org.gnome.desktop.interface color-scheme via extension/theme.js resolveIsDark / resolveShellDark"
+  },
+  "tokens": {
+    "light": {
+      "surface-solid": "rgba(247, 249, 254, 0.80)",
+      "ink": "#101823",
+      "ink-dim": "rgba(16, 24, 35, 0.66)",
+      "ink-low": "rgba(16, 24, 35, 0.8)",
+      "ink-faint": "rgba(16, 24, 35, 0.45)",
+      "tab-idle": "rgba(16, 24, 35, 0.55)",
+      "tab-hover": "rgba(16, 24, 35, 0.8)",
+      "icon-btn": "rgba(16, 24, 35, 0.75)",
+      "icon-btn-hover": "rgba(16, 24, 35, 0.1)",
+      "glass-hover": "rgba(255, 255, 255, 0.4)",
+      "glass-selected": "rgba(255, 255, 255, 0.68)",
+      "glass-border": "rgba(16, 24, 35, 0.35)",
+      "ink-on-selected": "#0b1220",
+      "emboss": "0 1px 3px rgba(255, 255, 255, 0.6)",
+      "emboss-judged": "0 1px 3px rgba(255, 255, 255, 0.6), 0 0 8px rgba(255, 255, 255, 0.5)"
+    },
+    "dark": {
+      "surface-solid": "rgba(8, 11, 20, 0.78)",
+      "ink": "rgba(255, 255, 255, 0.95)",
+      "ink-dim": "rgba(255, 255, 255, 0.62)",
+      "ink-low": "rgba(255, 255, 255, 0.85)",
+      "ink-faint": "rgba(255, 255, 255, 0.38)",
+      "tab-idle": "rgba(255, 255, 255, 0.6)",
+      "tab-hover": "rgba(255, 255, 255, 0.85)",
+      "icon-btn": "rgba(255, 255, 255, 0.85)",
+      "icon-btn-hover": "rgba(255, 255, 255, 0.16)",
+      "glass-hover": "rgba(16, 20, 28, 0.28)",
+      "glass-selected": "rgba(16, 20, 28, 0.45)",
+      "glass-border": "rgba(255, 255, 255, 0.18)",
+      "ink-on-selected": "#ffffff",
+      "emboss": "0 1px 4px rgba(0, 0, 10, 0.65)",
+      "emboss-judged": "0 1px 4px rgba(0, 0, 10, 0.65), 0 0 10px rgba(0, 0, 10, 0.6)"
+    },
+    "invariant": {
+      "accent-fallback": "rgb(50, 128, 220)",
+      "accent-system": "-st-accent-color | @accent_bg_color",
+      "accent-drag": "#3584e4",
+      "focus-ring": "inset 0 0 0 2px rgba(50, 128, 220, 0.8)",
+      "danger": "#c01c28",
+      "danger-hover": "#a51d2d",
+      "danger-active": "#8b1725",
+      "warning-banner": "alpha(@warning_color, 0.12) / alpha(@warning_color, 0.5)",
+      "sky-card": "rgba(13, 15, 23, 0.52)",
+      "sky-card-border": "rgba(255, 255, 255, 0.12)",
+      "sidebar-shell": "rgba(8, 12, 18, 0.58)",
+      "sidebar-ink": "#e8edf1",
+      "sidebar-ink-dim": "rgba(232, 237, 241, 0.62)",
+      "sidebar-row-hover": "rgba(255, 255, 255, 0.06)",
+      "sidebar-row-selected": "rgba(255, 255, 255, 0.11)",
+      "sidebar-divider": "rgba(255, 255, 255, 0.10)",
+      "plate-rest": "rgba(16, 20, 28, 0.34)",
+      "plate-hover": "rgba(16, 20, 28, 0.52)",
+      "plate-pressed": "rgba(16, 20, 28, 0.65)",
+      "chip-glass": "rgba(16, 20, 28, 0.4)",
+      "adv-s0-slab": "rgba(16, 20, 28, 0.52)",
+      "adv-s0-icon": "#c9d2dd",
+      "adv-s1-slab": "rgba(122, 96, 22, 0.55)",
+      "adv-s1-icon": "#f5c542",
+      "adv-s2-slab": "rgba(122, 63, 18, 0.58)",
+      "adv-s2-icon": "#f07f2e",
+      "adv-s3-slab": "rgba(116, 36, 40, 0.60)",
+      "adv-s3-icon": "#ff6b72",
+      "adv-s3-dot": "#e5484d",
+      "adv-ink": "#f4f7fa",
+      "adv-ink-dim": "rgba(244, 247, 250, 0.72)",
+      "adv-ink-meta": "rgba(244, 247, 250, 0.55)",
+      "adv-instr": "rgba(10, 14, 20, 0.35)",
+      "adv-border": "rgba(255, 255, 255, 0.16)",
+      "metric-temp": "#f5a624",
+      "metric-precip": "#4da3ff",
+      "metric-wind": "#3dcf8f",
+      "ink-dark-judged": "#101823",
+      "brand-sky-0": "#173880",
+      "brand-sky-45": "#3d78cc",
+      "brand-sky-78": "#d18c9e",
+      "brand-sky-100": "#ffad66"
+    },
+    "sources": {
+      "surface-solid": [
+        "extension/menu.js"
+      ],
+      "ink": [
+        "extension/stylesheet.css"
+      ],
+      "ink-dim": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "ink-low": [
+        "extension/stylesheet.css"
+      ],
+      "ink-faint": [
+        "app/data/style.css"
+      ],
+      "tab-idle": [
+        "extension/stylesheet.css"
+      ],
+      "tab-hover": [
+        "extension/stylesheet.css"
+      ],
+      "icon-btn": [
+        "extension/stylesheet.css"
+      ],
+      "icon-btn-hover": [
+        "extension/stylesheet.css"
+      ],
+      "glass-hover": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "glass-selected": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "glass-border": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "ink-on-selected": [
+        "extension/stylesheet.css"
+      ],
+      "emboss": [
+        "extension/stylesheet.css"
+      ],
+      "emboss-judged": [
+        "app/data/style.css"
+      ],
+      "accent-fallback": [
+        "extension/stylesheet.css"
+      ],
+      "accent-system": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "accent-drag": [
+        "app/data/style.css"
+      ],
+      "focus-ring": [
+        "extension/stylesheet.css"
+      ],
+      "danger": [
+        "app/data/style.css"
+      ],
+      "danger-hover": [
+        "app/data/style.css"
+      ],
+      "danger-active": [
+        "app/data/style.css"
+      ],
+      "warning-banner": [
+        "app/data/style.css"
+      ],
+      "sky-card": [
+        "app/data/style.css"
+      ],
+      "sky-card-border": [
+        "app/data/style.css"
+      ],
+      "sidebar-shell": [
+        "app/data/style.css"
+      ],
+      "sidebar-ink": [
+        "app/data/style.css"
+      ],
+      "sidebar-ink-dim": [
+        "app/data/style.css"
+      ],
+      "sidebar-row-hover": [
+        "app/data/style.css"
+      ],
+      "sidebar-row-selected": [
+        "app/data/style.css"
+      ],
+      "sidebar-divider": [
+        "app/data/style.css"
+      ],
+      "plate-rest": [
+        "app/data/style.css"
+      ],
+      "plate-hover": [
+        "app/data/style.css"
+      ],
+      "plate-pressed": [
+        "app/data/style.css"
+      ],
+      "chip-glass": [
+        "app/data/style.css"
+      ],
+      "adv-s0-slab": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-s0-icon": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-s1-slab": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-s1-icon": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-s2-slab": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-s2-icon": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-s3-slab": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-s3-icon": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-s3-dot": [
+        "app/data/style.css",
+        "extension/menu.js"
+      ],
+      "adv-ink": [
+        "extension/stylesheet.css"
+      ],
+      "adv-ink-dim": [
+        "extension/stylesheet.css"
+      ],
+      "adv-ink-meta": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-instr": [
+        "app/data/style.css",
+        "extension/stylesheet.css"
+      ],
+      "adv-border": [
+        "extension/stylesheet.css"
+      ],
+      "metric-temp": [
+        "extension/menu.js"
+      ],
+      "metric-precip": [
+        "extension/menu.js"
+      ],
+      "metric-wind": [
+        "extension/menu.js"
+      ],
+      "ink-dark-judged": [
+        "extension/chart.js"
+      ],
+      "brand-sky-0": [
+        "shared/art/icon-render.mjs"
+      ],
+      "brand-sky-45": [
+        "shared/art/icon-render.mjs"
+      ],
+      "brand-sky-78": [
+        "shared/art/icon-render.mjs"
+      ],
+      "brand-sky-100": [
+        "shared/art/icon-render.mjs"
+      ]
+    },
+    "parity_gate_literals": [
+      "rgba(16,20,28,0.28)",
+      "rgba(16,20,28,0.45)",
+      "rgba(255,255,255,0.18)",
+      "rgba(16,24,35,0.66)",
+      "rgba(255,255,255,0.62)",
+      "rgba(255,255,255,0.85)",
+      "rgba(255,255,255,0.95)"
+    ],
+    "typography": {
+      "family": "inherited GNOME UI font: \"Adwaita Sans\" (GNOME 48+) / Cantarell (45-47); specimen stack \"Adwaita Sans\", Cantarell, \"Noto Sans\", system-ui, sans-serif",
+      "canvas_family": "Cantarell (hard-coded in extension/chart.js:136 and app/src/chart.js:52)",
+      "numerals": "font-feature-settings: \"tnum\" on every figure (temps, clock, ranges)",
+      "scale_app_px": {
+        "display-temp": "56px / 200 / tnum (.hero-temp)",
+        "title-city": "26px / 700 (.hero-city)",
+        "clock": "17px / 650 / tnum (.hero-clock)",
+        "tab": "15px / 600 (.metric-tab)",
+        "city-temp": "15px / 800 / tnum (.city-temp)",
+        "stat-value": "15px / 600 (.stat-value)",
+        "body": "13.5px / 400 (.hero-cond)",
+        "section": "12.5px / 700 (.section-title)",
+        "caption": "12.5px / 400 (.hero-date, .hero-loc)",
+        "tile": "11.7px / 700 name, 600 hi, 400 lo (.day-*)",
+        "micro": "11px (.hero-updated, .section-note)",
+        "overline": "10.5px / 700 / uppercase / 0.6px tracking (.stat-title)"
+      },
+      "scale_shell_em": {
+        "display-temp": "3em / 200 (.aw-current-temp)",
+        "city": "1.15em / bold (.aw-city)",
+        "placeholder": "1.05em",
+        "tab": "0.9em / bold (.aw-tab-label)",
+        "desc": "0.85em (.aw-desc, .aw-clockline)",
+        "tile": "0.8em (.aw-day-name bold, hi 600, lo 400)",
+        "meta": "0.75em (.aw-adv-meta, .aw-adv-link-label bold)"
+      },
+      "mono": "ui-monospace — documentation/code only; product numerals use the UI font with tnum"
+    },
+    "radii": {
+      "hairline": "2px (.city-dropbar)",
+      "sm": "8px (.adv-instr, drag ghost)",
+      "row": "9px (sidebar rows/add)",
+      "banner": "10px (.warning-banner)",
+      "tile": "12px (.aw-day, .day-tile, .aw-adv)",
+      "card": "18px (.aw-content, .sky-on card)",
+      "pill": "99px / 999px (tabs, badges, icon buttons, plates)"
+    },
+    "spacing": {
+      "base": "2px micro-grid; product rhythm 4 / 6 / 8 / 10 / 12 / 14",
+      "gutter": "14px (card row padding; .metric-tabs)",
+      "tile-gap": "4-5px",
+      "tab-gap": "8px",
+      "section": "12px vertical",
+      "card-width-shell": "330px",
+      "card-min-height-shell": "430px"
+    },
+    "elevation": {
+      "0-sky": "flat ink on sky + emboss text-shadow",
+      "1-glass": "alpha slab + 1px hairline (rgba(255,255,255,.12-.18))",
+      "2-plate": "glass plate .34/.52/.65 (furniture)",
+      "3-drag": "0 6px 16px rgba(0, 0, 0, 0.45) (drag ghost only)",
+      "overlay": "platform (Shell popup / Adw.Dialog) — never custom box-shadows"
+    },
+    "motion": {
+      "sky": "20 fps (SKY_FRAME_INTERVAL_MS 50)",
+      "chart-morph": "420ms",
+      "furniture": "transition: none (binary hover)"
+    }
+  },
+  "contrast": {
+    "method": "WCAG 2.x relative luminance; alpha composited over extension/sky.js grounds; worst ground reported",
+    "grounds": {
+      "clear-day-horizon": "#bfe0f7",
+      "clear-day-zenith": "#2e6eb3",
+      "overcast-day-horizon": "#b5c2cf",
+      "golden-hour-horizon": "#ffb847",
+      "clear-night-zenith": "#0a0f26",
+      "storm-day-zenith": "#1c2130"
+    },
+    "runtime_policy": {
+      "judgeInk": "dark ink only if worst dark ratio >= 1.35x worst white ratio; emboss when chosen ink < 3:1",
+      "contrastSafe": "chart accents lerped toward ink until >= 3.1:1",
+      "lineInk": "cool curves deepened until >= 3.0:1 (warm amber exempt)"
+    },
+    "pairs": [
+      {
+        "id": "solid-dark/ink",
+        "surface": "Solid dark",
+        "fg": "rgba(255, 255, 255, 0.95)",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 10.59,
+        "grade": "AAA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-dark/ink-dim",
+        "surface": "Solid dark",
+        "fg": "rgba(255, 255, 255, 0.62)",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 5.55,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-dark/ink-low",
+        "surface": "Solid dark",
+        "fg": "rgba(255, 255, 255, 0.85)",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 8.85,
+        "grade": "AAA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-dark/tab-idle",
+        "surface": "Solid dark",
+        "fg": "rgba(255, 255, 255, 0.6)",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 5.3,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-dark/ink-faint",
+        "surface": "Solid dark",
+        "fg": "rgba(255, 255, 255, 0.38)",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 3.09,
+        "grade": "AA-large",
+        "kind": "text",
+        "note": "app-only stamp; decorative timestamp"
+      },
+      {
+        "id": "solid-dark/ink-on-selected",
+        "surface": "Solid dark + selected glass",
+        "fg": "#ffffff",
+        "glass": "rgba(16, 20, 28, 0.45)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 14.68,
+        "grade": "AAA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-dark/metric-temp",
+        "surface": "Solid dark",
+        "fg": "#f5a624",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 5.69,
+        "grade": "PASS-3:1",
+        "kind": "graphic",
+        "note": "non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time"
+      },
+      {
+        "id": "solid-dark/metric-precip",
+        "surface": "Solid dark",
+        "fg": "#4da3ff",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 4.4,
+        "grade": "PASS-3:1",
+        "kind": "graphic",
+        "note": "non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time"
+      },
+      {
+        "id": "solid-dark/metric-wind",
+        "surface": "Solid dark",
+        "fg": "#3dcf8f",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 5.78,
+        "grade": "PASS-3:1",
+        "kind": "graphic",
+        "note": "non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time"
+      },
+      {
+        "id": "solid-light/ink",
+        "surface": "Solid light",
+        "fg": "#101823",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 10.92,
+        "grade": "AAA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-light/ink-dim",
+        "surface": "Solid light",
+        "fg": "rgba(16, 24, 35, 0.66)",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 4.63,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-light/ink-low",
+        "surface": "Solid light",
+        "fg": "rgba(16, 24, 35, 0.8)",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 6.85,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-light/tab-idle",
+        "surface": "Solid light",
+        "fg": "rgba(16, 24, 35, 0.55)",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 3.42,
+        "grade": "AA-large",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-light/ink-faint",
+        "surface": "Solid light",
+        "fg": "rgba(16, 24, 35, 0.45)",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 2.64,
+        "grade": "FAIL",
+        "kind": "text",
+        "note": "app-only stamp; decorative timestamp"
+      },
+      {
+        "id": "solid-light/ink-on-selected",
+        "surface": "Solid light + selected glass",
+        "fg": "#0b1220",
+        "glass": "rgba(255, 255, 255, 0.68)",
+        "worst_ground": "clear-night-zenith",
+        "ratio": 16.16,
+        "grade": "AAA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "solid-light/metric-temp",
+        "surface": "Solid light",
+        "fg": "#f5a624",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 1.24,
+        "grade": "FAIL",
+        "kind": "graphic",
+        "note": "non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time"
+      },
+      {
+        "id": "solid-light/metric-precip",
+        "surface": "Solid light",
+        "fg": "#4da3ff",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 1.61,
+        "grade": "FAIL",
+        "kind": "graphic",
+        "note": "non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time"
+      },
+      {
+        "id": "solid-light/metric-wind",
+        "surface": "Solid light",
+        "fg": "#3dcf8f",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 1.22,
+        "grade": "FAIL",
+        "kind": "graphic",
+        "note": "non-text graphic: 3:1 target; chart.js contrastSafe()/lineInk() re-safen at paint time"
+      },
+      {
+        "id": "sky/white-ink-unjudged",
+        "surface": "Animated sky (raw)",
+        "fg": "rgba(255, 255, 255, 0.95)",
+        "glass": null,
+        "worst_ground": "clear-day-horizon",
+        "ratio": 1.35,
+        "grade": "FAIL",
+        "kind": "text",
+        "note": "FAILS on bright horizon -> judgeInk flips to INK_DARK + emboss; never ship static white over sky"
+      },
+      {
+        "id": "sky/dark-ink-unjudged",
+        "surface": "Animated sky (raw)",
+        "fg": "#101823",
+        "glass": null,
+        "worst_ground": "clear-night-zenith",
+        "ratio": 1.06,
+        "grade": "FAIL",
+        "kind": "text",
+        "note": "FAILS at night -> judge keeps light family"
+      },
+      {
+        "id": "sky/judged-dark-on-bright",
+        "surface": "Animated sky (judge picks dark)",
+        "fg": "#101823",
+        "glass": null,
+        "worst_ground": "overcast-day-horizon",
+        "ratio": 9.82,
+        "grade": "AAA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "sky/judged-light-on-dark",
+        "surface": "Animated sky (judge picks light)",
+        "fg": "rgba(255, 255, 255, 0.95)",
+        "glass": null,
+        "worst_ground": "clear-day-zenith",
+        "ratio": 4.94,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "furniture/selected-tile",
+        "surface": "Selected tile glass .45 over sky",
+        "fg": "#ffffff",
+        "glass": "rgba(16, 20, 28, 0.45)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 3.85,
+        "grade": "AA-large",
+        "kind": "text",
+        "note": "+ emboss; the ink judge composites through this glass (compGlass)",
+        "fix": "raise slab alpha 0.45 -> 0.51 for >= 4.5:1 on every reference sky"
+      },
+      {
+        "id": "furniture/sky-card",
+        "surface": "App sky card .52",
+        "fg": "rgba(255, 255, 255, 0.95)",
+        "glass": "rgba(13, 15, 23, 0.52)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 4.57,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "furniture/sky-card-dim",
+        "surface": "App sky card .52",
+        "fg": "rgba(255, 255, 255, 0.62)",
+        "glass": "rgba(13, 15, 23, 0.52)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 2.93,
+        "grade": "FAIL",
+        "kind": "text",
+        "note": "caption tier relies on emboss over the brightest horizons",
+        "fix": "raise slab alpha 0.52 -> 0.71 for >= 4.5:1 on every reference sky"
+      },
+      {
+        "id": "furniture/sidebar",
+        "surface": "Sidebar shell .58",
+        "fg": "#e8edf1",
+        "glass": "rgba(8, 12, 18, 0.58)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 5.09,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "furniture/sidebar-dim",
+        "surface": "Sidebar shell .58",
+        "fg": "rgba(232, 237, 241, 0.62)",
+        "glass": "rgba(8, 12, 18, 0.58)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 3.03,
+        "grade": "AA-large",
+        "kind": "text",
+        "note": "",
+        "fix": "raise slab alpha 0.58 -> 0.75 for >= 4.5:1 on every reference sky"
+      },
+      {
+        "id": "furniture/win-close",
+        "surface": "Close plate .34 (glyph)",
+        "fg": "#ffffff",
+        "glass": "rgba(16, 20, 28, 0.34)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 2.89,
+        "grade": "FAIL",
+        "kind": "graphic",
+        "note": "non-text icon: 3:1 target",
+        "fix": "raise slab alpha 0.34 -> 0.36 for >= 3.0:1 on every reference sky"
+      },
+      {
+        "id": "advisory/s0-ink",
+        "surface": "Advisory s0 slab",
+        "fg": "#f4f7fa",
+        "glass": "rgba(16, 20, 28, 0.52)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 4.36,
+        "grade": "AA-large",
+        "kind": "text",
+        "note": "",
+        "fix": "raise slab alpha 0.52 -> 0.54 for >= 4.5:1 on every reference sky"
+      },
+      {
+        "id": "advisory/s1-ink",
+        "surface": "Advisory s1 slab",
+        "fg": "#f4f7fa",
+        "glass": "rgba(122, 96, 22, 0.55)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 2.69,
+        "grade": "FAIL",
+        "kind": "text",
+        "note": "",
+        "fix": "raise slab alpha 0.55 -> 0.88 for >= 4.5:1 on every reference sky"
+      },
+      {
+        "id": "advisory/s2-ink",
+        "surface": "Advisory s2 slab",
+        "fg": "#f4f7fa",
+        "glass": "rgba(122, 63, 18, 0.58)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 3.37,
+        "grade": "AA-large",
+        "kind": "text",
+        "note": "",
+        "fix": "raise slab alpha 0.58 -> 0.73 for >= 4.5:1 on every reference sky"
+      },
+      {
+        "id": "advisory/s3-ink",
+        "surface": "Advisory s3 slab",
+        "fg": "#f4f7fa",
+        "glass": "rgba(116, 36, 40, 0.60)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 4.07,
+        "grade": "AA-large",
+        "kind": "text",
+        "note": "",
+        "fix": "raise slab alpha 0.6 -> 0.65 for >= 4.5:1 on every reference sky"
+      },
+      {
+        "id": "advisory/s3-meta",
+        "surface": "Advisory s3 slab",
+        "fg": "rgba(244, 247, 250, 0.55)",
+        "glass": "rgba(116, 36, 40, 0.60)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 2.34,
+        "grade": "FAIL",
+        "kind": "text",
+        "note": "meta tier: small text; below AA on brightest skies -> keep to non-essential metadata"
+      },
+      {
+        "id": "danger/remove-pill",
+        "surface": "Danger pill",
+        "fg": "#ffffff",
+        "glass": null,
+        "worst_ground": "danger",
+        "ratio": 6.11,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "accent/drag-ghost",
+        "surface": "Drag ghost",
+        "fg": "#ffffff",
+        "glass": null,
+        "worst_ground": "accent",
+        "ratio": 3.77,
+        "grade": "AA-large",
+        "kind": "text",
+        "note": ""
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "button",
+      "name": "Button",
+      "category": "actions",
+      "status": "core",
+      "description": "Adwaita buttons for dialogs/sidebar; glass furniture buttons over the sky; St ghost icon buttons in the Shell card.",
+      "variants": [
+        "suggested (Adwaita .suggested-action)",
+        "destructive (.destructive-action)",
+        "flat (.flat)",
+        "glass-pill (.details-toggle)",
+        "plate (.win-close)",
+        "danger-pill (.city-remove-pill)",
+        "ghost-icon (.aw-icon-btn)",
+        "stepper (.aw-hour-nav)",
+        "link (Gtk.LinkButton / .aw-adv-link)"
+      ],
+      "states": [
+        "default",
+        "hover",
+        "active/pressed",
+        "focus",
+        "disabled"
+      ],
+      "css_class": ".suggested-action, .destructive-action, button.details-toggle, button.win-close, button.city-remove-pill, .aw-icon-btn, .aw-hour-nav, .aw-adv-link",
+      "code_path": "app/src/window.js",
+      "code_import": "import Gtk from 'gi://Gtk?version=4.0'; new Gtk.Button({ label, css_classes: ['suggested-action'] }) | import St from 'gi://St'; new St.Button({ style_class: 'aw-icon-btn' })",
+      "mobile_behavior": "Shell card: 24px min hit circle (.aw-icon-btn), 22x74px steppers. App: Adwaita default 34px height; win-close 30px plate. Proposed narrow app: 44px for primary CTAs.",
+      "a11y_notes": "Icon-only buttons need tooltip_text (GTK) / accessible_name (St). Furniture uses transition: none so hover lands on the state-change frame. Focus ring = Adwaita outline / .aw-theme inset 2px accent.",
+      "code_paths": [
+        "app/src/window.js",
+        "app/src/citypage.js",
+        "app/src/addcity.js",
+        "app/data/style.css",
+        "extension/menu.js",
+        "extension/stylesheet.css"
+      ]
+    },
+    {
+      "id": "text-input",
+      "name": "Text Input (Entry Row)",
+      "category": "forms",
+      "status": "core",
+      "description": "Adw.EntryRow inside boxed lists: city search (Enter to search), latitude/longitude/name for manual locations.",
+      "variants": [
+        "search (show_clear_icon)",
+        "numeric coordinate",
+        "optional name"
+      ],
+      "states": [
+        "default",
+        "focus",
+        "filled",
+        "error (entryrow.error)",
+        "disabled"
+      ],
+      "css_class": "entryrow, entryrow.error",
+      "code_path": "app/src/addcity.js",
+      "code_import": "import Adw from 'gi://Adw'; new Adw.EntryRow({ title: _('Search cities or regions'), show_clear_icon: true })",
+      "mobile_behavior": "Full-width row in a boxed list; dialog content_width 380 already fits a 360sp narrow window.",
+      "a11y_notes": "The row title is the accessible label; state the valid range in the title (e.g. \"Latitude (-90 … 90)\"). Error = outline-color @error_color plus helper text, never colour alone.",
+      "code_paths": [
+        "app/src/addcity.js",
+        "extension/prefs.js",
+        "app/data/style.css"
+      ]
+    },
+    {
+      "id": "textarea",
+      "name": "Textarea",
+      "category": "forms",
+      "status": "not_applicable",
+      "description": "No multi-line input exists or is planned; the product collects only search terms and coordinates.",
+      "variants": [],
+      "states": [],
+      "css_class": null,
+      "code_path": null,
+      "code_import": null,
+      "recommended_native": "Gtk.TextView wrapped in a .card inside an Adw.PreferencesGroup",
+      "mobile_behavior": "n/a",
+      "a11y_notes": "If ever introduced: label via Adw.PreferencesGroup title; announce character limits.",
+      "code_paths": []
+    },
+    {
+      "id": "select",
+      "name": "Select (Combo Row)",
+      "category": "forms",
+      "status": "core",
+      "description": "Adw.ComboRow + Gtk.StringList for every enumerated preference (units, hour format, background style, ground scene, provider, model…).",
+      "variants": [
+        "with subtitle",
+        "without subtitle"
+      ],
+      "states": [
+        "default",
+        "open",
+        "focus",
+        "disabled (dependent rows insensitive)"
+      ],
+      "css_class": "row.combo",
+      "code_path": "extension/prefs.js",
+      "code_import": "new Adw.ComboRow({ title: _('Background style'), subtitle: _('…'), model: Gtk.StringList.new([...]) })",
+      "mobile_behavior": "Popover list anchored to row; Adwaita handles narrow widths.",
+      "a11y_notes": "Subtitle explains consequence (\"Turn off for zero idle GPU…\"). Dependent rows go insensitive, not hidden, so layout does not jump.",
+      "code_paths": [
+        "extension/prefs.js"
+      ]
+    },
+    {
+      "id": "toggle-controls",
+      "name": "Switch / Toggle (Checkbox & Radio)",
+      "category": "forms",
+      "status": "partial",
+      "description": "Adw.SwitchRow for every boolean pref. Radio semantics are expressed by exclusive toggle groups (metric tabs, day tiles). No checkboxes or radio buttons.",
+      "variants": [
+        "switch row",
+        "exclusive toggle group (Gtk.ToggleButton group)"
+      ],
+      "states": [
+        "off",
+        "on",
+        "focus",
+        "insensitive"
+      ],
+      "css_class": "row.switch, button.day-tile:checked, button.metric-tab:checked",
+      "code_path": "extension/prefs.js",
+      "code_import": "new Adw.SwitchRow({ title: _('Animate the icon'), subtitle: _('Turn off for zero idle GPU and battery use') })",
+      "recommended_native": "Gtk.CheckButton (with group for radio) inside Adw.ActionRow, only if a multi-select list is ever needed",
+      "mobile_behavior": "Whole row is the hit target.",
+      "a11y_notes": "Switch state is exposed by Adwaita; toggle groups must expose checked state, not just a colour wash.",
+      "code_paths": [
+        "extension/prefs.js",
+        "app/src/citypage.js"
+      ]
+    },
+    {
+      "id": "badge",
+      "name": "Badge / Chip / Severity Dot",
+      "category": "data",
+      "status": "core",
+      "description": "NOW badge on the hero, severity day-dots on forecast tiles, \"Full advisory\" link chip.",
+      "variants": [
+        "now-badge (glass)",
+        "severity dot s1/s2/s3",
+        "link chip (.aw-adv-link)"
+      ],
+      "states": [
+        "default",
+        "hover (link chip)"
+      ],
+      "css_class": ".now-badge, .aw-day-dot, .adv-dot-s1|s2|s3, .aw-adv-link",
+      "code_path": "app/src/citypage.js",
+      "code_import": "new Gtk.Label({ label: 'NOW', css_classes: ['now-badge'] })",
+      "mobile_behavior": "7px dot / 10.5px uppercase label; never wraps.",
+      "a11y_notes": "A severity dot always has a text twin (the advisory row); never the only signal. Badge text >= 10.5px bold.",
+      "code_paths": [
+        "app/src/citypage.js",
+        "app/data/style.css",
+        "extension/menu.js",
+        "extension/stylesheet.css"
+      ]
+    },
+    {
+      "id": "card",
+      "name": "Card / KPI Tile / Forecast Tile",
+      "category": "data",
+      "status": "core",
+      "description": "The Shell dropdown card (.aw-content), app sky cards, stat (KPI) tiles, current-conditions strip, and daily forecast tiles.",
+      "variants": [
+        "shell-card (.aw-content 330px, r18)",
+        "sky-card (.sky-on card)",
+        "stat-tile (KPI)",
+        "current-strip",
+        "day-tile (selectable)"
+      ],
+      "states": [
+        "default",
+        "hover (day tile)",
+        "selected (day tile)",
+        "stale (warning banner above)"
+      ],
+      "css_class": ".aw-content, .card, .stat-tile, .current-strip, .aw-day / button.day-tile",
+      "code_path": "extension/menu.js",
+      "code_import": "new Gtk.Box({ css_classes: ['card', 'stat-tile'] })",
+      "mobile_behavior": "Shell card is the narrow surface (330px). Stat tiles min-width 130px reflow in Gtk.FlowBox.",
+      "a11y_notes": "Over the sky: dark glass + white ink + emboss (doctrine). KPI title is uppercase 10.5px at .55 opacity: decorative label, the value carries meaning.",
+      "code_paths": [
+        "extension/menu.js",
+        "extension/stylesheet.css",
+        "app/src/citypage.js",
+        "app/data/style.css"
+      ]
+    },
+    {
+      "id": "data-table",
+      "name": "Data Display (Chart, Tile Grid, City List)",
+      "category": "data",
+      "status": "adapted",
+      "description": "No tables. Tabular data renders as the hourly Cairo chart / hourly pills, the daily tile grid, the stat grid and the sidebar city list.",
+      "variants": [
+        "hourly line chart (paintChart)",
+        "hourly pills (paintHourlyPills)",
+        "daily tile grid",
+        "stat FlowBox (.current-grid)",
+        "city list (navigation-sidebar rows)"
+      ],
+      "states": [
+        "populated",
+        "loading",
+        "error",
+        "hover (now marker)"
+      ],
+      "css_class": ".hourly-chart, .chart-zone, .aw-days-grid, .current-grid, .navigation-sidebar row",
+      "code_path": "extension/chart.js",
+      "code_import": "import { paintChart, paintHourlyPills } from './chart.js'",
+      "mobile_behavior": "Shell card: tiles become 2 rows x 4; chart bleeds edge to edge (PADDING_X=2). App: FlowBox reflows tiles; chart pages via < / > steppers in pills mode.",
+      "a11y_notes": "Chart is a DrawingArea: expose a text summary (day summary line) beside it. Tabular numerals (tnum) for every figure.",
+      "code_paths": [
+        "extension/chart.js",
+        "app/src/chart.js",
+        "app/src/citypage.js",
+        "app/src/window.js",
+        "extension/menu.js"
+      ]
+    },
+    {
+      "id": "tabs",
+      "name": "Tabs / Segmented Pills",
+      "category": "navigation",
+      "status": "core",
+      "description": "Metric pills (Temperature / Precipitation / Wind) switch the chart. Prefs window pages (Location / Display / Data) are Adwaita view-switcher tabs.",
+      "variants": [
+        "metric pill (.aw-tab / .metric-tab)",
+        "preferences page switcher"
+      ],
+      "states": [
+        "idle",
+        "hover",
+        "active/checked",
+        "focus",
+        "pressed (.aw-theme)"
+      ],
+      "css_class": ".aw-tabs .aw-tab.aw-tab-active, .metric-tabs .metric-tab:checked",
+      "code_path": "extension/menu.js",
+      "code_import": "new Gtk.ToggleButton({ label: _('Precipitation'), css_classes: ['metric-tab'], group })",
+      "mobile_behavior": "3 pills fit 330px at 0.9em bold with 8px gaps; never scroll.",
+      "a11y_notes": "Active pill = glass slab + border + full ink (not colour alone). Idle row is ink-judged as ONE group (ink-policy.js tabsIdle).",
+      "code_paths": [
+        "extension/menu.js",
+        "extension/stylesheet.css",
+        "app/src/citypage.js",
+        "app/data/style.css",
+        "extension/prefs.js"
+      ]
+    },
+    {
+      "id": "modal-dialog",
+      "name": "Dialogs (Standard / Destructive / Form)",
+      "category": "overlays",
+      "status": "core",
+      "description": "Form: AddCityDialog (Adw.Dialog 380x460). Standard: Adw.AboutDialog, Gtk.ShortcutsWindow. Destructive: inline Gtk.Revealer \"Confirm Remove / Keep\" under the city row.",
+      "variants": [
+        "form (AddCityDialog)",
+        "standard (AboutDialog)",
+        "destructive-inline (revealer confirm)"
+      ],
+      "states": [
+        "open",
+        "searching (spinner)",
+        "no results",
+        "error",
+        "closed"
+      ],
+      "css_class": "dialog, .destructive-action",
+      "code_path": "app/src/addcity.js",
+      "code_import": "import { AddCityDialog } from './addcity.js'; new AddCityDialog(onPick).present(window)",
+      "mobile_behavior": "Adw.Dialog becomes a bottom sheet automatically when the window is narrower than the dialog.",
+      "a11y_notes": "Destructive confirm is inline and keyboard-reachable; the safe action label is a verb (\"Keep\"), the destructive one names the act (\"Confirm Remove\").",
+      "code_paths": [
+        "app/src/addcity.js",
+        "app/src/window.js"
+      ]
+    },
+    {
+      "id": "drawer-sheet",
+      "name": "Drawer / Dropdown Sheet / Disclosure",
+      "category": "overlays",
+      "status": "adapted",
+      "description": "The Shell card IS a drop-down sheet from the top bar (PopupMenu). In-page disclosure uses Gtk.Revealer (\"More details\") and expander rows (advisories, \"Add by coordinates\").",
+      "variants": [
+        "shell dropdown (PopupMenuSection)",
+        "revealer disclosure",
+        "expander row"
+      ],
+      "states": [
+        "collapsed",
+        "expanded"
+      ],
+      "css_class": ".aw-menu, .details-toggle, row.expander",
+      "code_path": "extension/extension.js",
+      "code_import": "new Gtk.Revealer({ transition_type: Gtk.RevealerTransitionType.SLIDE_DOWN })",
+      "recommended_native": "Adw.BottomSheet (libadwaita >= 1.6) for a narrow app layout - proposed",
+      "mobile_behavior": "Narrow: Adw.Dialog already presents as a bottom sheet; no custom drawer needed.",
+      "a11y_notes": "Expander arrow + label both toggle; Esc closes the Shell dropdown (platform).",
+      "code_paths": [
+        "extension/extension.js",
+        "extension/menu.js",
+        "app/src/citypage.js",
+        "app/src/addcity.js"
+      ]
+    },
+    {
+      "id": "notifications",
+      "name": "Notifications (Inline Banner / Toast / Feed)",
+      "category": "feedback",
+      "status": "partial",
+      "description": "Tier 1 inline banners are real (stale-data warning banner; severity advisory slabs). Tier 2 toasts and Tier 3 unread feed do not exist; advisories list with \"+N more\" is the closest feed.",
+      "variants": [
+        "inline: warning-banner (stale data)",
+        "inline: advisory s0-s3",
+        "feed: advisories list + more",
+        "toast: PROPOSED Adw.Toast"
+      ],
+      "states": [
+        "collapsed",
+        "expanded",
+        "more (+N)",
+        "dismissed (not supported)"
+      ],
+      "css_class": ".warning-banner, .aw-adv.aw-adv-s0..s3, .alerts-list row.adv-s0..s3, .aw-alerts-more",
+      "code_path": "app/src/citypage.js",
+      "code_import": "new Adw.ExpanderRow({ css_classes: [`adv-s${lvl}`] })",
+      "recommended_native": "Adw.ToastOverlay wrapping the city page for transient confirmations (city added/removed, undo remove). Do NOT use Shell Main.notify for routine events.",
+      "mobile_behavior": "Banners span the page gutter; advisory rows stack, collapse to one line, overflow into \"+N more\".",
+      "a11y_notes": "Severity is encoded three ways: slab hue, icon colour and the title text. Advisory slabs are pre-mixed dark so #f4f7fa ink clears every sky.",
+      "code_paths": [
+        "app/src/citypage.js",
+        "app/data/style.css",
+        "extension/menu.js",
+        "extension/stylesheet.css"
+      ]
+    },
+    {
+      "id": "desktop-nav",
+      "name": "Desktop Navigation Shell",
+      "category": "navigation",
+      "status": "core",
+      "description": "App: Adw.NavigationSplitView with a tinted-glass sidebar (cities) over one window-wide sky; sidebar header with primary menu. Shell: top-bar indicator (.aw-panel-box: glyph + temp) opening the card.",
+      "variants": [
+        "app split view + sidebar-shell",
+        "shell panel indicator"
+      ],
+      "states": [
+        "default",
+        "row hover",
+        "row selected",
+        "organize mode"
+      ],
+      "css_class": ".sky-window .sidebar-shell, .navigation-sidebar row, .aw-panel-box",
+      "code_path": "app/src/window.js",
+      "code_import": "new Adw.NavigationSplitView({ sidebar, content })",
+      "mobile_behavior": "See mobile-nav (proposed breakpoint).",
+      "a11y_notes": "Rows: glyph + name + local clock + temperature; full row is the hit target. Organize mode exposed via the menu button's organize-active state.",
+      "code_paths": [
+        "app/src/window.js",
+        "app/data/style.css",
+        "extension/extension.js",
+        "extension/stylesheet.css"
+      ]
+    },
+    {
+      "id": "mobile-nav",
+      "name": "Narrow / Mobile Navigation Shell",
+      "category": "navigation",
+      "status": "proposed",
+      "description": "Not implemented: the split view is hard-coded collapsed:false (window.js) at a 1040x740 default. The Shell card (330px, single city, no nav) is the only narrow surface today.",
+      "variants": [
+        "PROPOSED collapsed split view (push navigation)"
+      ],
+      "states": [
+        "list",
+        "detail",
+        "back"
+      ],
+      "css_class": null,
+      "code_path": null,
+      "code_import": null,
+      "recommended_native": "Adw.Breakpoint with condition 'max-width: 600sp' setting split.collapsed = true",
+      "mobile_behavior": "Sidebar becomes the root page; selecting a city pushes its page; back button in Adw.HeaderBar.",
+      "a11y_notes": "Keep the sky behind both pages; the back affordance must sit on a glass plate, not bare sky.",
+      "code_paths": []
+    },
+    {
+      "id": "avatar",
+      "name": "Avatar → Weather Glyph",
+      "category": "data",
+      "status": "adapted",
+      "description": "No people, no avatars. The animated weather glyph (painter.js via glyph.js) occupies the leading-visual slot in city rows, tiles, hero and the panel indicator.",
+      "variants": [
+        "row glyph 26px",
+        "tile glyph 26px",
+        "panel icon",
+        "placeholder (loading scene) 34px"
+      ],
+      "states": [
+        "animated",
+        "static (animate off)",
+        "pale (glyph ink verdict)",
+        "night"
+      ],
+      "css_class": ".aw-panel-icon-offset (offset only); glyph is a DrawingArea",
+      "code_path": "app/src/glyph.js",
+      "code_import": "import { makeWeatherIcon } from './glyph.js'; makeWeatherIcon(26, () => state, () => animate)",
+      "mobile_behavior": "Fixed 26px in rows/tiles.",
+      "a11y_notes": "Glyph is decorative; the condition text beside it carries the meaning. painter.js is byte-synced across three homes (parity gate).",
+      "code_paths": [
+        "app/src/glyph.js",
+        "extension/painter.js",
+        "app/src/painter.js",
+        "shared/art/painter.js"
+      ]
+    },
+    {
+      "id": "empty-state",
+      "name": "Empty States (First-Run / No-Results)",
+      "category": "feedback",
+      "status": "core",
+      "description": "First-run: \"No cities yet. Add a city or region to see its forecast here.\" + suggested \"Add a City\". No-results: \"No matches. Try another spelling, or add coordinates below.\" (app) / \"No matches\" row (prefs).",
+      "variants": [
+        "first-run (window)",
+        "no-results (AddCityDialog)",
+        "no-results (prefs search)"
+      ],
+      "states": [
+        "shown"
+      ],
+      "css_class": ".suggested-action",
+      "code_path": "app/src/window.js",
+      "code_import": "new Gtk.Button({ label: 'Add a City', css_classes: ['suggested-action'] })",
+      "mobile_behavior": "Centered column; single CTA.",
+      "a11y_notes": "One sentence of what + one of what next; the CTA repeats the verb.",
+      "code_paths": [
+        "app/src/window.js",
+        "app/src/addcity.js",
+        "extension/prefs.js"
+      ]
+    },
+    {
+      "id": "error-state",
+      "name": "Error & Recovery States",
+      "category": "feedback",
+      "status": "core",
+      "description": "Cold error: \"Could not reach the weather service.\" + \"Try Again\". Stale error: warning banner over last-good data. Shell: placeholder \"Could not load the forecast\" on the error sky palette. Input: entryrow.error.",
+      "variants": [
+        "cold (no data)",
+        "stale (banner + old data)",
+        "shell placeholder",
+        "field validation"
+      ],
+      "states": [
+        "error",
+        "retrying",
+        "recovered"
+      ],
+      "css_class": ".warning-banner, .aw-placeholder, entryrow.error",
+      "code_path": "app/src/citypage.js",
+      "code_import": "this.#errorBanner.visible = true  // citypage.js",
+      "mobile_behavior": "Same layouts; placeholder is centred in the 330px card with 60px vertical padding.",
+      "a11y_notes": "Never blank good data on refresh failure; banner text says what failed and that shown data may be old.",
+      "code_paths": [
+        "app/src/citypage.js",
+        "app/data/style.css",
+        "extension/menu.js",
+        "extension/sky.js"
+      ]
+    },
+    {
+      "id": "loading-skeleton",
+      "name": "Loading (Spinner + Loading Sky)",
+      "category": "feedback",
+      "status": "partial",
+      "description": "No skeletons by design. Cold load: Gtk.Spinner + \"Fetching the forecast…\" on the neutral loading sky; Shell: animated loading glyph + \"Fetching weather…\". Refresh: small hero spinner while old data stays visible.",
+      "variants": [
+        "cold spinner",
+        "shell placeholder (loading scene)",
+        "refresh hero spinner",
+        "search spinner (AddCityDialog)"
+      ],
+      "states": [
+        "loading",
+        "refreshing"
+      ],
+      "css_class": ".aw-placeholder, .aw-placeholder-text, spinner",
+      "code_path": "app/src/citypage.js",
+      "code_import": "new Gtk.Spinner({ spinning: true })",
+      "recommended_native": "Adw.Spinner (libadwaita >= 1.6), the HIG-recommended replacement for Gtk.Spinner",
+      "mobile_behavior": "Placeholder fills min-height 430px card.",
+      "a11y_notes": "Spinner paired with text; refresh never blanks content (no layout shift).",
+      "code_paths": [
+        "app/src/citypage.js",
+        "app/src/addcity.js",
+        "extension/menu.js",
+        "extension/extension.js"
+      ]
+    }
+  ],
+  "known_drift": [
+    "docs/design/main-panel-mocks.html uses metric accents #f5a524 / #57a8ff / #3ecf8e; shipped code (menu.js METRICS) is #f5a624 / #4da3ff / #3dcf8f. Code wins.",
+    "Severe red differs by role: icon #ff6b72 vs day-dot #e5484d (app + menu.js). Intentional (glyph on slab vs bare dot) but undocumented until now.",
+    "shared/tokens/ is reserved (shared/README.md) but empty; this registry is the interim token source.",
+    "Chart canvas text hard-codes Cantarell while widgets inherit the system UI font (Adwaita Sans on GNOME 48+): mixed faces on modern Shells. Consider reading the interface font from org.gnome.desktop.interface font-name.",
+    "Loading uses Gtk.Spinner; Adw.Spinner (libadwaita >= 1.6) is the HIG-recommended replacement."
+  ]
+}
