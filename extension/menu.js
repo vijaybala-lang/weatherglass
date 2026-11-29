@@ -1070,7 +1070,7 @@ export class ForecastPanel {
             y_align: ACTOR_FILL,
         });
         attribLbl.clutter_text.line_wrap = true;
-        attribLbl.clutter_text.line_wrap_mode = Pango.WrapMode.WORD;
+        attribLbl.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         attribLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         footRow.add_child(attribLbl);
 

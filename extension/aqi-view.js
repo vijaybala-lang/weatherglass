@@ -11,12 +11,15 @@ import {
     AQI_MAX_AGE_MS,
     aqiCategoryIndex,
     aqiCoordBucket,
+    cleanText,
     withFreshness,
 } from './aqi.js';
 
 const N_ = s => s;
 
 export const AQI_KEY_MASK = '•'.repeat(16);
+
+export const AQI_ATTRIB_MAX_CHARS = 140;
 
 export const AQI_KEY_STATES = [
     'required', 'stored', 'testing', 'verified', 'no-station',
@@ -338,17 +341,16 @@ export function aqiDrawerModel(aqi, {units = 'metric', nowMs, timeText = ''} = {
 
     let attributionText;
     if (isAirNow) {
-        attributionText = _(S.attribAirNow);
+        attributionText = cleanText(_(S.attribAirNow), AQI_ATTRIB_MAX_CHARS);
     } else {
-        const upstream = aqi.upstreamProvider || aqi.sourceName || AQI_PROVIDERS.openaq.name;
-        if (aqi.licenseName) {
-            attributionText = fill(_(S.attribOpenAqLicense), {
-                upstream,
-                license: aqi.licenseName,
-            });
-        } else {
-            attributionText = fill(_(S.attribOpenAq), {upstream});
-        }
+        const upstream = cleanText(aqi.upstreamProvider) ||
+            cleanText(aqi.sourceName) ||
+            AQI_PROVIDERS.openaq.name;
+        const license = cleanText(aqi.licenseName);
+        const composed = license
+            ? fill(_(S.attribOpenAqLicense), {upstream, license})
+            : fill(_(S.attribOpenAq), {upstream});
+        attributionText = cleanText(composed, AQI_ATTRIB_MAX_CHARS);
     }
 
     const providerMeta = AQI_PROVIDERS[aqi.providerId];

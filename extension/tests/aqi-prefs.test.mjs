@@ -168,6 +168,23 @@ test('_buildAirQualityGroup wires cleanup, non-interactive load, interactive Tes
         'coverage check must gate coords on auto-location and read location-name for {place}');
 });
 
+test('_buildAirQualityGroup adds a max-width 400sp Adw.Breakpoint moving status/confirm actions into narrow rows', () => {
+    ok(/Adw\.BreakpointCondition\.parse\(\s*['"]max-width:\s*400sp['"]\s*\)/.test(aqGroupSrc),
+        '_buildAirQualityGroup must configure an Adw.Breakpoint at max-width: 400sp');
+    ok(/window\.add_breakpoint\s*\(/.test(aqGroupSrc),
+        '_buildAirQualityGroup must register the narrow breakpoint on window');
+    ok(/\.connect\(\s*['"]apply['"]/.test(aqGroupSrc) && /\.connect\(\s*['"]unapply['"]/.test(aqGroupSrc),
+        'narrow breakpoint must connect both apply and unapply handlers');
+    for (const name of ['aqi-status-actions-row', 'aqi-confirm-actions-row']) {
+        ok(new RegExp(`['"]${name}['"]`).test(aqGroupSrc),
+            `_buildAirQualityGroup must register narrow action row '${name}'`);
+    }
+    ok(/statusActions\.row\.visible\s*=\s*narrowLayout\s*&&\s*statusRow\.visible\s*&&\s*hasStatusBtns/.test(aqGroupSrc),
+        'statusActions row must hide whenever narrowLayout is off, statusRow is hidden, or no status buttons are visible');
+    ok(/confirmActions\.row\.visible\s*=\s*narrowLayout\s*&&\s*confirmRow\.visible/.test(aqGroupSrc),
+        'confirmActions row must hide whenever narrowLayout is off or confirmRow is hidden');
+});
+
 /* -- Runtime behavioral tests for AqiPrefsController ------------------- */
 
 async function testAsync(name, fn) {

@@ -74,18 +74,21 @@ const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f-\u009f]/g;
 const BIDI_CHARS_RE = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
 
 /* Third-party station, provider and license names: one line, at most
- * TEXT_MAX_CHARS code points (an ellipsis marks a cut), '' for non-strings. */
-export function cleanText(raw) {
+ * maxChars code points (an ellipsis marks a cut), '' for non-strings. */
+export function cleanText(raw, maxChars = TEXT_MAX_CHARS) {
     if (typeof raw !== 'string')
         return '';
     const flat = raw.replace(BIDI_CHARS_RE, '')
         .replace(CONTROL_CHARS_RE, ' ')
         .replace(/\s+/g, ' ')
         .trim();
+    const limit = Math.max(1, maxChars);
     const chars = Array.from(flat);
-    if (chars.length <= TEXT_MAX_CHARS)
+    if (chars.length <= limit)
         return flat;
-    return `${chars.slice(0, TEXT_MAX_CHARS - 1).join('').trimEnd()}\u2026`;
+    if (limit === 1)
+        return '\u2026';
+    return `${chars.slice(0, limit - 1).join('').trimEnd()}\u2026`;
 }
 
 function observedInWindow(observedMs, nowMs) {

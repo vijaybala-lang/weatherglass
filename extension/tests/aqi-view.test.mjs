@@ -8,6 +8,7 @@ import Gio from 'gi://Gio';
 import { AQI_PROVIDER_IDS, AQI_STALE_MS, AQI_MAX_AGE_MS, withFreshness } from '../aqi.js';
 import {
     AQI_KEY_MASK,
+    AQI_ATTRIB_MAX_CHARS,
     AQI_KEY_STATES,
     fmtAqi,
     aqiFillClass,
@@ -609,6 +610,55 @@ test('drawer attribution distinguishes C-16 (AirNow), C-17 (licensed OpenAQ), an
     eq(airNow.linkLabel, 'AirNow.gov');
     eq(airNow.linkName, 'Open AirNow.gov in your browser');
     eq(airNow.linkUrl, 'https://www.airnow.gov/');
+});
+
+test('DEC-10: view-side attribution clamp bounds hostile 1500-char upstream/license, strips controls/bidi, keeps surrogate pairs', () => {
+    const controlOrBidiRe = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+    const loneSurrogateRe = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+    const hostile1500 = `Evil\u202e\n\r\t${'A'.repeat(1500)}`;
+
+    // Hostile 1500-char upstream with normal license: upstream clamped to 80, license preserved, total <= AQI_ATTRIB_MAX_CHARS.
+    const hostileUpstream = aqiDrawerModel(
+        {...OPENAQ_BEYOND_500, upstreamProvider: hostile1500, licenseName: 'CC BY 4.0'},
+        {units: 'metric', nowMs: NOW_MS, timeText: '1:45 PM'}, id);
+    ok(Array.from(hostileUpstream.attributionText).length <= AQI_ATTRIB_MAX_CHARS,
+        `expected <= ${AQI_ATTRIB_MAX_CHARS} code points, got ${Array.from(hostileUpstream.attributionText).length}`);
+    ok(!controlOrBidiRe.test(hostileUpstream.attributionText), 'attribution must strip control/bidi chars');
+    ok(!loneSurrogateRe.test(hostileUpstream.attributionText), 'attribution must not split surrogate pairs');
+    ok(hostileUpstream.attributionText.includes('… (CC BY 4.0)'),
+        `license should remain visible when only upstream is huge: ${hostileUpstream.attributionText}`);
+
+    // Hostile 1500-char upstream AND hostile 1500-char license (with emoji at the composed clamp cut).
+    const bothHostile = aqiDrawerModel(
+        {...OPENAQ_BEYOND_500, upstreamProvider: hostile1500, licenseName: `${'\u{1F600}'.repeat(200)} ${hostile1500}`},
+        {units: 'metric', nowMs: NOW_MS, timeText: '1:45 PM'}, id);
+    const bothChars = Array.from(bothHostile.attributionText);
+    eq(bothChars.length, AQI_ATTRIB_MAX_CHARS, 'composed attribution must clamp to AQI_ATTRIB_MAX_CHARS: ');
+    ok(bothHostile.attributionText.endsWith('…'), 'clamped composed attribution must end with ellipsis');
+    ok(!controlOrBidiRe.test(bothHostile.attributionText), 'composed attribution must have no control/bidi chars');
+    ok(!loneSurrogateRe.test(bothHostile.attributionText), 'composed attribution must not split emoji surrogate pair');
+
+    // Whitespace/control-only upstream and license fall back cleanly instead of rendering empty parens.
+    const blankFields = aqiDrawerModel(
+        {...OPENAQ_BEYOND_500, upstreamProvider: '  \n\t\u202e ', sourceName: 'OpenAQ', licenseName: '\r\n\t '},
+        {units: 'metric', nowMs: NOW_MS, timeText: '1:45 PM'}, id);
+    eq(blankFields.attributionText, 'Source: OpenAQ · OpenAQ');
+
+    // Exact boundary at AQI_ATTRIB_MAX_CHARS passes through unmodified; +1 clamps.
+    const prefix = 'Source: OpenAQ · ';
+    const exactUpstream = 'U'.repeat(60);
+    const exactLicense = 'L'.repeat(AQI_ATTRIB_MAX_CHARS - prefix.length - exactUpstream.length - 3);
+    const exactModel = aqiDrawerModel(
+        {...OPENAQ_BEYOND_500, upstreamProvider: exactUpstream, licenseName: exactLicense},
+        {units: 'metric', nowMs: NOW_MS, timeText: '1:45 PM'}, id);
+    eq(Array.from(exactModel.attributionText).length, AQI_ATTRIB_MAX_CHARS);
+    ok(!exactModel.attributionText.endsWith('…'), 'exact AQI_ATTRIB_MAX_CHARS string must not be truncated');
+
+    const overModel = aqiDrawerModel(
+        {...OPENAQ_BEYOND_500, upstreamProvider: exactUpstream, licenseName: `${exactLicense}X`},
+        {units: 'metric', nowMs: NOW_MS, timeText: '1:45 PM'}, id);
+    eq(Array.from(overModel.attributionText).length, AQI_ATTRIB_MAX_CHARS);
+    ok(overModel.attributionText.endsWith('…'), 'AQI_ATTRIB_MAX_CHARS + 1 must clamp with ellipsis');
 });
 
 test('drawer formats distances (metric/imperial, <10 vs >=10), ticks, stale pill, and all 6 health lines', () => {

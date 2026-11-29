@@ -336,6 +336,8 @@ test('menu.js AQI panel API, visibility gating, FlowLayout, and zero duplicated 
         'AQI row must never contain a WarningIcon');
     ok(!/aw-aqi-c\d/.test(menuSrc),
         'menu.js must never apply a category class aw-aqi-c{n} to the AQI slab');
+    ok(/attribLbl\.clutter_text\.line_wrap_mode\s*=\s*Pango\.WrapMode\.WORD_CHAR/.test(syncAqi),
+        'DEC-10: attribLbl must use Pango.WrapMode.WORD_CHAR so unbroken hostile tokens wrap inside 330px');
 
     // Collect every N_(...) literal from aqi.js and aqi-view.js (the 73 copy-spec msgids).
     const parseN = src => {

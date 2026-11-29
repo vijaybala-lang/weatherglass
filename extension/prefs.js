@@ -761,6 +761,25 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         statusRow.add_prefix(statusIcon);
         statusRow.add_prefix(statusSpinner);
 
+        const makeNarrowActionRow = name => {
+            const actionRow = new Adw.PreferencesRow({
+                activatable: false,
+                selectable: false,
+                visible: false,
+            });
+            actionRow.set_name(name);
+            const box = new Gtk.Box({
+                orientation: Gtk.Orientation.HORIZONTAL,
+                halign: Gtk.Align.END,
+                margin_top: 6,
+                margin_bottom: 6,
+                margin_start: 12,
+                margin_end: 12,
+            });
+            actionRow.set_child(box);
+            return { row: actionRow, box };
+        };
+
         const testBtn = new Gtk.Button({
             label: initialStrings.testAgainLabel,
             valign: Gtk.Align.CENTER,
@@ -775,9 +794,19 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
             visible: false,
         });
         removeBtn.set_name('aqi-remove-key');
-        statusRow.add_suffix(testBtn);
-        statusRow.add_suffix(removeBtn);
+        const statusBtnBox = new Gtk.Box({
+            orientation: Gtk.Orientation.HORIZONTAL,
+            spacing: 6,
+            valign: Gtk.Align.CENTER,
+            visible: false,
+        });
+        statusBtnBox.append(testBtn);
+        statusBtnBox.append(removeBtn);
+        statusRow.add_suffix(statusBtnBox);
         group.add(statusRow);
+
+        const statusActions = makeNarrowActionRow('aqi-status-actions-row');
+        group.add(statusActions.row);
 
         const confirmRow = new Adw.ActionRow({
             use_markup: false,
@@ -795,9 +824,18 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
             css_classes: ['destructive-action'],
         });
         confirmRemoveBtn.set_name('aqi-confirm-remove');
-        confirmRow.add_suffix(keepBtn);
-        confirmRow.add_suffix(confirmRemoveBtn);
+        const confirmBtnBox = new Gtk.Box({
+            orientation: Gtk.Orientation.HORIZONTAL,
+            spacing: 6,
+            valign: Gtk.Align.CENTER,
+        });
+        confirmBtnBox.append(keepBtn);
+        confirmBtnBox.append(confirmRemoveBtn);
+        confirmRow.add_suffix(confirmBtnBox);
         group.add(confirmRow);
+
+        const confirmActions = makeNarrowActionRow('aqi-confirm-actions-row');
+        group.add(confirmActions.row);
 
         const getKeyRow = new Adw.ActionRow({
             use_markup: false,
@@ -825,6 +863,32 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         group.add(creditLabel);
 
         let validationCancellable = null;
+        let narrowLayout = false;
+
+        const syncActionRows = () => {
+            const hasStatusBtns = testBtn.visible || removeBtn.visible;
+            statusBtnBox.visible = hasStatusBtns;
+            statusActions.row.visible = narrowLayout && statusRow.visible && hasStatusBtns;
+            confirmActions.row.visible = narrowLayout && confirmRow.visible;
+        };
+
+        const setNarrowLayout = narrow => {
+            if (narrowLayout === narrow)
+                return;
+            narrowLayout = narrow;
+            if (narrow) {
+                statusRow.remove(statusBtnBox);
+                statusActions.box.append(statusBtnBox);
+                confirmRow.remove(confirmBtnBox);
+                confirmActions.box.append(confirmBtnBox);
+            } else {
+                statusActions.box.remove(statusBtnBox);
+                statusRow.add_suffix(statusBtnBox);
+                confirmActions.box.remove(confirmBtnBox);
+                confirmRow.add_suffix(confirmBtnBox);
+            }
+            syncActionRows();
+        };
 
         const currentProviderId = () =>
             AQI_PROVIDER_IDS[providerRow.get_selected()] ?? 'none';
@@ -889,6 +953,7 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
                     statusSpinner.spinning = false;
                     applyBtn.visible = false;
                 }
+                syncActionRows();
             },
             setProviderStrings: (strings, enabled) => {
                 providerRow.set_subtitle(strings.providerSubtitle);
@@ -903,6 +968,7 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
             },
             setConfirmVisible: visible => {
                 confirmRow.visible = visible;
+                syncActionRows();
             },
             setBusy: active => {
                 keyRow.sensitive = !active;
@@ -952,6 +1018,7 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
                 testBtn.sensitive = !isBusy && view.canTest;
                 removeBtn.visible = view.canRemove;
                 removeBtn.sensitive = !isBusy && view.canRemove;
+                syncActionRows();
             },
             lookupKey: providerId => store.lookup(providerId),
             lookupKeyInteractive: providerId => store.lookup(providerId, { interactive: true }),
@@ -996,6 +1063,11 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
                 openUri(getKeyRow.get_root() ?? null, providerMeta.keyUrl);
         });
         if (window) {
+            const narrowBreakpoint = Adw.Breakpoint.new(
+                Adw.BreakpointCondition.parse('max-width: 400sp'));
+            narrowBreakpoint.connect('apply', () => setNarrowLayout(true));
+            narrowBreakpoint.connect('unapply', () => setNarrowLayout(false));
+            window.add_breakpoint(narrowBreakpoint);
             window.connect('close-request', () => {
                 controller.cancel();
                 store.cancel();
