@@ -64,6 +64,12 @@ export const AQI_CATEGORIES = [
 export const AQI_STALE_MS = 3 * 3600 * 1000;
 export const AQI_MAX_AGE_MS = 24 * 3600 * 1000;
 
+export function aqiCoordBucket(latitude, longitude) {
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
+        return null;
+    return `${latitude.toFixed(3)},${longitude.toFixed(3)}`;
+}
+
 export function aqiCategoryIndex(aqi) {
     if (aqi <= 50)
         return 1;
@@ -411,7 +417,7 @@ export function parseAirNow(raw, {nowMs, longitude} = {}) {
         const time = parseAirNowTime(record, longitude);
         if (!time)
             continue;
-        if (Number.isFinite(nowMs) && nowMs - time.observedEpochMs > AQI_MAX_AGE_MS)
+        if (Number.isFinite(nowMs) && nowMs - time.observedEpochMs >= AQI_MAX_AGE_MS)
             continue;
 
         const aqi = Math.round(rawAqi);
@@ -497,7 +503,7 @@ export function rankOpenAqStations(raw, {nowMs, latitude, longitude} = {}) {
         const lastMs = Date.parse(utcStr);
         if (!Number.isFinite(lastMs))
             continue;
-        if (Number.isFinite(nowMs) && nowMs - lastMs > AQI_MAX_AGE_MS)
+        if (Number.isFinite(nowMs) && nowMs - lastMs >= AQI_MAX_AGE_MS)
             continue;
 
         const rawSensors = loc?.sensors;
@@ -589,7 +595,7 @@ export function joinOpenAqLatest(raw, station, {nowMs} = {}) {
         const observedMs = Date.parse(utcStr);
         if (!Number.isFinite(observedMs))
             continue;
-        if (Number.isFinite(nowMs) && nowMs - observedMs > AQI_MAX_AGE_MS)
+        if (Number.isFinite(nowMs) && nowMs - observedMs >= AQI_MAX_AGE_MS)
             continue;
 
         const localStr = item?.datetime?.local;
@@ -685,7 +691,7 @@ export function withFreshness(aqi, nowMs) {
     if (!aqi || !Number.isFinite(aqi.observedEpochMs) || !Number.isFinite(nowMs))
         return null;
     const ageMs = nowMs - aqi.observedEpochMs;
-    if (ageMs > AQI_MAX_AGE_MS)
+    if (ageMs >= AQI_MAX_AGE_MS)
         return null;
     return {...aqi, isStale: ageMs >= AQI_STALE_MS};
 }

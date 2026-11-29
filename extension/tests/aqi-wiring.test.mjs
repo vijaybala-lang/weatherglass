@@ -6,9 +6,11 @@ import { calls, route, reset } from './soup-mock.mjs';
 import { file, test, eq, ok, report } from './harness.mjs';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
+import { aqiCoordBucket } from '../aqi.js';
+import { AqiPanelState } from '../aqi-view.js';
 import { AqiClient } from '../aqi-client.js';
 import { AqiSecretStore } from '../aqi-secret.js';
-import { PINNED_NOW_MS, CANARY_KEYS, LOCATIONS, AN_SEA_2P } from './aqi-fixtures.mjs';
+import { PINNED_NOW_MS, CANARY_KEYS, LOCATIONS, AN_SEA_2P, AN_EMPTY } from './aqi-fixtures.mjs';
 
 file('aqi-wiring');
 
@@ -497,6 +499,330 @@ await testAsync('wiring integration: AirNow happy path, invalidate + re-resolve,
     const r3 = await pending;
     eq(r3.status, 'superseded');
     eq(r3.aqi, null);
+    reset();
+});
+
+/* -- Live WeatherCoordinator runtime tests (extracted from extension.js) */
+
+function loadWeatherCoordinatorClass({
+    WeatherClientCtor,
+    AqiClientCtor,
+    AqiSecretStoreCtor,
+    logFn,
+    logErrorFn,
+}) {
+    const src = `class WeatherCoordinator {${coordinatorBody}}\nreturn WeatherCoordinator;`;
+    const factory = new Function(
+        'GLib', 'WeatherClient', 'AqiClient', 'AqiSecretStore', 'aqiCoordBucket', 'log', 'logError',
+        src,
+    );
+    return factory(
+        GLib, WeatherClientCtor, AqiClientCtor, AqiSecretStoreCtor, aqiCoordBucket, logFn, logErrorFn,
+    );
+}
+
+function makeFakeSettings(overrides = {}) {
+    const map = {
+        provider: 'open-meteo',
+        'om-model': 'best_match',
+        'auto-location': false,
+        'location-latitude': LOCATIONS.seattle.lat,
+        'location-longitude': LOCATIONS.seattle.lon,
+        'location-country-code': 'US',
+        'location-name': 'Seattle',
+        'refresh-minutes': 15,
+        'aqi-provider': 'airnow',
+        'aqi-credentials-rev': 0,
+        ...overrides,
+    };
+    return {
+        map,
+        get_string: k => String(map[k]),
+        get_boolean: k => Boolean(map[k]),
+        get_double: k => Number(map[k]),
+        get_int: k => Number(map[k]),
+    };
+}
+
+function waitMs(ms) {
+    return new Promise(resolve => {
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+            resolve();
+            return GLib.SOURCE_REMOVE;
+        });
+    });
+}
+
+function makeCoordinatorHarness({
+    settingsOverrides = {},
+    weatherFetchImpl = null,
+    secretMode = 'ok',
+    clockStart = PINNED_NOW_MS,
+} = {}) {
+    let nowMs = clockStart;
+    const modeRef = { current: secretMode };
+    const { fake: fakeSecret } = createFakeSecret(modeRef);
+    const logs = [];
+    const errorLogs = [];
+    const dataEvents = [];
+    const errorEvents = [];
+    const aqiEvents = [];
+
+    class FakeWeatherClient {
+        constructor(providerId, model) {
+            this.providerId = providerId;
+            this.model = model;
+            this.destroyed = false;
+        }
+
+        async fetch(opts) {
+            if (weatherFetchImpl)
+                return weatherFetchImpl(opts);
+            return {
+                latitude: opts.latitude,
+                longitude: opts.longitude,
+                current: { temp: 14, code: 1, isDay: true, wind: 10, timeIso: '2026-11-27T14:00' },
+                daily: [],
+                hourly: {},
+                alerts: [],
+            };
+        }
+
+        destroy() {
+            this.destroyed = true;
+        }
+    }
+
+    class ClockedAqiClient extends AqiClient {
+        constructor() {
+            super({ now: () => nowMs, timeoutSec: 10 });
+        }
+    }
+
+    class InjectedSecretStore extends AqiSecretStore {
+        constructor() {
+            super({ loadSecret: async () => fakeSecret });
+        }
+    }
+
+    const WeatherCoordinator = loadWeatherCoordinatorClass({
+        WeatherClientCtor: FakeWeatherClient,
+        AqiClientCtor: ClockedAqiClient,
+        AqiSecretStoreCtor: InjectedSecretStore,
+        logFn: msg => logs.push(String(msg)),
+        logErrorFn: (err, prefix) => errorLogs.push(`${prefix}: ${err}`),
+    });
+
+    const settings = makeFakeSettings(settingsOverrides);
+    const coordinator = new WeatherCoordinator(settings);
+    coordinator.onData((data, isAuto) => dataEvents.push({ data, isAuto }));
+    coordinator.onError(err => errorEvents.push(err));
+    coordinator.onAqi(res => aqiEvents.push(res));
+
+    return {
+        coordinator,
+        settings,
+        modeRef,
+        logs,
+        errorLogs,
+        dataEvents,
+        errorEvents,
+        aqiEvents,
+        advance(deltaMs) { nowMs += deltaMs; },
+        setNow(ms) { nowMs = ms; },
+    };
+}
+
+await testAsync('runtime WeatherCoordinator: fetch() delivers weather before hung AQI and weather failure never touches AQI', async () => {
+    reset();
+    route(/www\.airnowapi\.org/, { hang: true });
+
+    const h = makeCoordinatorHarness();
+    await h.coordinator.fetch(false);
+    eq(h.dataEvents.length, 1, 'weather onData must resolve while AQI hangs: ');
+    eq(h.aqiEvents.length, 0, 'hung AQI must not block fetch() completion: ');
+    eq(h.errorEvents.length, 0);
+    h.coordinator.destroy();
+
+    // Weather failure fires onError without calling _resolveAqi or logging any AQI line
+    reset();
+    const hFail = makeCoordinatorHarness({
+        weatherFetchImpl: async () => {
+            throw new Error('weather upstream down');
+        },
+    });
+    await hFail.coordinator.fetch(false);
+    eq(hFail.dataEvents.length, 0);
+    eq(hFail.errorEvents.length, 1);
+    eq(hFail.aqiEvents.length, 0);
+    eq(hFail.logs.length, 0);
+    eq(calls.length, 0, 'weather failure must issue zero AQI HTTP calls: ');
+    hFail.coordinator.destroy();
+    reset();
+});
+
+await testAsync('runtime WeatherCoordinator: requestManualRefresh() sets single-shot _aqiForce and bypasses 30-min cache after 5 min', async () => {
+    reset();
+    route(/www\.airnowapi\.org/, { status: 200, body: AN_SEA_2P });
+
+    const h = makeCoordinatorHarness();
+    await h.coordinator.fetch(false);
+    await waitMs(15);
+    eq(h.aqiEvents.length, 1);
+    eq(h.aqiEvents[0].status, 'ok');
+    eq(calls.length, 1);
+
+    // Periodic fetch at +10 min stays cached (force=false)
+    h.advance(10 * 60 * 1000);
+    await h.coordinator.fetch(false);
+    await waitMs(15);
+    eq(calls.length, 1, 'periodic fetch inside 30 min must use cache: ');
+    eq(h.aqiEvents.length, 2);
+
+    // requestManualRefresh() at +10 min sets single-shot _aqiForce=true -> refetches!
+    h.coordinator.requestManualRefresh();
+    await waitMs(20);
+    eq(calls.length, 2, 'requestManualRefresh() after 5 min must force AQI refetch: ');
+    eq(h.aqiEvents.length, 3);
+
+    // Subsequent periodic fetch at +16 min does NOT inherit stale _aqiForce=true
+    h.advance(6 * 60 * 1000);
+    await h.coordinator.fetch(false);
+    await waitMs(15);
+    eq(calls.length, 2, '_aqiForce must be single-shot and reset to false after one resolve: ');
+
+    // Status-change-only logging: repeated 'ok' emits exactly one log line and zero logError
+    eq(h.logs.length, 1, 'identical ok statuses must log only once: ');
+    eq(h.logs[0], 'Weatherglass: air quality ok');
+    eq(h.errorLogs.length, 0);
+
+    h.coordinator.destroy();
+    reset();
+});
+
+await testAsync('runtime WeatherCoordinator: refreshAqi() invalidates auth pause and logs only on status transitions', async () => {
+    reset();
+    route(/www\.airnowapi\.org/, { status: 401, body: 'Unauthorized' });
+
+    const h = makeCoordinatorHarness();
+    // refreshAqi() before first weather fetch is a clean no-op
+    h.coordinator.refreshAqi();
+    await waitMs(15);
+    eq(calls.length, 0);
+    eq(h.aqiEvents.length, 0);
+
+    // First weather fetch -> AQI hits 401 -> auth-failed pause
+    await h.coordinator.fetch(false);
+    await waitMs(15);
+    eq(h.aqiEvents.length, 1);
+    eq(h.aqiEvents[0].status, 'auth-failed');
+    eq(h.logs.join('|'), 'Weatherglass: air quality auth-failed');
+    eq(h.errorLogs.length, 0);
+
+    // Credentials rev bumps -> refreshAqi() invalidates pause and recovers to 'ok'
+    reset();
+    route(/www\.airnowapi\.org/, { status: 200, body: AN_SEA_2P });
+    h.coordinator.refreshAqi();
+    await waitMs(15);
+    eq(h.aqiEvents.length, 2);
+    eq(h.aqiEvents[1].status, 'ok');
+    eq(h.aqiEvents[1].aqi.aqi, 42);
+
+    // Provider switched to 'none' -> refreshAqi() delivers 'off' with null aqi
+    h.settings.map['aqi-provider'] = 'none';
+    h.coordinator.refreshAqi();
+    await waitMs(15);
+    eq(h.aqiEvents.length, 3);
+    eq(h.aqiEvents[2].status, 'off');
+    eq(h.aqiEvents[2].aqi, null);
+    eq(JSON.stringify(h.logs), JSON.stringify([
+        'Weatherglass: air quality auth-failed',
+        'Weatherglass: air quality ok',
+        'Weatherglass: air quality off',
+    ]));
+    eq(h.errorLogs.length, 0);
+
+    h.coordinator.destroy();
+    reset();
+});
+
+await testAsync('runtime WeatherCoordinator + AqiPanelState (B-3): city switch clears SF AQI immediately and drops in-flight race', async () => {
+    reset();
+    const panel = new AqiPanelState({ now: () => PINNED_NOW_MS });
+    let menuOpen = false;
+
+    const h = makeCoordinatorHarness({
+        settingsOverrides: {
+            'location-latitude': 37.7749,
+            'location-longitude': -122.4194,
+            'location-name': 'San Francisco',
+        },
+    });
+    h.coordinator.onData(data => {
+        panel.setLocation(data.latitude, data.longitude);
+    });
+    h.coordinator.onAqi(({ status, aqi }) => {
+        if (status === 'off')
+            panel.clearAqi();
+        else
+            panel.setAqi(aqi, { defer: menuOpen });
+    });
+
+    // 1. Load San Francisco with AirNow AQI 42.
+    route(c => c.url.includes('latitude=37.7749'), { status: 200, body: AN_SEA_2P });
+    await h.coordinator.fetch(false);
+    await waitMs(15);
+    ok(panel.aqi !== null && panel.aqi.aqi === 42, 'San Francisco AQI must be shown');
+
+    // 2. Open menu, switch city to Tokyo (AirNow returns [] -> no-coverage).
+    menuOpen = true;
+    panel.flushAqi();
+    reset();
+    route(c => c.url.includes('latitude=35.6762'), { status: 200, body: AN_EMPTY });
+    h.settings.map['location-latitude'] = 35.6762;
+    h.settings.map['location-longitude'] = 139.6503;
+    h.settings.map['location-name'] = 'Tokyo';
+    await h.coordinator.fetch(true);
+    // Immediately after render (before AQI settles), SF AQI must already be gone!
+    eq(panel.aqi, null, 'B-3: Tokyo render must clear San Francisco AQI immediately: ');
+    eq(panel.pending, null);
+
+    await waitMs(15);
+    eq(panel.aqi, null, 'B-3: Tokyo no-coverage with menu open must never keep SF AQI: ');
+    eq(panel.pending, null);
+
+    // 3. Slow SF AQI in-flight when user switches to Tokyo -> SF late result must be dropped!
+    reset();
+    menuOpen = false;
+    route(c => c.url.includes('latitude=37.7749'), { status: 200, body: AN_SEA_2P, delayMs: 60 });
+    route(c => c.url.includes('latitude=35.6762'), { status: 200, body: AN_EMPTY, delayMs: 5 });
+    h.settings.map['location-latitude'] = 37.7749;
+    h.settings.map['location-longitude'] = -122.4194;
+    await h.coordinator.fetch(true);
+    await waitMs(10);
+    h.settings.map['location-latitude'] = 35.6762;
+    h.settings.map['location-longitude'] = 139.6503;
+    await h.coordinator.fetch(true);
+    await waitMs(80);
+    eq(panel.aqi, null, 'B-3: late SF AQI must never land on Tokyo card: ');
+
+    h.coordinator.destroy();
+    reset();
+});
+
+await testAsync('runtime WeatherCoordinator: destroy() during hung AQI cancels client/store and ignores late result', async () => {
+    reset();
+    route(/www\.airnowapi\.org/, { hang: true });
+
+    const h = makeCoordinatorHarness();
+    await h.coordinator.fetch(false);
+    await waitMs(15);
+    eq(calls.length, 1);
+
+    h.coordinator.destroy();
+    await waitMs(20);
+    eq(h.aqiEvents.length, 0, 'destroyed coordinator must not deliver late AQI callback: ');
+    eq(h.errorLogs.length, 0);
     reset();
 });
 

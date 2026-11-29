@@ -10,6 +10,8 @@ import {
     AQI_STALE_MS,
     AQI_MAX_AGE_MS,
     aqiCategoryIndex,
+    aqiCoordBucket,
+    withFreshness,
 } from './aqi.js';
 
 const N_ = s => s;
@@ -418,16 +420,17 @@ export function aqiPrefsStrings(providerId = 'none', _ = N_) {
  * View model for the Preferences key status row across the nine AQI_KEY_STATES (P-12..P-20).
  *
  * @param {string} state one of AQI_KEY_STATES
- * @param {{ providerId?: 'airnow'|'openaq', place?: string }} opts
+ * @param {{ providerId?: 'airnow'|'openaq', place?: string, hasStoredKey?: boolean }} opts
  * @param {(s: string) => string} _ gettext translator
  * @returns {{ icon: string|null, spinner: boolean, title: string, subtitle: string,
  *             canTest: boolean, canRemove: boolean, entryError: boolean }}
  */
-export function aqiKeyStatusView(state, {providerId = 'airnow', place = ''} = {}, _ = N_) {
+export function aqiKeyStatusView(state, {providerId = 'airnow', place = '', hasStoredKey = false} = {}, _ = N_) {
     const meta = AQI_PROVIDERS[providerId] || AQI_PROVIDERS.airnow;
     const provider = meta.name;
     const host = meta.host;
     const other = meta.id === 'airnow' ? AQI_PROVIDERS.openaq.name : AQI_PROVIDERS.airnow.name;
+    const stored = Boolean(hasStoredKey);
 
     switch (state) {
     case 'required':
@@ -487,7 +490,7 @@ export function aqiKeyStatusView(state, {providerId = 'airnow', place = ''} = {}
             title: _(S.keyInvalidTitle),
             subtitle: fill(_(S.keyInvalidSub), {provider}),
             canTest: false,
-            canRemove: false,
+            canRemove: stored,
             entryError: true,
         };
     case 'rate-limited':
@@ -516,11 +519,339 @@ export function aqiKeyStatusView(state, {providerId = 'airnow', place = ''} = {}
             spinner: false,
             title: _(S.keyKeyringTitle),
             subtitle: _(S.keyKeyringSub),
-            canTest: false,
-            canRemove: false,
+            canTest: stored,
+            canRemove: stored,
             entryError: false,
         };
     default:
         throw new RangeError(`unknown AQI key state: ${state}`);
+    }
+}
+
+/* -- Shell-free panel AQI state machine (consumed by menu.js) ---------- */
+
+export class AqiPanelState {
+    constructor({now = () => Date.now()} = {}) {
+        this._now = now;
+        this.aqi = null;
+        this.pending = null;
+        this.expandedKey = null;
+        this.coordBucket = null;
+    }
+
+    toggleExpanded(key) {
+        this.expandedKey = this.expandedKey === key ? null : key;
+        return this.expandedKey;
+    }
+
+    syncFreshness(nowMs = this._now()) {
+        if (!this.aqi)
+            return null;
+        const fresh = withFreshness(this.aqi, nowMs);
+        if (!fresh) {
+            this.aqi = null;
+            if (this.expandedKey === 'aqi')
+                this.expandedKey = null;
+            return null;
+        }
+        return fresh;
+    }
+
+    setLocation(latitude, longitude) {
+        const nextBucket = aqiCoordBucket(latitude, longitude);
+        const changed = this.coordBucket !== null &&
+            nextBucket !== null &&
+            nextBucket !== this.coordBucket;
+        if (nextBucket !== null)
+            this.coordBucket = nextBucket;
+        if (changed) {
+            this.aqi = null;
+            this.pending = null;
+            if (this.expandedKey === 'aqi')
+                this.expandedKey = null;
+        }
+        return changed;
+    }
+
+    setAqi(aqi, {defer = false, nowMs = this._now()} = {}) {
+        const next = aqi && withFreshness(aqi, nowMs) ? aqi : null;
+        if (defer && (this.aqi === null) !== (next === null)) {
+            this.pending = {aqi: next};
+            return false;
+        }
+        this.pending = null;
+        const appearingOrRemoving = (this.aqi === null) !== (next === null);
+        this.aqi = next;
+        if (appearingOrRemoving && this.expandedKey === 'aqi')
+            this.expandedKey = null;
+        return true;
+    }
+
+    flushAqi(nowMs = this._now()) {
+        if (this.pending !== null) {
+            const next = this.pending.aqi;
+            this.pending = null;
+            const appearingOrRemoving = (this.aqi === null) !== (next === null);
+            this.aqi = next;
+            if (appearingOrRemoving && this.expandedKey === 'aqi')
+                this.expandedKey = null;
+        }
+        return this.syncFreshness(nowMs);
+    }
+
+    clearAqi() {
+        this.pending = null;
+        this.aqi = null;
+        if (this.expandedKey === 'aqi')
+            this.expandedKey = null;
+    }
+}
+
+/* -- Shell-free Preferences key-lifecycle controller (prefs.js) -------- */
+
+export function stripAqiKey(text) {
+    return String(text).replace(/[\s•]+/g, '');
+}
+
+export class AqiPrefsController {
+    constructor(deps) {
+        this._deps = deps;
+        this._opGen = 0;
+        this._busy = false;
+        this._hasStoredKey = false;
+        this._statusState = 'required';
+        this._confirmVisible = false;
+    }
+
+    get busy() {
+        return this._busy;
+    }
+
+    get hasStoredKey() {
+        return this._hasStoredKey;
+    }
+
+    get statusState() {
+        return this._statusState;
+    }
+
+    get confirmVisible() {
+        return this._confirmVisible;
+    }
+
+    _tr() {
+        return this._deps.translate || N_;
+    }
+
+    syncApplyButton() {
+        const raw = this._deps.getEntryText();
+        const hasDraft = raw !== AQI_KEY_MASK && stripAqiKey(raw).length > 0;
+        this._deps.setApplyState({
+            visible: !this._busy && hasDraft,
+            sensitive: !this._busy && hasDraft,
+        });
+    }
+
+    _setBusy(active) {
+        this._busy = active;
+        this._deps.setBusy(active);
+        this.syncApplyButton();
+    }
+
+    _setConfirm(visible) {
+        this._confirmVisible = visible;
+        this._deps.setConfirmVisible(visible);
+    }
+
+    _applyStatus(state) {
+        const providerId = this._deps.getProviderId();
+        if (providerId === 'none')
+            return;
+        this._statusState = state;
+        const view = aqiKeyStatusView(state, {
+            providerId,
+            place: this._deps.getPlace(),
+            hasStoredKey: this._hasStoredKey,
+        }, this._tr());
+        this._deps.applyStatusView(state, view, this._busy);
+        this.syncApplyButton();
+    }
+
+    onEntryChanged() {
+        this._deps.setEntryError(false);
+        this.syncApplyButton();
+    }
+
+    requestRemove() {
+        if (!this._busy)
+            this._setConfirm(true);
+    }
+
+    cancelRemove() {
+        this._setConfirm(false);
+    }
+
+    cancel() {
+        this._opGen++;
+        this._busy = false;
+        this._deps.cancelValidation();
+        this._deps.cancelStore();
+    }
+
+    async loadProvider(providerId) {
+        const gen = ++this._opGen;
+        this._deps.cancelValidation();
+        this._deps.cancelStore();
+        this._hasStoredKey = false;
+        this._setBusy(false);
+        this._setConfirm(false);
+        this._deps.setEntryError(false);
+
+        const strings = aqiPrefsStrings(providerId, this._tr());
+        const enabled = providerId !== 'none';
+        this._deps.setProviderStrings(strings, enabled);
+        this._deps.setProviderVisible(enabled);
+
+        if (!enabled)
+            return;
+
+        this._deps.setEntryText('');
+        this._applyStatus('required');
+
+        const found = await this._deps.lookupKey(providerId);
+        if (gen !== this._opGen)
+            return;
+        if (found.status === 'ok' || found.status === 'locked') {
+            this._hasStoredKey = true;
+            this._deps.setEntryText(AQI_KEY_MASK);
+            this._applyStatus('stored');
+        } else if (found.status === 'missing') {
+            this._hasStoredKey = false;
+            this._deps.setEntryText('');
+            this._applyStatus('required');
+        } else {
+            this._hasStoredKey = false;
+            this._deps.setEntryText('');
+            this._applyStatus('keyring');
+        }
+    }
+
+    async runTestAgain() {
+        const providerId = this._deps.getProviderId();
+        if (providerId === 'none' || this._busy)
+            return;
+        const gen = ++this._opGen;
+        this._setConfirm(false);
+        this._deps.setEntryError(false);
+        this._setBusy(true);
+        this._applyStatus('testing');
+
+        const found = await this._deps.lookupKeyInteractive(providerId);
+        if (gen !== this._opGen)
+            return;
+        if (found.status === 'missing') {
+            this._hasStoredKey = false;
+            this._setBusy(false);
+            this._deps.setEntryText('');
+            this._applyStatus('required');
+            return;
+        }
+        if (found.status !== 'ok') {
+            this._setBusy(false);
+            this._applyStatus('keyring');
+            return;
+        }
+        const rawStored = found.key;
+        const storedKey = typeof rawStored === 'string' ? rawStored.trim() : '';
+        if (!storedKey) {
+            this._hasStoredKey = false;
+            this._setBusy(false);
+            this._deps.setEntryText('');
+            this._applyStatus('required');
+            return;
+        }
+
+        const result = await this._deps.validateKey(providerId, storedKey);
+        if (gen !== this._opGen)
+            return;
+        this._setBusy(false);
+        if (result.outcome === 'valid') {
+            this._deps.bumpRev();
+            this._deps.setEntryText(AQI_KEY_MASK);
+            this._applyStatus(result.coverage === 'none' ? 'no-station' : 'verified');
+        } else if (result.outcome === 'invalid') {
+            this._applyStatus('invalid');
+        } else {
+            this._applyStatus(result.outcome);
+        }
+    }
+
+    async runSubmit() {
+        const providerId = this._deps.getProviderId();
+        if (providerId === 'none' || this._busy)
+            return;
+        const raw = this._deps.getEntryText();
+        if (raw === AQI_KEY_MASK) {
+            await this.runTestAgain();
+            return;
+        }
+        const clean = stripAqiKey(raw);
+        if (!clean)
+            return;
+
+        const gen = ++this._opGen;
+        this._setConfirm(false);
+        this._deps.setEntryError(false);
+        this._setBusy(true);
+        this._applyStatus('testing');
+
+        const result = await this._deps.validateKey(providerId, clean);
+        if (gen !== this._opGen)
+            return;
+        if (result.outcome === 'invalid') {
+            this._setBusy(false);
+            this._applyStatus('invalid');
+            return;
+        }
+
+        const saved = await this._deps.storeKey(providerId, clean);
+        if (gen !== this._opGen)
+            return;
+        this._setBusy(false);
+        if (saved.status !== 'ok') {
+            this._applyStatus('keyring');
+            return;
+        }
+        this._hasStoredKey = true;
+        this._deps.bumpRev();
+        this._deps.setEntryText(AQI_KEY_MASK);
+        if (result.outcome === 'valid')
+            this._applyStatus(result.coverage === 'none' ? 'no-station' : 'verified');
+        else
+            this._applyStatus(result.outcome);
+    }
+
+    async runRemove() {
+        const providerId = this._deps.getProviderId();
+        if (providerId === 'none' || this._busy)
+            return;
+        const gen = ++this._opGen;
+        this._deps.cancelValidation();
+        this._setConfirm(false);
+        this._setBusy(true);
+
+        const removed = await this._deps.clearKey(providerId);
+        if (gen !== this._opGen)
+            return;
+        this._setBusy(false);
+        if (removed.status === 'ok' || removed.status === 'missing') {
+            this._hasStoredKey = false;
+            this._deps.bumpRev();
+            this._deps.setEntryError(false);
+            this._deps.setEntryText('');
+            this._applyStatus('required');
+        } else {
+            this._applyStatus('keyring');
+        }
     }
 }

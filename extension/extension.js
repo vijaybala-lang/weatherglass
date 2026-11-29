@@ -16,6 +16,7 @@ import { WeatherIcon, WarningIcon } from './animation.js';
 import { ForecastPanel } from './menu.js';
 import { WeatherClient, deriveScene, fmtTemp, alertsWithinHours,
          ensureDesktopEntry, removeDesktopEntry } from './weather.js';
+import { aqiCoordBucket } from './aqi.js';
 import { AqiClient } from './aqi-client.js';
 import { AqiSecretStore } from './aqi-secret.js';
 import { moonPhase } from './moon.js';
@@ -220,6 +221,9 @@ class WeatherCoordinator {
             getKey: id => this._secrets.lookup(id),
         });
         if (result.status === 'superseded' || !this._onAqi)
+            return;
+        if (this._data &&
+            aqiCoordBucket(this._data.latitude, this._data.longitude) !== aqiCoordBucket(latitude, longitude))
             return;
         if (result.status !== this._lastAqiStatus) {
             this._lastAqiStatus = result.status;

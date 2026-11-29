@@ -19,7 +19,7 @@ import {
 } from './chart.js';
 import { sceneFor, variantForCode, fmtTemp, dayName, daySlice, nowFracIn, sunGeometry,
          alertsForDay, alertOverlapsDay, compactAlertSummary, alertUrl } from './weather.js';
-import { aqiCollapsedModel, aqiDrawerModel } from './aqi-view.js';
+import { AqiPanelState, aqiCollapsedModel, aqiDrawerModel } from './aqi-view.js';
 
 const SKY_FRAME_INTERVAL_MS = 50;         // sky: 20 fps is plenty
 const STATIC_TIME = 1.1;                  // frame that makes static mini icons look lively
@@ -388,11 +388,9 @@ export class ForecastPanel {
         this._ghostIcons = [];
         this._tabButtons = {};
         this._alertRows = [];            // [{actor, head, body, arrow, alert}], rebuilt per render
-        this._expandedKey = null;        // single open slot (alert.id | 'aqi' | null)
+        this._aqiState = new AqiPanelState();
         this._alertsSeedKey = '';        // id set the default expansion seeded
         this._showAllAlerts = false;     // past the 3-row cap
-        this._aqi = null;                // NormalizedAqi | null
-        this._aqiPending = null;         // { aqi } parked while menu is open
         this._aqiBadgeFill = '';         // active aw-aqi-f{1..6} class on badge
         this._is24Hour = false;          // chart hours + city clock (setter drives)
         this._textScale = 1;           // 'data-text' emphasis (setter drives)
@@ -816,8 +814,15 @@ export class ForecastPanel {
         }
     }
 
+    get _expandedKey() { return this._aqiState.expandedKey; }
+    set _expandedKey(key) { this._aqiState.expandedKey = key; }
+    get _aqi() { return this._aqiState.aqi; }
+    set _aqi(val) { this._aqiState.aqi = val; }
+    get _aqiPending() { return this._aqiState.pending; }
+    set _aqiPending(val) { this._aqiState.pending = val; }
+
     _toggleExpanded(key) {
-        this._expandedKey = this._expandedKey === key ? null : key;
+        this._aqiState.toggleExpanded(key);
         this._applyExpanded();
         this._skyArea.queue_repaint();
         this._chart.queue_repaint();
@@ -830,14 +835,25 @@ export class ForecastPanel {
             body.visible = open;
             arrow.icon_name = open ? 'pan-up-symbolic' : 'pan-down-symbolic';
         }
+        const nowMs = Date.now();
+        const hadAqi = this._aqi !== null;
+        const fresh = this._aqiState.syncFreshness(nowMs);
+        if (hadAqi && !fresh) {
+            this._aqiBody.destroy_all_children();
+            this._aqiBody.visible = false;
+            this._aqiArrow.icon_name = 'pan-down-symbolic';
+            this._aqiBox.visible = false;
+            this._syncAlerts();
+            return;
+        }
         const aqiOpen = this._expandedKey === 'aqi';
         this._aqiBody.visible = aqiOpen;
         this._aqiArrow.icon_name = aqiOpen ? 'pan-up-symbolic' : 'pan-down-symbolic';
-        if (this._aqi) {
-            const model = aqiCollapsedModel(this._aqi, {
-                nowMs: Date.now(),
+        if (fresh) {
+            const model = aqiCollapsedModel(fresh, {
+                nowMs,
                 expanded: aqiOpen,
-                timeText: this._alertTime(this._aqi.observedAtIso),
+                timeText: this._alertTime(fresh.observedAtIso),
             }, _);
             this._aqiHead.set_accessible_name(model.accessibleName);
         }
@@ -872,14 +888,15 @@ export class ForecastPanel {
 
     _syncAqi() {
         this._aqiBody.destroy_all_children();
-        const aqi = this._aqi;
+        const nowMs = Date.now();
+        const aqi = this._aqiState.syncFreshness(nowMs);
         if (!aqi) {
             this._aqiBody.visible = false;
             this._aqiArrow.icon_name = 'pan-down-symbolic';
+            this._aqiBox.visible = false;
             this._syncAlerts();
             return;
         }
-        const nowMs = Date.now();
         const timeText = this._alertTime(aqi.observedAtIso);
         const units = this._state ? this._state.units : 'metric';
         const expanded = this._expandedKey === 'aqi';
@@ -1088,16 +1105,8 @@ export class ForecastPanel {
     }
 
     setAqi(aqi, { defer = false } = {}) {
-        const next = aqi ?? null;
-        if (defer && (this._aqi === null) !== (next === null)) {
-            this._aqiPending = { aqi: next };
+        if (!this._aqiState.setAqi(aqi, { defer }))
             return;
-        }
-        this._aqiPending = null;
-        const appearingOrRemoving = (this._aqi === null) !== (next === null);
-        this._aqi = next;
-        if (appearingOrRemoving && this._expandedKey === 'aqi')
-            this._expandedKey = null;
         this._syncAqi();
         if (this._state) {
             this._skyArea.queue_repaint();
@@ -1107,14 +1116,7 @@ export class ForecastPanel {
     }
 
     flushAqi() {
-        if (this._aqiPending !== null) {
-            const next = this._aqiPending.aqi;
-            this._aqiPending = null;
-            const appearingOrRemoving = (this._aqi === null) !== (next === null);
-            this._aqi = next;
-            if (appearingOrRemoving && this._expandedKey === 'aqi')
-                this._expandedKey = null;
-        }
+        this._aqiState.flushAqi();
         this._syncAqi();
         if (this._state) {
             this._skyArea.queue_repaint();
@@ -1124,10 +1126,7 @@ export class ForecastPanel {
     }
 
     clearAqi() {
-        this._aqiPending = null;
-        this._aqi = null;
-        if (this._expandedKey === 'aqi')
-            this._expandedKey = null;
+        this._aqiState.clearAqi();
         this._syncAqi();
         if (this._state) {
             this._skyArea.queue_repaint();
@@ -1480,6 +1479,7 @@ export class ForecastPanel {
     /** state = {current, daily, hourly, currentIso, units, windy, effective,
      *           windKmh, updated, dark, shellDark, latitude, longitude} */
     render(state) {
+        this._aqiState.setLocation(state.latitude, state.longitude);
         this._state = state;
         if (state.dark !== undefined)
             this._dark = state.dark;

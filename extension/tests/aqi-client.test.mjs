@@ -1334,6 +1334,108 @@ await testAsync('(11) validateAqiKey covers 200, 401, 403, 429, hung, AN-XML-ERR
     assertNoActiveTimeoutSources('validateAqiKey cancelled');
 });
 
+await testAsync('(11b) B-4 validateAqiKey AirNow applies 50-mile fallback inside NA box and skips it outside', async () => {
+    // Rural Montana: DC validation 200, Montana d=25 returns [], Montana d=50 returns AN_SEA_2P -> coverage ok.
+    route(call => call.url.includes('latitude=38.8951'), {status: 200, body: AN_SEA_2P});
+    route(call => call.url.includes('latitude=47.0527') && call.url.includes('distance=25'),
+        {status: 200, body: AN_EMPTY});
+    route(call => call.url.includes('latitude=47.0527') && call.url.includes('distance=50'),
+        {status: 200, body: AN_SEA_2P});
+    const ruralOk = await validateAqiKey('airnow', AIRNOW_KEY, {
+        coords: {latitude: LOCATIONS.rural_montana.lat, longitude: LOCATIONS.rural_montana.lon},
+        nowMs: PINNED_NOW_MS,
+    });
+    eq(ruralOk.outcome, 'valid');
+    eq(ruralOk.coverage, 'ok', 'rural Montana 50-mile fallback must report coverage ok: ');
+    eq(calls.length, 3);
+    ok(calls[1].url.includes('distance=25'));
+    ok(calls[2].url.includes('distance=50'));
+
+    // Rural Montana where both 25 mi and 50 mi return [] -> 3 requests, coverage none.
+    reset();
+    route(call => call.url.includes('latitude=38.8951'), {status: 200, body: AN_SEA_2P});
+    route(call => call.url.includes('latitude=47.0527'), {status: 200, body: AN_EMPTY});
+    const ruralNone = await validateAqiKey('airnow', AIRNOW_KEY, {
+        coords: {latitude: LOCATIONS.rural_montana.lat, longitude: LOCATIONS.rural_montana.lon},
+        nowMs: PINNED_NOW_MS,
+    });
+    eq(ruralNone.outcome, 'valid');
+    eq(ruralNone.coverage, 'none');
+    eq(calls.length, 3);
+    ok(calls[1].url.includes('distance=25'));
+    ok(calls[2].url.includes('distance=50'));
+
+    // Rural Montana where 25 mi returns non-empty all-missing (-1) -> no 50 mi retry, coverage none.
+    reset();
+    route(call => call.url.includes('latitude=38.8951'), {status: 200, body: AN_SEA_2P});
+    route(call => call.url.includes('latitude=47.0527'), {status: 200, body: AN_ALL_MISSING});
+    const ruralMissing = await validateAqiKey('airnow', AIRNOW_KEY, {
+        coords: {latitude: LOCATIONS.rural_montana.lat, longitude: LOCATIONS.rural_montana.lon},
+        nowMs: PINNED_NOW_MS,
+    });
+    eq(ruralMissing.outcome, 'valid');
+    eq(ruralMissing.coverage, 'none');
+    eq(calls.length, 2);
+
+    // Outside NA box (Tokyo): single coverage probe at distance=25, no 50 mi retry -> coverage none.
+    reset();
+    route(call => call.url.includes('latitude=38.8951'), {status: 200, body: AN_SEA_2P});
+    route(call => call.url.includes('latitude=35.6762'), {status: 200, body: AN_EMPTY});
+    const tokyoNone = await validateAqiKey('airnow', AIRNOW_KEY, {
+        coords: {latitude: 35.6762, longitude: 139.6503},
+        nowMs: PINNED_NOW_MS,
+    });
+    eq(tokyoNone.outcome, 'valid');
+    eq(tokyoNone.coverage, 'none');
+    eq(calls.length, 2);
+    ok(calls[1].url.includes('distance=25'));
+
+    // Rural Montana where 50 mi fallback returns HTTP 500 -> outcome valid, coverage unknown.
+    reset();
+    route(call => call.url.includes('latitude=38.8951'), {status: 200, body: AN_SEA_2P});
+    route(call => call.url.includes('latitude=47.0527') && call.url.includes('distance=25'),
+        {status: 200, body: AN_EMPTY});
+    route(call => call.url.includes('latitude=47.0527') && call.url.includes('distance=50'),
+        {status: 500, body: 'temporary error'});
+    const ruralErr = await validateAqiKey('airnow', AIRNOW_KEY, {
+        coords: {latitude: LOCATIONS.rural_montana.lat, longitude: LOCATIONS.rural_montana.lon},
+        nowMs: PINNED_NOW_MS,
+    });
+    eq(ruralErr.outcome, 'valid');
+    eq(ruralErr.coverage, 'unknown');
+    eq(calls.length, 3);
+});
+
+await testAsync('(11c) B-3 coordinate bucket change supersedes an in-flight request even under 429/auth pause', async () => {
+    const clock = makeClock();
+    const client = new AqiClient({now: clock.now, timeoutSec: 10});
+
+    // Trigger 429 first on Seattle, wait for retry window, then start a slow Seattle fetch
+    // while switching coordinates to Tokyo mid-flight.
+    route(call => call.url.includes('latitude=47.6062'), {status: 200, body: AN_SEA_2P, delayMs: 60});
+    route(call => call.url.includes('latitude=35.6762'), {status: 200, body: AN_EMPTY, delayMs: 5});
+
+    const pSea = client.resolve({
+        providerId: 'airnow',
+        latitude: LOCATIONS.seattle.lat,
+        longitude: LOCATIONS.seattle.lon,
+        getKey: keyOk(AIRNOW_KEY),
+    });
+    await delayMs(10);
+    const pTokyo = client.resolve({
+        providerId: 'airnow',
+        latitude: 35.6762,
+        longitude: 139.6503,
+        getKey: keyOk(AIRNOW_KEY),
+    });
+    const [rSea, rTokyo] = await Promise.all([pSea, pTokyo]);
+    eq(rSea.status, 'superseded', 'in-flight old city must be superseded on bucket change: ');
+    eq(rSea.aqi, null);
+    eq(rTokyo.status, 'no-coverage');
+    eq(rTokyo.aqi, null);
+    client.destroy();
+});
+
 /* -- Source hygiene lock on aqi-client.js ------------------------------ */
 
 test('aqi-client.js source enforces shell-free, secret-safe, non-sync invariants', () => {

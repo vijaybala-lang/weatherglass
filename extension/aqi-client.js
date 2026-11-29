@@ -10,6 +10,7 @@ import {
     AQI_PROVIDERS,
     AQI_STALE_MS,
     AqiError,
+    aqiCoordBucket,
     parseAirNow,
     classifyAirNowBody,
     rankOpenAqStations,
@@ -67,10 +68,6 @@ function openAqLatestUrl(stationId) {
 
 function openAqValidateUrl() {
     return `https://${OPENAQ_HOST}${OPENAQ_LOCATIONS_PATH}?limit=1`;
-}
-
-function coordBucket(latitude, longitude) {
-    return `${Number(latitude).toFixed(3)},${Number(longitude).toFixed(3)}`;
 }
 
 function extractCoords(coords) {
@@ -174,6 +171,13 @@ function clearStationCache(stationCache) {
     stationCache.candidates = null;
 }
 
+async function queryAirNowObservations(latitude, longitude, key, opts) {
+    let raw = await requestAirNow(latitude, longitude, AIRNOW_DEFAULT_DISTANCE_MI, key, opts);
+    if (raw.length === 0 && inNorthAmericaBox(latitude, longitude))
+        raw = await requestAirNow(latitude, longitude, AIRNOW_FALLBACK_DISTANCE_MI, key, opts);
+    return parseAirNow(raw, {nowMs: opts.nowMs, longitude});
+}
+
 /* -- Provider adapters ------------------------------------------------- */
 
 export async function fetchAirNow({
@@ -184,11 +188,11 @@ export async function fetchAirNow({
     cancellable = null,
     timeout = DEFAULT_TIMEOUT_SEC,
 } = {}) {
-    const opts = {timeout, cancellable, nowMs};
-    let raw = await requestAirNow(latitude, longitude, AIRNOW_DEFAULT_DISTANCE_MI, key, opts);
-    if (raw.length === 0 && inNorthAmericaBox(latitude, longitude))
-        raw = await requestAirNow(latitude, longitude, AIRNOW_FALLBACK_DISTANCE_MI, key, opts);
-    const reading = parseAirNow(raw, {nowMs, longitude});
+    const reading = await queryAirNowObservations(latitude, longitude, key, {
+        timeout,
+        cancellable,
+        nowMs,
+    });
     if (!reading)
         throw new AqiError('no-coverage');
     return reading;
@@ -205,7 +209,7 @@ export async function fetchOpenAq({
 } = {}) {
     const headers = {'X-API-Key': key};
     const opts = {headers, timeout, cancellable, nowMs};
-    const bucket = coordBucket(latitude, longitude);
+    const bucket = aqiCoordBucket(latitude, longitude);
 
     let candidates = null;
     if (stationCache &&
@@ -359,17 +363,13 @@ export async function validateAqiKey(providerId, key, {
     try {
         const hasCoverage = await runWithDeadline(async reqCancellable => {
             if (providerId === 'airnow') {
-                const raw = await requestAirNow(
+                const reading = await queryAirNowObservations(
                     parsedCoords.latitude,
                     parsedCoords.longitude,
-                    AIRNOW_DEFAULT_DISTANCE_MI,
                     cleanKey,
                     {timeout: timeoutSec, cancellable: reqCancellable, nowMs: effectiveNowMs},
                 );
-                return parseAirNow(raw, {
-                    nowMs: effectiveNowMs,
-                    longitude: parsedCoords.longitude,
-                }) !== null;
+                return reading !== null;
             }
             const {data} = await fetchJsonText(
                 openAqLocationsUrl(parsedCoords.latitude, parsedCoords.longitude),
@@ -454,12 +454,14 @@ export class AqiClient {
 
         // 2. Bucket check: provider change resets per-provider state; coord change
         //    drops observation cache and last-good while preserving back-off and pause.
-        const bucket = `${providerId}:${coordBucket(latitude, longitude)}`;
+        const bucket = `${providerId}:${aqiCoordBucket(latitude, longitude)}`;
         if (this._providerId !== null && this._providerId !== providerId) {
             this._generation++;
             this._cancelInFlight();
             this._resetState();
         } else if (this._bucket !== null && this._bucket !== bucket) {
+            this._generation++;
+            this._cancelInFlight();
             this._obsCache = null;
             this._lastGood = null;
             this._nextAttemptAtMs = -Infinity;

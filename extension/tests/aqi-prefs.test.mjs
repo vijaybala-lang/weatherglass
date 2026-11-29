@@ -1,11 +1,18 @@
-/* tests/aqi-prefs.test.mjs -- source locks for the Preferences Air quality
- * group and key lifecycle (design-doc.md §3.4, §4.7, §6.3; Dev-B).
- * prefs.js imports the GNOME Shell prefs resource and cannot load in plain
- * gjs without registering the Shell gresource, so these locks verify the
- * structural and security invariants directly against extension/prefs.js.
+/* tests/aqi-prefs.test.mjs -- source locks and runtime behavioral tests for the
+ * Preferences Air quality group and key lifecycle (design-doc.md §3.4, §4.7,
+ * §6.3; Dev-B; Review B-2 & B-4).
  */
+import { calls, route, reset } from './soup-mock.mjs';
 import { file, test, eq, ok, report } from './harness.mjs';
+import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
+import { AQI_KEY_MASK, stripAqiKey, AqiPrefsController } from '../aqi-view.js';
+import { validateAqiKey } from '../aqi-client.js';
+import { AqiSecretStore } from '../aqi-secret.js';
+import {
+    PINNED_NOW_MS, CANARY_KEYS, LOCATIONS,
+    AN_SEA_2P, AN_EMPTY, OQ_LOC_BERLIN, OQ_EMPTY, OQ_429,
+} from './aqi-fixtures.mjs';
 
 file('aqi-prefs');
 
@@ -53,10 +60,9 @@ test('prefs.js imports shared AQI modules and does not redeclare provider ids', 
     ok(/import\s*\{[^}]*\bAQI_PROVIDER_IDS\b[^}]*\bAQI_PROVIDERS\b[^}]*\}\s*from\s*['"]\.\/aqi\.js['"]/.test(prefsClean) ||
        /import\s*\{[^}]*\bAQI_PROVIDERS\b[^}]*\bAQI_PROVIDER_IDS\b[^}]*\}\s*from\s*['"]\.\/aqi\.js['"]/.test(prefsClean),
         'prefs.js must import AQI_PROVIDER_IDS and AQI_PROVIDERS from ./aqi.js');
-    ok(/import\s*\{[^}]*\bAQI_KEY_MASK\b[^}]*\}\s*from\s*['"]\.\/aqi-view\.js['"]/.test(prefsClean) &&
-       /import\s*\{[^}]*\baqiPrefsStrings\b[^}]*\}\s*from\s*['"]\.\/aqi-view\.js['"]/.test(prefsClean) &&
-       /import\s*\{[^}]*\baqiKeyStatusView\b[^}]*\}\s*from\s*['"]\.\/aqi-view\.js['"]/.test(prefsClean),
-        'prefs.js must import AQI_KEY_MASK, aqiPrefsStrings, and aqiKeyStatusView from ./aqi-view.js');
+    ok(/import\s*\{[^}]*\baqiPrefsStrings\b[^}]*\}\s*from\s*['"]\.\/aqi-view\.js['"]/.test(prefsClean) &&
+       /import\s*\{[^}]*\bAqiPrefsController\b[^}]*\}\s*from\s*['"]\.\/aqi-view\.js['"]/.test(prefsClean),
+        'prefs.js must import aqiPrefsStrings and AqiPrefsController from ./aqi-view.js');
     ok(/import\s*\{[^}]*\bvalidateAqiKey\b[^}]*\}\s*from\s*['"]\.\/aqi-client\.js['"]/.test(prefsClean),
         'prefs.js must import validateAqiKey from ./aqi-client.js');
     ok(/import\s*\{[^}]*\bAqiSecretStore\b[^}]*\}\s*from\s*['"]\.\/aqi-secret\.js['"]/.test(prefsClean),
@@ -160,6 +166,502 @@ test('_buildAirQualityGroup wires cleanup, non-interactive load, interactive Tes
     ok(aqGroupSrc.includes("settings.get_boolean('auto-location')") &&
        aqGroupSrc.includes("settings.get_string('location-name')"),
         'coverage check must gate coords on auto-location and read location-name for {place}');
+});
+
+/* -- Runtime behavioral tests for AqiPrefsController ------------------- */
+
+async function testAsync(name, fn) {
+    reset();
+    let err = null;
+    try {
+        await fn();
+    } catch (e) {
+        err = e;
+    } finally {
+        reset();
+    }
+    test(name, () => {
+        if (err)
+            throw err;
+    });
+}
+
+function createFakeSecretBackend() {
+    const items = new Map();
+    const state = {
+        locked: false,
+        unavailable: false,
+        clearFails: false,
+        storeFails: false,
+        loadCalls: 0,
+        searchFlags: [],
+    };
+    const fake = {
+        Schema: class FakeSchema {},
+        SchemaFlags: { NONE: 0 },
+        SchemaAttributeType: { STRING: 0 },
+        SearchFlags: { NONE: 0, ALL: 2, UNLOCK: 4, LOAD_SECRETS: 8 },
+        COLLECTION_DEFAULT: 'default',
+        password_search(_schema, attrs, flags, _cancellable, cb) {
+            state.searchFlags.push(flags);
+            const provider = attrs.provider;
+            GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                cb(null, { provider, flags });
+                return GLib.SOURCE_REMOVE;
+            });
+        },
+        password_search_finish({ provider }) {
+            if (state.unavailable)
+                throw new Error('org.freedesktop.secrets unavailable');
+            if (!items.has(provider))
+                return [];
+            if (state.locked) {
+                return [{
+                    get_locked: () => true,
+                    get_secret: () => null,
+                }];
+            }
+            const secret = items.get(provider);
+            return [{
+                get_locked: () => false,
+                get_secret: () => ({ get_text: () => secret }),
+            }];
+        },
+        password_store(_schema, attrs, _col, _label, password, _cancellable, cb) {
+            GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                cb(null, { provider: attrs.provider, password });
+                return GLib.SOURCE_REMOVE;
+            });
+        },
+        password_store_finish({ provider, password }) {
+            if (state.unavailable || state.storeFails)
+                throw new Error('store failed');
+            items.set(provider, password);
+            return true;
+        },
+        password_clear(_schema, attrs, _cancellable, cb) {
+            GLib.idle_add(GLib.PRIORITY_DEFAULT, () => {
+                cb(null, { provider: attrs.provider });
+                return GLib.SOURCE_REMOVE;
+            });
+        },
+        password_clear_finish({ provider }) {
+            if (state.unavailable || state.clearFails)
+                throw new Error('clear failed');
+            return items.delete(provider);
+        },
+    };
+    const store = new AqiSecretStore({
+        loadSecret: async () => {
+            state.loadCalls++;
+            return fake;
+        },
+    });
+    return { items, state, fake, store };
+}
+
+function createPrefsHarness({
+    providerId = 'none',
+    autoLocation = false,
+    coords = { latitude: LOCATIONS.seattle.lat, longitude: LOCATIONS.seattle.lon },
+    place = 'Seattle',
+    nowMs = PINNED_NOW_MS,
+} = {}) {
+    const backend = createFakeSecretBackend();
+    let currentProvider = providerId;
+    let isAuto = autoLocation;
+    let currentCoords = coords;
+    let currentPlace = place;
+    let rev = 0;
+    let validationCancellable = null;
+
+    const ui = {
+        entryText: '',
+        entryError: false,
+        providerVisible: false,
+        confirmVisible: false,
+        busy: false,
+        applyVisible: false,
+        applySensitive: false,
+        testVisible: false,
+        testSensitive: false,
+        removeVisible: false,
+        removeSensitive: false,
+        statusState: null,
+        statusView: null,
+        providerStrings: null,
+        statusHistory: [],
+    };
+
+    const cancelValidation = () => {
+        if (validationCancellable) {
+            validationCancellable.cancel();
+            validationCancellable = null;
+        }
+    };
+
+    const controller = new AqiPrefsController({
+        getProviderId: () => currentProvider,
+        getPlace: () => currentPlace,
+        getEntryText: () => ui.entryText,
+        setEntryText: text => { ui.entryText = text; },
+        setEntryError: hasError => { ui.entryError = hasError; },
+        setProviderVisible: enabled => {
+            ui.providerVisible = enabled;
+            if (!enabled)
+                ui.applyVisible = false;
+        },
+        setProviderStrings: strings => { ui.providerStrings = strings; },
+        setConfirmVisible: visible => { ui.confirmVisible = visible; },
+        setBusy: active => {
+            ui.busy = active;
+            if (active) {
+                ui.testSensitive = false;
+                ui.removeSensitive = false;
+            }
+        },
+        setApplyState: ({ visible, sensitive }) => {
+            ui.applyVisible = visible;
+            ui.applySensitive = sensitive;
+        },
+        applyStatusView: (state, view, isBusy) => {
+            ui.statusState = state;
+            ui.statusView = view;
+            ui.statusHistory.push(state);
+            ui.entryError = view.entryError;
+            ui.testVisible = view.canTest;
+            ui.testSensitive = !isBusy && view.canTest;
+            ui.removeVisible = view.canRemove;
+            ui.removeSensitive = !isBusy && view.canRemove;
+        },
+        lookupKey: id => backend.store.lookup(id),
+        lookupKeyInteractive: id => backend.store.lookup(id, { interactive: true }),
+        storeKey: (id, key) => backend.store.store(id, key),
+        clearKey: id => backend.store.clear(id),
+        cancelStore: () => backend.store.cancel(),
+        validateKey: async (id, key) => {
+            cancelValidation();
+            const cancellable = new Gio.Cancellable();
+            validationCancellable = cancellable;
+            try {
+                return await validateAqiKey(id, key, {
+                    coords: isAuto ? null : currentCoords,
+                    cancellable,
+                    nowMs,
+                });
+            } finally {
+                if (validationCancellable === cancellable)
+                    validationCancellable = null;
+            }
+        },
+        cancelValidation,
+        bumpRev: () => { rev++; },
+        translate: s => s,
+    });
+
+    return {
+        backend,
+        controller,
+        ui,
+        get rev() { return rev; },
+        setProvider(id) {
+            currentProvider = id;
+            return controller.loadProvider(id);
+        },
+        setAutoLocation(v) { isAuto = v; },
+        setCoords(c, p) {
+            currentCoords = c;
+            if (p !== undefined)
+                currentPlace = p;
+        },
+        typeText(text) {
+            ui.entryText = text;
+            controller.onEntryChanged();
+        },
+    };
+}
+
+await testAsync('runtime prefs: provider none stays hidden with zero Secret/HTTP calls; loadProvider maps all statuses', async () => {
+    const h = createPrefsHarness({ providerId: 'none' });
+    await h.controller.loadProvider('none');
+    eq(h.ui.providerVisible, false);
+    eq(h.backend.state.loadCalls, 0);
+    eq(calls.length, 0);
+
+    // Switching to AirNow with no stored key -> required, hasStoredKey=false
+    await h.setProvider('airnow');
+    eq(h.ui.providerVisible, true);
+    eq(h.ui.statusState, 'required');
+    eq(h.controller.hasStoredKey, false);
+    eq(h.ui.entryText, '');
+    eq(h.ui.testVisible, false);
+    eq(h.ui.removeVisible, false);
+    eq(h.ui.applyVisible, false);
+
+    // Seed stored key -> loadProvider shows mask and stored state (even when locked!)
+    h.backend.items.set('airnow', CANARY_KEYS.airnow);
+    h.backend.state.locked = true;
+    await h.setProvider('airnow');
+    eq(h.ui.statusState, 'stored');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.entryText, AQI_KEY_MASK);
+    eq(h.ui.testVisible, true);
+    eq(h.ui.removeVisible, true);
+    eq(h.ui.applyVisible, false, 'masked stored entry must not enable apply button: ');
+    // Non-interactive loadProvider never passes UNLOCK
+    for (const flags of h.backend.state.searchFlags)
+        eq(flags & h.backend.fake.SearchFlags.UNLOCK, 0);
+
+    // Unavailable keyring -> keyring state with hasStoredKey=false
+    h.backend.state.unavailable = true;
+    await h.setProvider('openaq');
+    eq(h.ui.statusState, 'keyring');
+    eq(h.controller.hasStoredKey, false);
+    eq(h.ui.testVisible, false);
+    eq(h.ui.removeVisible, false);
+});
+
+await testAsync('runtime prefs: stripAqiKey and apply button visibility across drafts and mask', async () => {
+    eq(stripAqiKey('  abc \n\t •• def  '), 'abcdef');
+    eq(stripAqiKey(AQI_KEY_MASK), '');
+
+    const h = createPrefsHarness();
+    await h.setProvider('airnow');
+    h.typeText('   •••  ');
+    eq(h.ui.applyVisible, false);
+    h.typeText(AQI_KEY_MASK);
+    eq(h.ui.applyVisible, false);
+    h.typeText(`  ${CANARY_KEYS.airnow}  `);
+    eq(h.ui.applyVisible, true);
+    eq(h.ui.applySensitive, true);
+});
+
+await testAsync('runtime prefs B-4: submit honors AirNow 50-mi rural NA fallback vs Tokyo no-station and auto-location gating', async () => {
+    // Rural Montana: d=25 returns [], d=50 returns AN_SEA_2P -> verified (NOT no-station)
+    route(c => c.url.includes('latitude=38.8951'), { status: 200, body: AN_SEA_2P });
+    route(c => c.url.includes('latitude=47.0527') && c.url.includes('distance=25'), { status: 200, body: AN_EMPTY });
+    route(c => c.url.includes('latitude=47.0527') && c.url.includes('distance=50'), { status: 200, body: AN_SEA_2P });
+
+    const h = createPrefsHarness({
+        autoLocation: false,
+        coords: { latitude: LOCATIONS.rural_montana.lat, longitude: LOCATIONS.rural_montana.lon },
+        place: 'Lewistown',
+    });
+    await h.setProvider('airnow');
+    h.typeText(`  ${CANARY_KEYS.airnow}  `);
+    await h.controller.runSubmit();
+
+    eq(h.ui.statusState, 'verified', 'rural Montana 50-mi fallback must verify without P-16 warning: ');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.entryText, AQI_KEY_MASK);
+    eq(h.rev, 1);
+    eq(h.backend.items.get('airnow'), CANARY_KEYS.airnow);
+    eq(calls.length, 3);
+
+    // Tokyo (outside NA box): d=25 returns [] -> no-station naming Tokyo and OpenAQ
+    reset();
+    route(c => c.url.includes('latitude=38.8951'), { status: 200, body: AN_SEA_2P });
+    route(c => c.url.includes('latitude=35.6762'), { status: 200, body: AN_EMPTY });
+    h.setCoords({ latitude: 35.6762, longitude: 139.6503 }, 'Tokyo');
+    await h.controller.runTestAgain();
+    eq(h.ui.statusState, 'no-station');
+    ok(h.ui.statusView.subtitle.includes('Tokyo') && h.ui.statusView.subtitle.includes('OpenAQ'));
+    eq(h.rev, 2);
+    eq(calls.length, 2);
+
+    // Auto-location ON: skips coverage probe entirely -> verified in 1 request
+    reset();
+    route(/api\.openaq\.org\/v3\/locations\?limit=1/, { status: 200, body: { results: [] } });
+    h.setAutoLocation(true);
+    await h.setProvider('openaq');
+    h.typeText(CANARY_KEYS.openaq);
+    await h.controller.runSubmit();
+    eq(h.ui.statusState, 'verified');
+    eq(calls.length, 1);
+});
+
+await testAsync('runtime prefs: submit handles invalid first save, 429 rate-limited, network error, and masked Enter -> Test Again', async () => {
+    const h = createPrefsHarness({ autoLocation: true });
+    await h.setProvider('openaq');
+
+    // First save 401 -> invalid, entryError=true, nothing saved, no Remove Key, no rev bump
+    route(/api\.openaq\.org/, { status: 401, body: { detail: 'Unauthorized' } });
+    h.typeText('BAD_KEY_123');
+    await h.controller.runSubmit();
+    eq(h.ui.statusState, 'invalid');
+    eq(h.ui.entryError, true);
+    eq(h.controller.hasStoredKey, false);
+    eq(h.ui.testVisible, false);
+    eq(h.ui.removeVisible, false);
+    eq(h.rev, 0);
+    eq(h.backend.items.has('openaq'), false);
+
+    // Editing clears .error immediately
+    h.typeText(CANARY_KEYS.openaq);
+    eq(h.ui.entryError, false);
+
+    // 429 rate-limited -> still saves key, bumps rev, masks entry, exposes Test Again & Remove Key
+    reset();
+    route(/api\.openaq\.org/, OQ_429);
+    await h.controller.runSubmit();
+    eq(h.ui.statusState, 'rate-limited');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.entryText, AQI_KEY_MASK);
+    eq(h.ui.testVisible, true);
+    eq(h.ui.removeVisible, true);
+    eq(h.rev, 1);
+    eq(h.backend.items.get('openaq'), CANARY_KEYS.openaq);
+
+    // Pressing Enter while entry displays AQI_KEY_MASK runs Test Again (never stores mask bullets)
+    reset();
+    route(/api\.openaq\.org\/v3\/locations\?limit=1/, { status: 200, body: { results: [] } });
+    await h.controller.runSubmit();
+    eq(h.ui.statusState, 'verified');
+    eq(h.backend.items.get('openaq'), CANARY_KEYS.openaq, 'masked submit must never overwrite key with bullets: ');
+    eq(h.rev, 2);
+
+    // Network failure on fresh AirNow submit saves unverified key
+    reset();
+    route(/www\.airnowapi\.org/, { error: 'Network is unreachable' });
+    await h.setProvider('airnow');
+    h.typeText(CANARY_KEYS.airnow);
+    await h.controller.runSubmit();
+    eq(h.ui.statusState, 'network');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.entryText, AQI_KEY_MASK);
+    eq(h.ui.testVisible, true);
+    eq(h.ui.removeVisible, true);
+    eq(h.rev, 3);
+});
+
+await testAsync('runtime prefs B-2: Test Again -> 401/403 keeps stored key, keeps Remove Key visible, and allows removal', async () => {
+    const h = createPrefsHarness({ autoLocation: true });
+    h.backend.items.set('airnow', CANARY_KEYS.airnow);
+    await h.setProvider('airnow');
+    eq(h.ui.statusState, 'stored');
+    eq(h.controller.hasStoredKey, true);
+
+    // Provider revokes key -> Test Again gets 401
+    route(/www\.airnowapi\.org/, { status: 401, body: 'Unauthorized' });
+    await h.controller.runTestAgain();
+    eq(h.ui.statusState, 'invalid');
+    eq(h.ui.entryError, true);
+    eq(h.rev, 0, 'G-6: revoked Test Again must not bump aqi-credentials-rev: ');
+    eq(h.backend.items.get('airnow'), CANARY_KEYS.airnow, 'G-6: stored key must be kept: ');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.testVisible, false);
+    eq(h.ui.removeVisible, true, 'B-2: Remove Key must stay visible when stored key fails Test Again: ');
+    eq(h.ui.removeSensitive, true, 'B-2: Remove Key must be sensitive and clickable: ');
+    eq(h.ui.applyVisible, false);
+
+    // User removes the revoked key via Remove Key -> Confirm Remove without reopening Preferences
+    h.controller.requestRemove();
+    eq(h.ui.confirmVisible, true);
+    h.controller.cancelRemove();
+    eq(h.ui.confirmVisible, false);
+    h.controller.requestRemove();
+    await h.controller.runRemove();
+    eq(h.ui.statusState, 'required');
+    eq(h.controller.hasStoredKey, false);
+    eq(h.ui.entryText, '');
+    eq(h.ui.entryError, false);
+    eq(h.ui.removeVisible, false);
+    eq(h.rev, 1);
+    eq(h.backend.items.has('airnow'), false);
+});
+
+await testAsync('runtime prefs B-2: Test Again and Remove Key hitting keyring error preserve both buttons for retry', async () => {
+    const h = createPrefsHarness({ autoLocation: true });
+    h.backend.items.set('openaq', CANARY_KEYS.openaq);
+    await h.setProvider('openaq');
+    eq(h.ui.statusState, 'stored');
+
+    // Locked keyring during interactive Test Again -> keyring state, BOTH buttons stay visible!
+    h.backend.state.locked = true;
+    await h.controller.runTestAgain();
+    eq(h.ui.statusState, 'keyring');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.testVisible, true, 'B-2: Test Again must remain visible after keyring error on stored key: ');
+    eq(h.ui.testSensitive, true);
+    eq(h.ui.removeVisible, true, 'B-2: Remove Key must remain visible after keyring error on stored key: ');
+    eq(h.ui.removeSensitive, true);
+    eq(h.rev, 0);
+
+    // User unlocks keyring and clicks Test Again -> recovers cleanly to verified
+    h.backend.state.locked = false;
+    route(/api\.openaq\.org\/v3\/locations\?limit=1/, { status: 200, body: { results: [] } });
+    await h.controller.runTestAgain();
+    eq(h.ui.statusState, 'verified');
+    eq(h.rev, 1);
+
+    // Keyring clear fails on Remove Key -> keyring state, BOTH buttons stay visible!
+    h.backend.state.clearFails = true;
+    await h.controller.runRemove();
+    eq(h.ui.statusState, 'keyring');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.testVisible, true, 'B-2: Test Again must stay visible after failed Remove Key: ');
+    eq(h.ui.removeVisible, true, 'B-2: Remove Key must stay visible after failed Remove Key: ');
+    eq(h.ui.removeSensitive, true);
+    eq(h.rev, 1);
+
+    // Retry Remove Key once keyring recovers -> clears cleanly
+    h.backend.state.clearFails = false;
+    await h.controller.runRemove();
+    eq(h.ui.statusState, 'required');
+    eq(h.controller.hasStoredKey, false);
+    eq(h.rev, 2);
+    eq(h.backend.items.has('openaq'), false);
+
+    // External deletion detected by Test Again -> resets to required
+    h.backend.items.set('openaq', CANARY_KEYS.openaq);
+    await h.setProvider('openaq');
+    h.backend.items.delete('openaq');
+    await h.controller.runTestAgain();
+    eq(h.ui.statusState, 'required');
+    eq(h.controller.hasStoredKey, false);
+    eq(h.ui.entryText, '');
+});
+
+await testAsync('runtime prefs: opGen supersession on provider switch and close cancel() never cross-stores keys', async () => {
+    route(/www\.airnowapi\.org/, { status: 200, body: AN_SEA_2P, delayMs: 60 });
+    route(/api\.openaq\.org\/v3\/locations\?limit=1/, { status: 200, body: { results: [] } });
+    route(/api\.openaq\.org\/v3\/locations\?coordinates=/, { status: 200, body: OQ_LOC_BERLIN });
+
+    const h = createPrefsHarness({ autoLocation: false });
+    await h.setProvider('airnow');
+    h.typeText(CANARY_KEYS.airnow);
+    const pendingSubmit = h.controller.runSubmit();
+
+    // Switch provider mid-flight before AirNow validation resolves
+    await new Promise(resolve => {
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 10, () => {
+            resolve();
+            return GLib.SOURCE_REMOVE;
+        });
+    });
+    await h.setProvider('openaq');
+    await pendingSubmit;
+
+    eq(h.backend.items.has('airnow'), false, 'superseded AirNow submit must not store AirNow key: ');
+    eq(h.backend.items.has('openaq'), false, 'superseded AirNow submit must never store under OpenAQ: ');
+    eq(h.ui.statusState, 'required');
+    eq(h.rev, 0);
+
+    // Window close cancel() aborts an in-flight hung validation cleanly
+    reset();
+    route(/api\.openaq\.org/, { hang: true });
+    h.typeText(CANARY_KEYS.openaq);
+    const hungSubmit = h.controller.runSubmit();
+    await new Promise(resolve => {
+        GLib.timeout_add(GLib.PRIORITY_DEFAULT, 10, () => {
+            resolve();
+            return GLib.SOURCE_REMOVE;
+        });
+    });
+    h.controller.cancel();
+    await hungSubmit;
+    eq(h.backend.items.has('openaq'), false);
+    eq(h.rev, 0);
 });
 
 report('aqi-prefs');

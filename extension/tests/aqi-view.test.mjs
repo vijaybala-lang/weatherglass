@@ -5,7 +5,7 @@
  */
 import { file, test, eq, ok, near, report } from './harness.mjs';
 import Gio from 'gi://Gio';
-import { AQI_PROVIDER_IDS } from '../aqi.js';
+import { AQI_PROVIDER_IDS, AQI_STALE_MS, AQI_MAX_AGE_MS, withFreshness } from '../aqi.js';
 import {
     AQI_KEY_MASK,
     AQI_KEY_STATES,
@@ -731,6 +731,60 @@ test('upper-casing and tagging translators prove no text is resolved at import',
         ok(up.title !== plain.title, `key state ${state} title must resolve through _ at call time`);
         ok(up.subtitle !== plain.subtitle, `key state ${state} subtitle must resolve through _ at call time`);
     }
+});
+
+test('B-1 parity: withFreshness and aqiAgeHours agree across 3 h and exact 24 h boundaries', () => {
+    const sample = {...AIRNOW_BEYOND_500, observedEpochMs: NOW_MS};
+    const cases = [
+        [0, true, false, null],
+        [AQI_STALE_MS - 1, true, false, null],
+        [AQI_STALE_MS, true, true, 3],
+        [AQI_MAX_AGE_MS - 1, true, true, 23],
+        [AQI_MAX_AGE_MS, false, null, null],
+        [AQI_MAX_AGE_MS + 1, false, null, null],
+    ];
+    for (const [ageMs, expectKept, expectStale, expectHours] of cases) {
+        const now = NOW_MS + ageMs;
+        const fresh = withFreshness(sample, now);
+        const hours = aqiAgeHours(sample, now);
+        eq(fresh !== null, expectKept, `age ${ageMs} kept: `);
+        eq(hours, expectHours, `age ${ageMs} hours: `);
+        if (expectKept) {
+            eq(fresh.isStale, expectStale, `age ${ageMs} isStale: `);
+            ok(!fresh.isStale || hours !== null,
+                `age ${ageMs}: reading accepted as isStale=true must never have aqiAgeHours=null`);
+        }
+    }
+});
+
+test('B-2 aqiKeyStatusView respects hasStoredKey on invalid and keyring states', () => {
+    const invNoKey = aqiKeyStatusView('invalid', {providerId: 'airnow', hasStoredKey: false}, id);
+    eq(invNoKey.canTest, false);
+    eq(invNoKey.canRemove, false);
+    eq(invNoKey.entryError, true);
+
+    const invStored = aqiKeyStatusView('invalid', {providerId: 'airnow', hasStoredKey: true}, id);
+    eq(invStored.canTest, false);
+    eq(invStored.canRemove, true, 'invalid with stored key must keep Remove Key visible: ');
+    eq(invStored.entryError, true);
+
+    const krNoKey = aqiKeyStatusView('keyring', {providerId: 'openaq', hasStoredKey: false}, id);
+    eq(krNoKey.canTest, false);
+    eq(krNoKey.canRemove, false);
+    eq(krNoKey.entryError, false);
+
+    const krStored = aqiKeyStatusView('keyring', {providerId: 'openaq', hasStoredKey: true}, id);
+    eq(krStored.canTest, true, 'keyring error with stored key must keep Test Again visible: ');
+    eq(krStored.canRemove, true, 'keyring error with stored key must keep Remove Key visible: ');
+    eq(krStored.entryError, false);
+
+    // Other states stay unchanged regardless of hasStoredKey
+    const reqStored = aqiKeyStatusView('required', {providerId: 'airnow', hasStoredKey: true}, id);
+    eq(reqStored.canTest, false);
+    eq(reqStored.canRemove, false);
+    const testingStored = aqiKeyStatusView('testing', {providerId: 'airnow', hasStoredKey: true}, id);
+    eq(testingStored.canTest, false);
+    eq(testingStored.canRemove, false);
 });
 
 report('aqi-view');

@@ -2,8 +2,11 @@
  * dense dark glass recipe, WarningIcon dense palette, and single-open
  * accordion (DEC-7, design-doc.md §4.5, design-spec.md §3.4–3.6).
  */
-import { file, test, ok, report } from './harness.mjs';
+import { file, test, eq, ok, report } from './harness.mjs';
 import Gio from 'gi://Gio';
+import { AQI_STALE_MS, AQI_MAX_AGE_MS, parseAirNow } from '../aqi.js';
+import { AqiPanelState, aqiCollapsedModel, aqiDrawerModel } from '../aqi-view.js';
+import { PINNED_NOW_MS, LOCATIONS, AN_SEA_2P } from './aqi-fixtures.mjs';
 
 file('aqi-card');
 
@@ -362,6 +365,162 @@ test('card-mode probe defines all six AQI fixtures, setAqi wiring, containment, 
         'card-mode.js must record steps.aqi for AQI fixtures');
     ok(cardModeSrc.includes('is_ellipsized()'),
         'card-mode.js must inspect layout.is_ellipsized() for AQI labels');
+});
+
+/* -- Runtime behavioral tests on AqiPanelState (B-1, B-3, defer/flush) -- */
+
+test('menu.js delegates panel AQI expiry and location invalidation to AqiPanelState', () => {
+    ok(/import\s*\{[^}]*\bAqiPanelState\b[^}]*\}\s*from\s*['"]\.\/aqi-view\.js['"]/.test(menuSrc),
+        'menu.js must import AqiPanelState from ./aqi-view.js');
+    ok(extractMethod(menuSrc, 'render').includes('this._aqiState.setLocation('),
+        'ForecastPanel.render() must call this._aqiState.setLocation(...)');
+    ok(extractMethod(menuSrc, '_syncAqi').includes('this._aqiState.syncFreshness('),
+        'ForecastPanel._syncAqi() must call this._aqiState.syncFreshness(...)');
+    ok(extractMethod(menuSrc, '_applyExpanded').includes('this._aqiState.syncFreshness('),
+        'ForecastPanel._applyExpanded() must call this._aqiState.syncFreshness(...)');
+});
+
+test('runtime B-1: AqiPanelState expires readings at and past 24 h on flushAqi() and syncFreshness()', () => {
+    const id = s => s;
+    const base = parseAirNow(AN_SEA_2P, { nowMs: PINNED_NOW_MS, longitude: LOCATIONS.seattle.lon });
+    const t0 = base.observedEpochMs;
+    let nowMs = t0 + AQI_MAX_AGE_MS - 10 * 60 * 1000; // 23 h 50 m old
+    const panel = new AqiPanelState({ now: () => nowMs });
+
+    panel.setLocation(LOCATIONS.seattle.lat, LOCATIONS.seattle.lon);
+    eq(panel.setAqi(base), true);
+    const freshAt23h50 = panel.syncFreshness();
+    ok(freshAt23h50 !== null && freshAt23h50.isStale === true);
+    const collapsed23 = aqiCollapsedModel(freshAt23h50, { nowMs, expanded: false, timeText: '1:00 PM' }, id);
+    const drawer23 = aqiDrawerModel(freshAt23h50, { units: 'metric', nowMs, timeText: '1:00 PM' }, id);
+    eq(collapsed23.ageText, '23 h ago');
+    eq(drawer23.staleText, '23 h ago');
+    ok(collapsed23.accessibleName.includes('Observed at 1:00 PM'));
+
+    // Expand AQI drawer, then cross exact 24 h boundary without calling setAqi(null).
+    panel.toggleExpanded('aqi');
+    eq(panel.expandedKey, 'aqi');
+    nowMs = t0 + AQI_MAX_AGE_MS; // exact 24 h 00 m
+    eq(panel.flushAqi(), null, 'flushAqi() at exact 24 h must expire reading: ');
+    eq(panel.aqi, null);
+    eq(panel.expandedKey, null, 'expired reading must drop aqi from expandedKey: ');
+
+    // Same expiry inside syncFreshness() (menu open / _applyExpanded path) past 24 h,
+    // while keeping an expanded advisory untouched.
+    nowMs = t0 + AQI_MAX_AGE_MS - 5 * 60 * 1000; // 23 h 55 m
+    panel.setAqi({ ...base });
+    panel.toggleExpanded('adv-heat-1');
+    eq(panel.expandedKey, 'adv-heat-1');
+    nowMs = t0 + AQI_MAX_AGE_MS + 5 * 60 * 1000; // 24 h 05 m
+    eq(panel.syncFreshness(), null);
+    eq(panel.aqi, null);
+    eq(panel.expandedKey, 'adv-heat-1', 'expiring AQI must not close an open advisory: ');
+
+    // Already-expired reading passed to setAqi() is immediately rejected.
+    eq(panel.setAqi({ ...base }, { defer: true }), true);
+    eq(panel.aqi, null);
+    eq(panel.pending, null);
+
+    // Parked reading that crosses 24 h before flushAqi() expires immediately on flush.
+    nowMs = t0 + AQI_MAX_AGE_MS - 5 * 60 * 1000;
+    eq(panel.setAqi({ ...base }, { defer: true }), false);
+    ok(panel.pending !== null && panel.aqi === null);
+    nowMs = t0 + AQI_MAX_AGE_MS + 1000;
+    eq(panel.flushAqi(), null);
+    eq(panel.aqi, null);
+    eq(panel.pending, null);
+});
+
+test('runtime B-3: coordinate bucket change clears active and parked AQI and prevents open-menu deferral bleed', () => {
+    const base = parseAirNow(AN_SEA_2P, { nowMs: PINNED_NOW_MS, longitude: LOCATIONS.seattle.lon });
+    const panel = new AqiPanelState({ now: () => PINNED_NOW_MS });
+
+    // Initial render for San Francisco + AQI 42 expanded.
+    eq(panel.setLocation(37.7749, -122.4194), false);
+    eq(panel.setAqi(base), true);
+    panel.toggleExpanded('aqi');
+    eq(panel.aqi.aqi, 42);
+    eq(panel.expandedKey, 'aqi');
+
+    // Same-bucket jitter keeps AQI and open drawer intact.
+    eq(panel.setLocation(37.77494, -122.41944), false);
+    eq(panel.aqi.aqi, 42);
+    eq(panel.expandedKey, 'aqi');
+
+    // Switch city to Tokyo: immediately clears SF AQI and collapses 'aqi'.
+    eq(panel.setLocation(35.6762, 139.6503), true);
+    eq(panel.aqi, null, 'new city must clear previous city AQI immediately: ');
+    eq(panel.pending, null);
+    eq(panel.expandedKey, null, 'new city must collapse expanded AQI drawer: ');
+
+    // Open menu receives Tokyo no-coverage (aqi: null, defer: true): must NOT defer removal.
+    eq(panel.setAqi(null, { defer: true }), true);
+    eq(panel.aqi, null);
+    eq(panel.pending, null);
+
+    // Parked appear for Tokyo is discarded if user switches to Berlin before flushAqi().
+    eq(panel.setAqi(base, { defer: true }), false);
+    ok(panel.pending !== null);
+    eq(panel.setLocation(LOCATIONS.berlin.lat, LOCATIONS.berlin.lon), true);
+    eq(panel.pending, null, 'new city must clear parked AQI from previous city: ');
+    eq(panel.flushAqi(), null);
+    eq(panel.aqi, null);
+});
+
+test('runtime panel flows: deferred appear/disappear, in-place update, flushAqi, clearAqi, and accordion', () => {
+    const r1 = parseAirNow(AN_SEA_2P, { nowMs: PINNED_NOW_MS, longitude: LOCATIONS.seattle.lon });
+    const r2 = { ...r1, aqi: 88, categoryIndex: 2, categoryLabel: 'Moderate' };
+    const panel = new AqiPanelState({ now: () => PINNED_NOW_MS });
+
+    // Appear deferred while menu is open.
+    eq(panel.setAqi(r1, { defer: true }), false);
+    eq(panel.aqi, null);
+    ok(panel.pending !== null && panel.pending.aqi === r1);
+
+    // flushAqi reveals row collapsed.
+    const flushed = panel.flushAqi();
+    ok(flushed !== null && flushed.aqi === 42);
+    eq(panel.aqi, r1);
+    eq(panel.pending, null);
+    eq(panel.expandedKey, null);
+
+    // Accordion: open advisory -> open AQI closes advisory -> second click closes AQI.
+    eq(panel.toggleExpanded('adv-1'), 'adv-1');
+    eq(panel.toggleExpanded('aqi'), 'aqi');
+    eq(panel.expandedKey, 'aqi');
+
+    // In-place update while already visible is NEVER deferred and keeps drawer open.
+    eq(panel.setAqi(r2, { defer: true }), true);
+    eq(panel.aqi, r2);
+    eq(panel.pending, null);
+    eq(panel.expandedKey, 'aqi');
+
+    // Disappear deferred while menu is open.
+    eq(panel.setAqi(null, { defer: true }), false);
+    eq(panel.aqi, r2);
+    ok(panel.pending !== null && panel.pending.aqi === null);
+
+    // flushAqi removes row and clears expandedKey.
+    eq(panel.flushAqi(), null);
+    eq(panel.aqi, null);
+    eq(panel.pending, null);
+    eq(panel.expandedKey, null);
+
+    // clearAqi removes immediately even when deferred appear is pending or drawer is open.
+    panel.setAqi(r1);
+    panel.toggleExpanded('aqi');
+    panel.setAqi(null, { defer: true });
+    panel.clearAqi();
+    eq(panel.aqi, null);
+    eq(panel.pending, null);
+    eq(panel.expandedKey, null);
+
+    // Verify reading age threshold under 3 h vs >= 3 h updates dynamically.
+    const t0 = r1.observedEpochMs;
+    const panel2 = new AqiPanelState({ now: () => t0 + AQI_STALE_MS - 1 });
+    panel2.setAqi(r1);
+    eq(panel2.syncFreshness(t0 + AQI_STALE_MS - 1).isStale, false);
+    eq(panel2.syncFreshness(t0 + AQI_STALE_MS).isStale, true);
 });
 
 report('aqi-card');

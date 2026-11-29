@@ -14,7 +14,7 @@ import { paintWeather, createParticles } from './painter.js';
 import { createSky, paintSky } from './sky.js';
 import { drawText } from './chart.js';
 import { AQI_PROVIDER_IDS, AQI_PROVIDERS } from './aqi.js';
-import { AQI_KEY_MASK, aqiPrefsStrings, aqiKeyStatusView } from './aqi-view.js';
+import { aqiPrefsStrings, AqiPrefsController } from './aqi-view.js';
 import { validateAqiKey } from './aqi-client.js';
 import { AqiSecretStore } from './aqi-secret.js';
 
@@ -824,8 +824,6 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         creditLabel.set_name('aqi-credit');
         group.add(creditLabel);
 
-        let opGen = 0;
-        let busy = false;
         let validationCancellable = null;
 
         const currentProviderId = () =>
@@ -856,72 +854,6 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
             return raw;
         };
 
-        const stripKey = text => text.replace(/[\s•]+/g, '');
-
-        const syncApplyButton = () => {
-            const raw = keyRow.get_text();
-            const hasDraft = raw !== AQI_KEY_MASK && stripKey(raw).length > 0;
-            applyBtn.visible = !busy && hasDraft;
-            applyBtn.sensitive = !busy && hasDraft;
-        };
-
-        const setBusy = active => {
-            busy = active;
-            keyRow.sensitive = !active;
-            keepBtn.sensitive = !active;
-            confirmRemoveBtn.sensitive = !active;
-            if (active) {
-                testBtn.sensitive = false;
-                removeBtn.sensitive = false;
-            }
-            syncApplyButton();
-        };
-
-        const applyStatus = state => {
-            const providerId = currentProviderId();
-            if (providerId === 'none')
-                return;
-            const view = aqiKeyStatusView(state, {
-                providerId,
-                place: currentPlace(),
-            }, _);
-            statusRow.set_title(view.title);
-            statusRow.set_subtitle(view.subtitle);
-
-            for (const cls of AQI_STATUS_CLASSES)
-                statusIcon.remove_css_class(cls);
-
-            if (view.spinner) {
-                statusIcon.visible = false;
-                statusSpinner.visible = true;
-                statusSpinner.spinning = true;
-            } else {
-                statusSpinner.spinning = false;
-                statusSpinner.visible = false;
-                // Adwaita 46+ dropped emblem-ok-symbolic; themed fallback renders
-                // cleanly on both GNOME 45 and 46-51 without version branching.
-                const iconNames = view.icon === 'emblem-ok-symbolic'
-                    ? [view.icon, 'selection-mode-symbolic', 'object-select-symbolic']
-                    : [view.icon];
-                statusIcon.set_from_gicon(Gio.ThemedIcon.new_from_names(iconNames));
-                const iconClass = AQI_STATUS_ICON_CLASSES[state];
-                if (iconClass)
-                    statusIcon.add_css_class(iconClass);
-                statusIcon.visible = true;
-            }
-
-            if (view.entryError)
-                keyRow.add_css_class('error');
-            else
-                keyRow.remove_css_class('error');
-
-            testBtn.visible = view.canTest;
-            testBtn.sensitive = !busy && view.canTest;
-            removeBtn.visible = view.canRemove;
-            removeBtn.sensitive = !busy && view.canRemove;
-            syncApplyButton();
-        };
-
         const runValidate = async (providerId, key) => {
             cancelValidation();
             const cancellable = new Gio.Cancellable();
@@ -937,196 +869,126 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
             }
         };
 
-        const loadProvider = async providerId => {
-            const gen = ++opGen;
-            cancelValidation();
-            store.cancel();
-            setBusy(false);
-            confirmRow.visible = false;
-            keyRow.remove_css_class('error');
+        const controller = new AqiPrefsController({
+            getProviderId: currentProviderId,
+            getPlace: currentPlace,
+            getEntryText: () => keyRow.get_text(),
+            setEntryText: text => keyRow.set_text(text),
+            setEntryError: hasError => {
+                if (hasError)
+                    keyRow.add_css_class('error');
+                else
+                    keyRow.remove_css_class('error');
+            },
+            setProviderVisible: enabled => {
+                keyRow.visible = enabled;
+                statusRow.visible = enabled;
+                getKeyRow.visible = enabled;
+                creditLabel.visible = enabled;
+                if (!enabled) {
+                    statusSpinner.spinning = false;
+                    applyBtn.visible = false;
+                }
+            },
+            setProviderStrings: (strings, enabled) => {
+                providerRow.set_subtitle(strings.providerSubtitle);
+                if (!enabled)
+                    return;
+                keyRow.set_title(strings.keyTitle);
+                confirmRow.set_title(strings.confirmTitle);
+                confirmRow.set_subtitle(strings.confirmSubtitle);
+                getKeyRow.set_title(strings.getKeyTitle);
+                getKeyRow.set_subtitle(strings.getKeySubtitle);
+                creditLabel.set_label(strings.credit);
+            },
+            setConfirmVisible: visible => {
+                confirmRow.visible = visible;
+            },
+            setBusy: active => {
+                keyRow.sensitive = !active;
+                keepBtn.sensitive = !active;
+                confirmRemoveBtn.sensitive = !active;
+                if (active) {
+                    testBtn.sensitive = false;
+                    removeBtn.sensitive = false;
+                }
+            },
+            setApplyState: ({ visible, sensitive }) => {
+                applyBtn.visible = visible;
+                applyBtn.sensitive = sensitive;
+            },
+            applyStatusView: (state, view, isBusy) => {
+                statusRow.set_title(view.title);
+                statusRow.set_subtitle(view.subtitle);
 
-            const strings = aqiPrefsStrings(providerId, _);
-            providerRow.set_subtitle(strings.providerSubtitle);
+                for (const cls of AQI_STATUS_CLASSES)
+                    statusIcon.remove_css_class(cls);
 
-            const enabled = providerId !== 'none';
-            keyRow.visible = enabled;
-            statusRow.visible = enabled;
-            getKeyRow.visible = enabled;
-            creditLabel.visible = enabled;
+                if (view.spinner) {
+                    statusIcon.visible = false;
+                    statusSpinner.visible = true;
+                    statusSpinner.spinning = true;
+                } else {
+                    statusSpinner.spinning = false;
+                    statusSpinner.visible = false;
+                    // Adwaita 46+ dropped emblem-ok-symbolic; themed fallback renders
+                    // cleanly on both GNOME 45 and 46-51 without version branching.
+                    const iconNames = view.icon === 'emblem-ok-symbolic'
+                        ? [view.icon, 'selection-mode-symbolic', 'object-select-symbolic']
+                        : [view.icon];
+                    statusIcon.set_from_gicon(Gio.ThemedIcon.new_from_names(iconNames));
+                    const iconClass = AQI_STATUS_ICON_CLASSES[state];
+                    if (iconClass)
+                        statusIcon.add_css_class(iconClass);
+                    statusIcon.visible = true;
+                }
 
-            if (!enabled) {
-                statusSpinner.spinning = false;
-                applyBtn.visible = false;
-                return;
-            }
+                if (view.entryError)
+                    keyRow.add_css_class('error');
+                else
+                    keyRow.remove_css_class('error');
 
-            keyRow.set_title(strings.keyTitle);
-            confirmRow.set_title(strings.confirmTitle);
-            confirmRow.set_subtitle(strings.confirmSubtitle);
-            getKeyRow.set_title(strings.getKeyTitle);
-            getKeyRow.set_subtitle(strings.getKeySubtitle);
-            creditLabel.set_label(strings.credit);
-
-            keyRow.set_text('');
-            applyStatus('required');
-
-            const found = await store.lookup(providerId);
-            if (gen !== opGen)
-                return;
-            if (found.status === 'ok' || found.status === 'locked') {
-                keyRow.set_text(AQI_KEY_MASK);
-                applyStatus('stored');
-            } else if (found.status === 'missing') {
-                keyRow.set_text('');
-                applyStatus('required');
-            } else {
-                keyRow.set_text('');
-                applyStatus('keyring');
-            }
-        };
-
-        const runTestAgain = async () => {
-            const providerId = currentProviderId();
-            if (providerId === 'none' || busy)
-                return;
-            const gen = ++opGen;
-            confirmRow.visible = false;
-            keyRow.remove_css_class('error');
-            setBusy(true);
-            applyStatus('testing');
-
-            const found = await store.lookup(providerId, { interactive: true });
-            if (gen !== opGen)
-                return;
-            if (found.status === 'missing') {
-                setBusy(false);
-                keyRow.set_text('');
-                applyStatus('required');
-                return;
-            }
-            if (found.status !== 'ok') {
-                setBusy(false);
-                applyStatus('keyring');
-                return;
-            }
-            const rawStored = found.key;
-            const storedKey = typeof rawStored === 'string' ? rawStored.trim() : '';
-            if (!storedKey) {
-                setBusy(false);
-                keyRow.set_text('');
-                applyStatus('required');
-                return;
-            }
-
-            const result = await runValidate(providerId, storedKey);
-            if (gen !== opGen)
-                return;
-            setBusy(false);
-            if (result.outcome === 'valid') {
-                bumpRev();
-                keyRow.set_text(AQI_KEY_MASK);
-                applyStatus(result.coverage === 'none' ? 'no-station' : 'verified');
-            } else if (result.outcome === 'invalid') {
-                applyStatus('invalid');
-            } else {
-                applyStatus(result.outcome);
-            }
-        };
-
-        const runSubmit = async () => {
-            const providerId = currentProviderId();
-            if (providerId === 'none' || busy)
-                return;
-            const raw = keyRow.get_text();
-            if (raw === AQI_KEY_MASK) {
-                await runTestAgain();
-                return;
-            }
-            const clean = stripKey(raw);
-            if (!clean)
-                return;
-
-            const gen = ++opGen;
-            confirmRow.visible = false;
-            keyRow.remove_css_class('error');
-            setBusy(true);
-            applyStatus('testing');
-
-            const result = await runValidate(providerId, clean);
-            if (gen !== opGen)
-                return;
-            if (result.outcome === 'invalid') {
-                setBusy(false);
-                applyStatus('invalid');
-                return;
-            }
-
-            const saved = await store.store(providerId, clean);
-            if (gen !== opGen)
-                return;
-            setBusy(false);
-            if (saved.status !== 'ok') {
-                applyStatus('keyring');
-                return;
-            }
-            bumpRev();
-            keyRow.set_text(AQI_KEY_MASK);
-            if (result.outcome === 'valid')
-                applyStatus(result.coverage === 'none' ? 'no-station' : 'verified');
-            else
-                applyStatus(result.outcome);
-        };
-
-        const runRemove = async () => {
-            const providerId = currentProviderId();
-            if (providerId === 'none' || busy)
-                return;
-            const gen = ++opGen;
-            cancelValidation();
-            confirmRow.visible = false;
-            setBusy(true);
-
-            const removed = await store.clear(providerId);
-            if (gen !== opGen)
-                return;
-            setBusy(false);
-            if (removed.status === 'ok' || removed.status === 'missing') {
-                bumpRev();
-                keyRow.remove_css_class('error');
-                keyRow.set_text('');
-                applyStatus('required');
-            } else {
-                applyStatus('keyring');
-            }
-        };
+                testBtn.visible = view.canTest;
+                testBtn.sensitive = !isBusy && view.canTest;
+                removeBtn.visible = view.canRemove;
+                removeBtn.sensitive = !isBusy && view.canRemove;
+            },
+            lookupKey: providerId => store.lookup(providerId),
+            lookupKeyInteractive: providerId => store.lookup(providerId, { interactive: true }),
+            storeKey: (providerId, key) => store.store(providerId, key),
+            clearKey: providerId => store.clear(providerId),
+            cancelStore: () => store.cancel(),
+            validateKey: runValidate,
+            cancelValidation,
+            bumpRev,
+            translate: _,
+        });
 
         providerRow.connect('notify::selected', () => {
             const id = currentProviderId();
             settings.set_string('aqi-provider', id);
-            loadProvider(id);
+            controller.loadProvider(id);
         });
         keyRow.connect('changed', () => {
-            keyRow.remove_css_class('error');
-            syncApplyButton();
+            controller.onEntryChanged();
         });
         keyRow.connect('entry-activated', () => {
-            runSubmit();
+            controller.runSubmit();
         });
         applyBtn.connect('clicked', () => {
-            runSubmit();
+            controller.runSubmit();
         });
         testBtn.connect('clicked', () => {
-            runTestAgain();
+            controller.runTestAgain();
         });
         removeBtn.connect('clicked', () => {
-            if (!busy)
-                confirmRow.visible = true;
+            controller.requestRemove();
         });
         keepBtn.connect('clicked', () => {
-            confirmRow.visible = false;
+            controller.cancelRemove();
         });
         confirmRemoveBtn.connect('clicked', () => {
-            runRemove();
+            controller.runRemove();
         });
         getKeyRow.connect('activated', () => {
             const providerMeta = AQI_PROVIDERS[currentProviderId()];
@@ -1135,15 +997,14 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         });
         if (window) {
             window.connect('close-request', () => {
-                opGen++;
-                cancelValidation();
+                controller.cancel();
                 store.cancel();
                 statusSpinner.spinning = false;
                 return false;
             });
         }
 
-        loadProvider(currentProviderId());
+        controller.loadProvider(currentProviderId());
         return group;
     }
 

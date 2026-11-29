@@ -5,7 +5,7 @@
 import {file, test, eq, ok, near, report} from './harness.mjs';
 import {
     AQI_POLLUTANTS, AQI_CATEGORIES, AQI_STALE_MS, AQI_MAX_AGE_MS,
-    aqiCategoryIndex, aqiSubIndex, normalizeConcentration,
+    aqiCategoryIndex, aqiCoordBucket, aqiSubIndex, normalizeConcentration,
     parseAirNow, classifyAirNowBody,
     rankOpenAqStations, joinOpenAqLatest, buildOpenAqReading,
     withFreshness, redactSecrets,
@@ -431,8 +431,9 @@ test('AirNow AN-BEYOND, AN-STALE-5H, AN-OLD-31H, withFreshness, and LocalTimeZon
     const at3h = withFreshness(base, t0 + AQI_STALE_MS);
     eq(at3h.isStale, true);
     eq(base.isStale, false, 'withFreshness must not mutate input: ');
-    const at24h = withFreshness(base, t0 + AQI_MAX_AGE_MS);
-    ok(at24h !== null && at24h.isStale === true);
+    const at23h59 = withFreshness(base, t0 + AQI_MAX_AGE_MS - 1);
+    ok(at23h59 !== null && at23h59.isStale === true, '23h59m59.999s must stay valid and stale');
+    eq(withFreshness(base, t0 + AQI_MAX_AGE_MS), null, 'exact 24h must expire: ');
     eq(withFreshness(base, t0 + AQI_MAX_AGE_MS + 1), null);
     eq(withFreshness(null, PINNED_NOW_MS), null);
 
@@ -677,6 +678,46 @@ test('redactSecrets scrubs both canary keys and any API_KEY value', () => {
     for (const key of expectedFixtures)
         ok(FIXTURES[key] !== undefined, `missing fixture ${key}`);
     eq(AQI_CATEGORIES.length, 6);
+});
+
+test('B-1 exact 24 h boundary expires consistently across parsers and withFreshness, and aqiCoordBucket rounds to 3 decimals', () => {
+    const anBase = parseAirNow(AN_SEA_2P, {nowMs: PINNED_NOW_MS, longitude: LOCATIONS.seattle.lon});
+    const tAn = anBase.observedEpochMs;
+    ok(parseAirNow(AN_SEA_2P, {nowMs: tAn + AQI_MAX_AGE_MS - 1, longitude: LOCATIONS.seattle.lon}) !== null,
+        'parseAirNow accepts age = 24h - 1ms');
+    eq(parseAirNow(AN_SEA_2P, {nowMs: tAn + AQI_MAX_AGE_MS, longitude: LOCATIONS.seattle.lon}), null,
+        'parseAirNow expires age = exact 24h: ');
+
+    const st1004Raw = OQ_LOC_BERLIN.results.find(s => s.id === 1004);
+    const tLoc = Date.parse(st1004Raw.datetimeLast.utc);
+    eq(rankOpenAqStations({results: [st1004Raw]}, {
+        nowMs: tLoc + AQI_MAX_AGE_MS - 1,
+        latitude: LOCATIONS.berlin.lat,
+        longitude: LOCATIONS.berlin.lon,
+    }).length, 1, 'rankOpenAqStations accepts age = 24h - 1ms: ');
+    eq(rankOpenAqStations({results: [st1004Raw]}, {
+        nowMs: tLoc + AQI_MAX_AGE_MS,
+        latitude: LOCATIONS.berlin.lat,
+        longitude: LOCATIONS.berlin.lon,
+    }).length, 0, 'rankOpenAqStations expires age = exact 24h: ');
+
+    const [st1004] = rankOpenAqStations({results: [st1004Raw]}, {
+        nowMs: PINNED_NOW_MS,
+        latitude: LOCATIONS.berlin.lat,
+        longitude: LOCATIONS.berlin.lon,
+    });
+    const tLatest = Date.parse(OQ_LATEST_1004.results[0].datetime.utc);
+    ok(joinOpenAqLatest(OQ_LATEST_1004, st1004, {nowMs: tLatest + AQI_MAX_AGE_MS - 1}).length > 0,
+        'joinOpenAqLatest accepts age = 24h - 1ms');
+    eq(joinOpenAqLatest(OQ_LATEST_1004, st1004, {nowMs: tLatest + AQI_MAX_AGE_MS}).length, 0,
+        'joinOpenAqLatest expires age = exact 24h: ');
+
+    eq(aqiCoordBucket(37.7749, -122.4194), '37.775,-122.419');
+    eq(aqiCoordBucket(37.77494, -122.41944), '37.775,-122.419');
+    eq(aqiCoordBucket(35.6762, 139.6503), '35.676,139.650');
+    eq(aqiCoordBucket(NaN, -122.4), null);
+    eq(aqiCoordBucket(37.77, undefined), null);
+    eq(aqiCoordBucket(null, null), null);
 });
 
 report('aqi');
