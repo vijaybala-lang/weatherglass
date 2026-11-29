@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="flockit-design" content="{&quot;version&quot;: 1, &quot;layout&quot;: &quot;design-system&quot;, &quot;title&quot;: &quot;WeatherGlass Design System&quot;, &quot;preset&quot;: &quot;weatherglass-sky-glass&quot;, &quot;source_mode&quot;: &quot;discovered&quot;, &quot;platforms&quot;: [&quot;desktop_web&quot;, &quot;mobile_web&quot;], &quot;platform_labels&quot;: {&quot;desktop_web&quot;: &quot;GTK4 app&quot;, &quot;mobile_web&quot;: &quot;330px Shell card&quot;}, &quot;themes&quot;: [&quot;light&quot;, &quot;dark&quot;], &quot;default_theme&quot;: &quot;dark&quot;, &quot;screens&quot;: [{&quot;id&quot;: &quot;palettes&quot;, &quot;label&quot;: &quot;Brand &amp; Colour&quot;}, {&quot;id&quot;: &quot;extension&quot;, &quot;label&quot;: &quot;GNOME Shell Extension&quot;}, {&quot;id&quot;: &quot;typography&quot;, &quot;label&quot;: &quot;Type, Space &amp; Elevation&quot;}, {&quot;id&quot;: &quot;controls&quot;, &quot;label&quot;: &quot;Controls &amp; Forms&quot;}, {&quot;id&quot;: &quot;data-nav&quot;, &quot;label&quot;: &quot;Data &amp; Navigation&quot;}, {&quot;id&quot;: &quot;dialogs-overlays&quot;, &quot;label&quot;: &quot;Dialogs &amp; Overlays&quot;}, {&quot;id&quot;: &quot;feedback-states&quot;, &quot;label&quot;: &quot;Notifications &amp; States&quot;}]}">
+<meta name="flockit-design" content="{&quot;version&quot;: 1, &quot;layout&quot;: &quot;design-system&quot;, &quot;title&quot;: &quot;WeatherGlass Design System&quot;, &quot;preset&quot;: &quot;weatherglass-sky-glass&quot;, &quot;source_mode&quot;: &quot;discovered&quot;, &quot;platforms&quot;: [&quot;desktop_web&quot;, &quot;mobile_web&quot;], &quot;platform_labels&quot;: {&quot;desktop_web&quot;: &quot;GTK4 app&quot;, &quot;mobile_web&quot;: &quot;330px Shell card&quot;}, &quot;themes&quot;: [&quot;light&quot;, &quot;dark&quot;], &quot;default_theme&quot;: &quot;dark&quot;, &quot;screens&quot;: [{&quot;id&quot;: &quot;palettes&quot;, &quot;label&quot;: &quot;Brand &amp; Colour&quot;}, {&quot;id&quot;: &quot;extension&quot;, &quot;label&quot;: &quot;GNOME Shell Extension&quot;}, {&quot;id&quot;: &quot;typography&quot;, &quot;label&quot;: &quot;Type, Space &amp; Elevation&quot;}, {&quot;id&quot;: &quot;controls&quot;, &quot;label&quot;: &quot;Controls &amp; Forms&quot;}, {&quot;id&quot;: &quot;data-nav&quot;, &quot;label&quot;: &quot;Data &amp; Navigation&quot;}, {&quot;id&quot;: &quot;dialogs-overlays&quot;, &quot;label&quot;: &quot;Dialogs &amp; Overlays&quot;}, {&quot;id&quot;: &quot;feedback-states&quot;, &quot;label&quot;: &quot;Notifications &amp; States&quot;}, {&quot;id&quot;: &quot;promoted-aqi&quot;, &quot;label&quot;: &quot;Promoted: Air Quality&quot;}]}">
 <title>WeatherGlass: Brand &amp; Component Style Guide</title>
 <style>
 
@@ -1122,6 +1122,94 @@ html[data-theme="light"] .bar-prev .strip { background: rgba(255,255,255,.55); c
 .kv th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .5px; color: var(--fdk-muted); }
 .kv code { font-size: 11px; }
 </style>
+<style>
+/* ── Promoted components: Air Quality (GH #108 · PR #114) ─────────────────── */
+.wg-status.promoted { background: rgba(145, 65, 172, .16); color: #9141ac; }
+html[data-theme="dark"] .wg-status.promoted { background: rgba(220, 138, 221, .16); color: #dc8add; }
+html[data-theme="light"] .aqi-ground { background: linear-gradient(rgba(247, 249, 254, 0.80), rgba(247, 249, 254, 0.80)), var(--sky-day); }
+html[data-theme="dark"]  .aqi-ground { background: var(--sky-day); }
+.aqi-ground { border-radius: 18px; padding: 10px 14px 12px; width: 330px; max-width: 100%; box-sizing: border-box; font-family: var(--fdk-font); font-size: 14px; }
+.aqi-ground.night { background: var(--sky-night) !important; }
+.aqi-ground-cap { font-size: 10.5px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; margin: 0 0 8px; }
+html[data-theme="light"] .aqi-ground-cap { color: #101823; } html[data-theme="dark"] .aqi-ground-cap { color: rgba(255,255,255,.95); text-shadow: 0 1px 4px rgba(0,0,10,.65); }
+.aqi-ground-cap .only-light, .aqi-ground-cap .only-dark { font: inherit; }
+.aqi-stack { display: grid; gap: 6px; }
+.aw-aqi-slab { border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.16); background: rgba(16, 20, 28, 0.74); color: #f4f7fa; text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65); overflow: hidden; }
+.aw-aqi-head { display: flex; align-items: center; gap: 8px; width: 100%; padding: 6px 9px; border: 0; border-radius: 12px; background: transparent; color: inherit; font: inherit; text-align: start; cursor: pointer; text-shadow: inherit; }
+.aw-aqi-head:hover { background: rgba(255, 255, 255, 0.06); }
+.aw-aqi-head:focus-visible, .aqi-link:focus-visible { outline: none; box-shadow: inset 0 0 0 2px #99c1f1; }
+.aqi-focus-demo .aw-aqi-head { box-shadow: inset 0 0 0 2px #99c1f1; }
+.aw-aqi-badge, .aw-aqi-pill { border-radius: 99px; font-weight: 700; font-variant-numeric: tabular-nums; text-shadow: none; border: 1px solid rgba(255, 255, 255, 0.62); white-space: nowrap; }
+.aw-aqi-badge { padding: 1px 7px; font-size: .8em; }
+.aw-aqi-pill { padding: 0 6px; }
+.aw-aqi-label { font-weight: 700; font-size: .92em; min-width: 0; }
+.aqi-dim { color: rgba(244, 247, 250, 0.85); }
+.aw-aqi-pollutant, .aw-aqi-age { font-size: .8em; white-space: nowrap; }
+.aw-aqi-age { display: inline-flex; align-items: center; gap: 3px; }
+.aw-aqi-age svg { width: 11px; height: 11px; }
+.aw-aqi-arrow { margin-inline-start: auto; width: 16px; height: 16px; flex: none; transition: transform .12s; }
+.aw-aqi-head[aria-expanded="true"] .aw-aqi-arrow { transform: rotate(180deg); }
+.aw-aqi-body { display: grid; gap: 6px; padding: 0 9px 8px; }
+.aw-aqi-body[hidden] { display: none; }
+.aw-aqi-advice { font-size: .85em; line-height: 1.35; }
+.aqi-track { position: relative; height: 14px; }
+.aqi-segs { position: absolute; inset: 4px 0; display: flex; gap: 2px; }
+.aqi-segs > span { flex: 1; border-radius: 99px; border: 1px solid rgba(255, 255, 255, 0.62); }
+.aqi-marker { position: absolute; top: 0; width: 4px; height: 14px; border-radius: 99px; background: #f4f7fa; border: 1px solid rgba(10, 14, 20, 0.6); box-sizing: border-box; inset-inline-start: calc(var(--f, 0) * (100% - 4px)); }
+.aqi-ticks { display: flex; justify-content: space-between; font-size: .68em; }
+.aw-aqi-chips { display: flex; flex-wrap: wrap; gap: 4px; font-size: .75em; }
+.aw-aqi-chip { display: inline-flex; align-items: center; gap: 5px; padding: 1px 3px 1px 7px; border-radius: 99px; background: rgba(10, 14, 20, 0.35); }
+.aw-aqi-chip b { font-weight: 700; }
+.aw-aqi-meta { display: grid; gap: 2px; font-size: .75em; }
+.aw-aqi-meta .place { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.aw-aqi-meta .flow { display: flex; flex-wrap: wrap; gap: 0 5px; align-items: baseline; }
+.aw-aqi-stale { border-radius: 99px; padding: 0 6px; font-weight: 700; background: rgba(10, 14, 20, 0.35); color: #f4f7fa; }
+.aw-aqi-foot { display: flex; gap: 6px; align-items: flex-end; }
+.aw-aqi-foot .attrib { flex: 1; min-width: 0; font-size: .75em; line-height: 1.3; }
+.aqi-link { flex: none; padding: 2px 6px; border-radius: 99px; border: 0; background: rgba(255, 255, 255, 0.10); color: #f4f7fa; font: inherit; font-size: .8em; font-weight: 700; cursor: pointer; text-shadow: inherit; }
+.aqi-link:hover { background: rgba(255, 255, 255, 0.20); }
+.aw-aqi-f1 { background: #5ccf86; color: #101823; } .aw-aqi-f2 { background: #f2d33a; color: #101823; }
+.aw-aqi-f3 { background: #ff9a3d; color: #101823; } .aw-aqi-f4 { background: #ff6b72; color: #101823; }
+.aw-aqi-f5 { background: #8e44ad; color: #ffffff; } .aw-aqi-f6 { background: #7e1a36; color: #ffffff; }
+.aqi-adv-mini { border-radius: 12px; border: 1px solid rgba(255,255,255,.16); background: rgba(112, 32, 38, 0.88); color: #f4f7fa; text-shadow: 0 1px 4px rgba(0,0,10,.65); display: flex; gap: 8px; align-items: center; padding: 7px 9px; font-size: 14px; }
+.aqi-adv-mini svg { width: 16px; height: 16px; color: #ff9da1; flex: none; }
+.aqi-adv-mini b { font-size: .92em; flex: 1; } .aqi-adv-mini small { font-size: .8em; color: rgba(244,247,250,.85); }
+.aqi-ctl { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 10px; font-size: 12px; color: var(--fdk-muted); }
+.aqi-ctl .fdk-seg-btn, .aqi-ctl button { font: inherit; font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px; border: 1px solid var(--fdk-border); background: var(--fdk-surface); color: var(--fdk-text); cursor: pointer; }
+.aqi-ctl button.active, .aqi-ctl button[aria-pressed="true"] { background: var(--fdk-accent); color: var(--fdk-accent-fg); border-color: transparent; }
+.aqi-ctl button:focus-visible { outline: 2px solid var(--fdk-accent); outline-offset: 2px; }
+.aqi-sw-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 8px; }
+.aqi-sw { border-radius: 10px; border: 1px solid var(--fdk-border); background: var(--fdk-surface); padding: 8px; font-size: 11.5px; display: grid; gap: 4px; }
+.aqi-sw .chip { height: 34px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 13px; border: 1px solid rgba(255,255,255,.62); }
+.aqi-sw code { font-size: 11px; }
+.aqi-prefs { max-width: 560px; }
+html[data-active-platform="mobile"] .aqi-prefs { max-width: 360px; }
+.aqi-prefs .group-h b { display: block; font-weight: 700; font-size: 14px; } .aqi-prefs .group-h small { display: block; color: var(--fdk-muted); font-size: 12.5px; margin: 2px 0 8px; line-height: 1.4; }
+.aqi-prefs .row .ic { width: 18px; height: 18px; flex: none; }
+.aqi-prefs .row .ic.success { color: #26a269; } .aqi-prefs .row .ic.warning { color: #c88800; } .aqi-prefs .row .ic.error { color: #e01b24; } .aqi-prefs .row .ic.dim { color: var(--fdk-muted); }
+html[data-theme="dark"] .aqi-prefs .row .ic.success { color: #8ff0a4; } html[data-theme="dark"] .aqi-prefs .row .ic.warning { color: #f8e45c; } html[data-theme="dark"] .aqi-prefs .row .ic.error { color: #ff7b63; }
+.aqi-prefs .row .acts { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.aqi-prefs .btn { min-height: 30px; font-size: 13px; padding: 0 10px; }
+.aqi-prefs .btn.flat.destructive { background: transparent; color: #e01b24; } html[data-theme="dark"] .aqi-prefs .btn.flat.destructive { color: #ff7b63; }
+.aqi-prefs .entry input { letter-spacing: 2px; }
+.aqi-prefs .entry .apply { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); width: 28px; height: 28px; border-radius: 8px; border: 0; background: transparent; color: var(--fdk-text); cursor: pointer; }
+.aqi-prefs .entry .apply:hover { background: rgba(128,128,128,.14); }
+.aqi-prefs .credit { color: var(--fdk-muted); font-size: 12px; line-height: 1.4; margin: 8px 2px 0; }
+.aqi-prefs [hidden] { display: none !important; }
+.aqi-spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid var(--fdk-border); border-top-color: var(--fdk-text); animation: aqispin 1s linear infinite; flex: none; }
+@keyframes aqispin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .aqi-spin { animation: none; } }
+.aqi-pair-note { font-size: 12px; color: var(--fdk-muted); line-height: 1.5; margin: 6px 0 0; }
+.aqi-pair-note b { color: var(--fdk-text); }
+[data-section="promoted-aqi"] [hidden] { display: none !important; }
+.aqi-sw > span { display: flex; flex-wrap: wrap; gap: 4px; }
+.aqi-sw .wg-badge { white-space: nowrap; }
+html[data-active-platform="mobile"] .aqi-prefs .row { flex-wrap: wrap; }
+html[data-active-platform="mobile"] .aqi-prefs .row .t { min-width: 150px; }
+html[data-active-platform="mobile"] .aqi-prefs .row .acts { flex-basis: 100%; justify-content: flex-start; padding-inline-start: 30px; }
+.aqi-ladder .aw-aqi-head { cursor: default; }
+.aqi-ladder .aw-aqi-head:hover { background: transparent; }
+</style>
 </head>
 <body data-host-mode="standalone">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1151,7 +1239,7 @@ html[data-theme="light"] .bar-prev .strip { background: rgba(255,255,255,.55); c
     <symbol id="i-brand" viewBox="0 0 128 128"><image href="data:image/png;base64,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" width="128" height="128"/></symbol>
   </defs>
 </svg>
-<header class="fdk-standalone-bar"><div class="fdk-bar-group"><span class="fdk-title">WeatherGlass · Design System</span><button type="button" class="fdk-pill-btn active" data-fdk-screen-btn="all">All</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="palettes">Brand &amp; Colour</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="extension">Shell Extension</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="typography">Type, Space &amp; Elevation</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="controls">Controls &amp; Forms</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="data-nav">Data &amp; Navigation</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="dialogs-overlays">Dialogs &amp; Overlays</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="feedback-states">Notifications &amp; States</button></div><div class="fdk-bar-group"><button type="button" class="fdk-pill-btn active" data-fdk-platform-btn="desktop_web" title="GTK4 app window">Desktop (app)</button><button type="button" class="fdk-pill-btn" data-fdk-platform-btn="mobile_web" title="330px Shell card / proposed collapsed app">Narrow (Shell card)</button><button type="button" class="fdk-pill-btn" data-fdk-theme-btn="light">Light</button><button type="button" class="fdk-pill-btn active" data-fdk-theme-btn="dark">Dark</button></div></header>
+<header class="fdk-standalone-bar"><div class="fdk-bar-group"><span class="fdk-title">WeatherGlass · Design System</span><button type="button" class="fdk-pill-btn active" data-fdk-screen-btn="all">All</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="palettes">Brand &amp; Colour</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="extension">Shell Extension</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="typography">Type, Space &amp; Elevation</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="controls">Controls &amp; Forms</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="data-nav">Data &amp; Navigation</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="dialogs-overlays">Dialogs &amp; Overlays</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="feedback-states">Notifications &amp; States</button><button type="button" class="fdk-pill-btn" data-fdk-screen-btn="promoted-aqi">Promoted: Air Quality</button></div><div class="fdk-bar-group"><button type="button" class="fdk-pill-btn active" data-fdk-platform-btn="desktop_web" title="GTK4 app window">Desktop (app)</button><button type="button" class="fdk-pill-btn" data-fdk-platform-btn="mobile_web" title="330px Shell card / proposed collapsed app">Narrow (Shell card)</button><button type="button" class="fdk-pill-btn" data-fdk-theme-btn="light">Light</button><button type="button" class="fdk-pill-btn active" data-fdk-theme-btn="dark">Dark</button></div></header>
 <main class="fdk-stage">
 
 <!-- ================================================================ 1 -->
@@ -1809,7 +1897,240 @@ html[data-theme="light"] .bar-prev .strip { background: rgba(255,255,255,.55); c
   </div>
 </section>
 
+<!-- ================================================================ promoted: air quality -->
+<section class="fdk-ds-section" data-section="promoted-aqi" data-design-label="Promoted: Air Quality">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.6V8l2.4 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-check" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-key" viewBox="0 0 16 16"><circle cx="5.5" cy="10.5" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.7 8.3 13 3M11 5l1.8 1.8M9.6 6.4l1.4 1.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-err" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="currentColor"/><path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-link" viewBox="0 0 16 16"><path d="M6 3.5H3.5v9h9V10M9 3.5h3.5V7M12.3 3.7 7.5 8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs></svg>
+  <div class="fdk-comp-head" style="flex-wrap:wrap"><h2>Promoted: Air Quality (from GH #108)</h2><span class="wg-status promoted">promoted · ships with PR #114 @ bf225e0</span></div>
+  <p class="fdk-muted" style="margin:0 0 10px;font-size:13px;line-height:1.55">Four components promoted from <b>Support OpenAQ for Air Quality</b> (<code>added_by_feature: support-openaq-for-air-quality</code>). They come in two <b>pattern / instance</b> pairs: <code>aqi-row</code> (card instance) + <code>aqi-strip</code> (drawer pattern and Shell-free view models), and <code>api-key-group</code> (keyed-provider pattern) + <code>aqi-prefs-group</code> (AQI instance). The Shell slab is <b>theme-invariant dark glass</b>, so the Light / Dark switch changes only the card ground under it: <i>Light</i> shows the solid-light scrim, and <i>Dark</i> shows the animated sky. Preferences rows follow the Adwaita theme.</p>
+
+  <div class="wg-cap">Tokens: category fills (DEC-8) · neutral slab · slab focus ring</div>
+  <div class="aqi-sw-row" data-design-label="AQI token swatches">
+    <div class="aqi-sw" data-copy-token="#5ccf86 / #101823" data-design-label="Swatch: --wg-aqi-f1"><div class="chip aw-aqi-f1">Good</div><code>--wg-aqi-f1 #5ccf86</code><span><span class="wg-badge ok">text 9.1 AAA</span></span></div>
+    <div class="aqi-sw" data-copy-token="#f2d33a / #101823" data-design-label="Swatch: --wg-aqi-f2"><div class="chip aw-aqi-f2">Moderate</div><code>--wg-aqi-f2 #f2d33a</code><span><span class="wg-badge ok">text 12.0 AAA</span></span></div>
+    <div class="aqi-sw" data-copy-token="#ff9a3d / #101823" data-design-label="Swatch: --wg-aqi-f3"><div class="chip aw-aqi-f3">USG</div><code>--wg-aqi-f3 #ff9a3d</code><span><span class="wg-badge ok">text 8.5 AAA</span></span></div>
+    <div class="aqi-sw" data-copy-token="#ff6b72 / #101823" data-design-label="Swatch: --wg-aqi-f4"><div class="chip aw-aqi-f4">Unhealthy</div><code>--wg-aqi-f4 #ff6b72</code><span><span class="wg-badge ok">text 6.5 AA</span></span></div>
+    <div class="aqi-sw" data-copy-token="#8e44ad / #ffffff" data-design-label="Swatch: --wg-aqi-f5"><div class="chip aw-aqi-f5">Very Unhealthy</div><code>--wg-aqi-f5 #8e44ad</code><span><span class="wg-badge ok">text 5.9 AA</span> <span class="wg-badge fail" title="fill vs slab; border carries the edge">vs slab 1.6</span></span></div>
+    <div class="aqi-sw" data-copy-token="#7e1a36 / #ffffff" data-design-label="Swatch: --wg-aqi-f6"><div class="chip aw-aqi-f6">Hazardous</div><code>--wg-aqi-f6 #7e1a36</code><span><span class="wg-badge ok">text 10.1 AAA</span> <span class="wg-badge fail" title="fill vs slab; border carries the edge">vs slab 1.0</span></span></div>
+    <div class="aqi-sw" data-copy-token="rgba(16, 20, 28, 0.74)" data-design-label="Swatch: --wg-aqi-slab"><div class="chip" style="background:linear-gradient(rgba(16,20,28,.74),rgba(16,20,28,.74)),var(--sky-day);color:#f4f7fa">slab .74</div><code>--wg-aqi-slab</code><span><span class="wg-badge ok" title="worst: clear-day-horizon">ink 8.5</span> <span class="wg-badge ok">dim 6.7</span></span></div>
+    <div class="aqi-sw" data-copy-token="inset 0 0 0 2px #99c1f1" data-design-label="Swatch: --wg-slab-focus-ring"><div class="chip" style="background:rgba(16,20,28,.86);color:#f4f7fa;box-shadow:inset 0 0 0 2px #99c1f1;border-color:transparent">focus</div><code>--wg-slab-focus-ring</code><span><span class="wg-badge ok">4.9 : 1</span></span></div>
+  </div>
+
+  <div class="wg-grid2" style="margin-top:14px">
+    <article class="fdk-comp-card" data-component="aqi-row" data-design-label="Component: AQI Row (collapsible air-quality slab)">
+      <div class="fdk-comp-head"><strong>P1. AQI Row: collapsible air-quality slab</strong><span class="wg-status promoted">promoted · data</span></div>
+      <div class="aqi-ctl" role="group" aria-label="AQI row specimen controls">
+        <span>Tier</span>
+        <button type="button" data-aqi-tier="1">1</button><button type="button" data-aqi-tier="2" class="active">2</button><button type="button" data-aqi-tier="3">3</button><button type="button" data-aqi-tier="4">4</button><button type="button" data-aqi-tier="5">5</button><button type="button" data-aqi-tier="6">6</button><button type="button" data-aqi-tier="7">500+</button>
+        <button type="button" data-aqi-stale aria-pressed="false">Stale (5 h)</button>
+        <button type="button" data-aqi-focus aria-pressed="false">Focus ring</button>
+      </div>
+      <div class="aqi-ground" data-design-label="AQI row on card ground (theme-driven)">
+        <p class="aqi-ground-cap"><span class="only-light">Light: solid-light card · slab unchanged</span><span class="only-dark">Dark: animated sky · Today</span></p>
+        <div class="aqi-stack" data-accordion>
+          <div class="aqi-adv-mini" data-design-label="Advisory slab above AQI (unified dark stack)"><svg><use href="#i-warn"/></svg><b>Wind advisory</b><small>Fri 06:00 – 18:00</small></div>
+          <div class="aw-aqi-slab" id="aqi-row-live" data-design-label="AQI row collapsed (live)">
+            <button type="button" class="aw-aqi-head" aria-expanded="false" data-aqi-toggle aria-label="Air quality index 78, Moderate. Main pollutant: O3. Show details">
+              <span class="aw-aqi-badge aw-aqi-f2" data-k="badge">AQI 78</span><span class="aw-aqi-label" data-k="label">Moderate</span><span class="aw-aqi-pollutant aqi-dim" data-k="pol">· O3</span><span class="aw-aqi-age aqi-dim" data-k="age" hidden><svg><use href="#i-clock"/></svg>5 h ago</span><svg class="aw-aqi-arrow"><use href="#i-down"/></svg>
+            </button>
+            <div class="aw-aqi-body" hidden>
+              <div class="aw-aqi-advice" data-k="advice">Unusually sensitive people: Consider making outdoor activities shorter and less intense.</div>
+              <div class="aqi-track" aria-hidden="true"><div class="aqi-segs"><span class="aw-aqi-f1"></span><span class="aw-aqi-f2"></span><span class="aw-aqi-f3"></span><span class="aw-aqi-f4"></span><span class="aw-aqi-f5"></span><span class="aw-aqi-f6"></span></div><span class="aqi-marker" data-k="marker" style="--f:.2585"></span></div>
+              <div class="aqi-ticks aqi-dim" aria-hidden="true"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300</span><span>500+</span></div>
+              <div class="aw-aqi-meta aqi-dim"><span class="place">Lewistown</span><span class="flow"><span>Observed 2:00 PM</span><span>·</span><span>Preliminary data · not for regulatory use</span></span></div>
+              <div class="aw-aqi-foot"><span class="attrib aqi-dim">Source: federal, state, local and tribal air quality agencies, via US EPA AirNow</span><button type="button" class="aqi-link" aria-label="Open AirNow.gov in your browser">AirNow.gov ↗</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wg-cap">Tier ladder: c1–c6 collapsed on the darkest and brightest grounds</div>
+      <div class="wg-grid2 aqi-ladder" style="gap:10px">
+        <div class="aqi-ground night" data-design-label="AQI tiers 1-6 on night sky"><div class="aqi-stack"><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 32, Good. Main pollutant: PM2.5"><span class="aw-aqi-badge aw-aqi-f1">AQI 32</span><span class="aw-aqi-label">Good</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 78, Moderate. Main pollutant: O3"><span class="aw-aqi-badge aw-aqi-f2">AQI 78</span><span class="aw-aqi-label">Moderate</span><span class="aw-aqi-pollutant aqi-dim">· O3</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 128, Unhealthy for Sensitive Groups. Main pollutant: PM2.5"><span class="aw-aqi-badge aw-aqi-f3">AQI 128</span><span class="aw-aqi-label">Unhealthy for Sensitive Groups</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 172, Unhealthy. Main pollutant: PM2.5"><span class="aw-aqi-badge aw-aqi-f4">AQI 172</span><span class="aw-aqi-label">Unhealthy</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 243, Very Unhealthy. Main pollutant: PM2.5"><span class="aw-aqi-badge aw-aqi-f5">AQI 243</span><span class="aw-aqi-label">Very Unhealthy</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 356, Hazardous. Main pollutant: PM10"><span class="aw-aqi-badge aw-aqi-f6">AQI 356</span><span class="aw-aqi-label">Hazardous</span><span class="aw-aqi-pollutant aqi-dim">· PM10</span></div></div></div></div>
+        <div class="aqi-ground" style="background:linear-gradient(180deg,#ffb847,#bfe0f7)!important" data-design-label="AQI tiers 1-6 on golden / horizon sky"><div class="aqi-stack"><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 32, Good. Main pollutant: PM2.5"><span class="aw-aqi-badge aw-aqi-f1">AQI 32</span><span class="aw-aqi-label">Good</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 78, Moderate. Main pollutant: O3"><span class="aw-aqi-badge aw-aqi-f2">AQI 78</span><span class="aw-aqi-label">Moderate</span><span class="aw-aqi-pollutant aqi-dim">· O3</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 128, Unhealthy for Sensitive Groups. Main pollutant: PM2.5"><span class="aw-aqi-badge aw-aqi-f3">AQI 128</span><span class="aw-aqi-label">Unhealthy for Sensitive Groups</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 172, Unhealthy. Main pollutant: PM2.5"><span class="aw-aqi-badge aw-aqi-f4">AQI 172</span><span class="aw-aqi-label">Unhealthy</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 243, Very Unhealthy. Main pollutant: PM2.5"><span class="aw-aqi-badge aw-aqi-f5">AQI 243</span><span class="aw-aqi-label">Very Unhealthy</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span></div></div><div class="aw-aqi-slab"><div class="aw-aqi-head" role="img" aria-label="Air quality index 356, Hazardous. Main pollutant: PM10"><span class="aw-aqi-badge aw-aqi-f6">AQI 356</span><span class="aw-aqi-label">Hazardous</span><span class="aw-aqi-pollutant aqi-dim">· PM10</span></div></div></div></div>
+      </div>
+      <p class="aqi-pair-note"><b>States:</b> hidden (0 px, no error), fresh, retained (under 3 h, looks like fresh), stale (3–24 h: clock + “{hours} h ago”), hover, focus-visible, tiers 1–6, <code>500+</code>. Today only. Accordion with the advisories (one open at a time). The category word wraps and is never ellipsized.</p>
+      <div class="wg-src"><code>.aw-aqi-slab</code> → <code>.aw-aqi-head</code> (<code>St.Button</code>, <code>can_focus</code>) → badge <code>.aw-aqi-f{n}</code> · <code>.aw-aqi-label</code> · <code>.aw-aqi-pollutant</code> · <code>.aw-aqi-age</code>. Code: <code>extension/menu.js</code> (<code>_aqiBox</code>, <code>_syncAqi</code>) + <code>aqiCollapsedModel()</code> in <code>extension/aqi-view.js</code>. Code wins over the proposal: the slab is <code>.74</code> on <b>every</b> style.</div>
+    </article>
+
+    <article class="fdk-comp-card" data-component="aqi-strip" data-design-label="Component: Air Quality Strip (collapsible AQI slab)">
+      <div class="fdk-comp-head"><strong>P2. Air Quality Strip: drawer pattern</strong><span class="wg-status promoted">promoted · data</span></div>
+      <div class="aqi-ground night" data-design-label="AQI strip expanded: OpenAQ stale variant">
+        <p class="aqi-ground-cap" style="color:rgba(255,255,255,.95);text-shadow:0 1px 4px rgba(0,0,10,.65)">OpenAQ · expanded · stale</p>
+        <div class="aqi-stack" data-accordion>
+          <div class="aw-aqi-slab">
+            <button type="button" class="aw-aqi-head" aria-expanded="true" data-aqi-toggle aria-label="Air quality index 128, Unhealthy for Sensitive Groups. Main pollutant: PM2.5. Observed at 09:00. Hide details">
+              <span class="aw-aqi-badge aw-aqi-f3">AQI 128</span><span class="aw-aqi-label">Unhealthy for Sensitive Groups</span><span class="aw-aqi-pollutant aqi-dim">· PM2.5</span><span class="aw-aqi-age aqi-dim"><svg><use href="#i-clock"/></svg>5 h ago</span><svg class="aw-aqi-arrow"><use href="#i-down"/></svg>
+            </button>
+            <div class="aw-aqi-body">
+              <div class="aw-aqi-advice">Sensitive groups: Make outdoor activities shorter and less intense, and take more breaks.</div>
+              <div class="aqi-track" aria-hidden="true"><div class="aqi-segs"><span class="aw-aqi-f1"></span><span class="aw-aqi-f2"></span><span class="aw-aqi-f3"></span><span class="aw-aqi-f4"></span><span class="aw-aqi-f5"></span><span class="aw-aqi-f6"></span></div><span class="aqi-marker" style="--f:.4252"></span></div>
+              <div class="aqi-ticks aqi-dim" aria-hidden="true"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300</span><span>500+</span></div>
+              <div class="aw-aqi-chips" data-design-label="Pollutant chips (OpenAQ: value + computed sub-index)">
+                <span class="aw-aqi-chip" role="img" aria-label="PM2.5: 47.3 µg/m³, index 128, Unhealthy for Sensitive Groups, main pollutant"><b>PM2.5</b><span class="aqi-dim">47.3 µg/m³</span><span class="aqi-dim">main</span><span class="aw-aqi-pill aw-aqi-f3">128</span></span>
+                <span class="aw-aqi-chip" role="img" aria-label="PM10: 61 µg/m³, index 54, Moderate"><b>PM10</b><span class="aqi-dim">61 µg/m³</span><span class="aw-aqi-pill aw-aqi-f2">54</span></span>
+                <span class="aw-aqi-chip" role="img" aria-label="NO2: 18 ppb, index 17, Good"><b>NO2</b><span class="aqi-dim">18 ppb</span><span class="aw-aqi-pill aw-aqi-f1">17</span></span>
+              </div>
+              <div class="aw-aqi-meta aqi-dim"><span class="place" title="Berlin Mitte · 2.4 km">Berlin Mitte · 2.4 km</span><span class="flow"><span>Observed 09:00</span><span class="aw-aqi-stale">5 h ago</span><span>·</span><span>Estimated US EPA AQI from latest reading</span></span></div>
+              <div class="aw-aqi-foot"><span class="attrib aqi-dim">Source: OpenAQ · Umweltbundesamt (CC BY 4.0)</span><button type="button" class="aqi-link" aria-label="Open this station on OpenAQ in your browser">OpenAQ ↗</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="aqi-ground night" dir="rtl" lang="ar" style="margin-top:10px" data-design-label="AQI strip RTL (Arabic, AirNow)">
+        <p class="aqi-ground-cap" style="color:rgba(255,255,255,.95);text-shadow:0 1px 4px rgba(0,0,10,.65)" dir="ltr">RTL · ar · AirNow (marker &amp; chip flow mirrored)</p>
+        <div class="aqi-stack" data-accordion>
+          <div class="aw-aqi-slab">
+            <button type="button" class="aw-aqi-head" aria-expanded="true" data-aqi-toggle aria-label="مؤشر جودة الهواء 78، متوسط. الملوّث الرئيسي: O3. إخفاء التفاصيل">
+              <span class="aw-aqi-badge aw-aqi-f2">AQI 78</span><span class="aw-aqi-label">متوسط</span><span class="aw-aqi-pollutant aqi-dim">· O3</span><svg class="aw-aqi-arrow"><use href="#i-down"/></svg>
+            </button>
+            <div class="aw-aqi-body">
+              <div class="aw-aqi-advice">الأشخاص شديدو الحساسية: فكّر في جعل الأنشطة الخارجية أقصر وأقل شدة.</div>
+              <div class="aqi-track" aria-hidden="true"><div class="aqi-segs"><span class="aw-aqi-f1"></span><span class="aw-aqi-f2"></span><span class="aw-aqi-f3"></span><span class="aw-aqi-f4"></span><span class="aw-aqi-f5"></span><span class="aw-aqi-f6"></span></div><span class="aqi-marker" style="--f:.2585"></span></div>
+              <div class="aqi-ticks aqi-dim" aria-hidden="true"><span>0</span><span>50</span><span>100</span><span>150</span><span>200</span><span>300</span><span>500+</span></div>
+              <div class="aw-aqi-chips"><span class="aw-aqi-chip"><b>O3</b><span class="aqi-dim">رئيسي</span><span class="aw-aqi-pill aw-aqi-f2">78</span></span><span class="aw-aqi-chip"><b>PM2.5</b><span class="aw-aqi-pill aw-aqi-f2">54</span></span></div>
+              <div class="aw-aqi-meta aqi-dim"><span class="flow"><span>رُصدت 14:00</span><span>·</span><span>بيانات أولية · ليست للاستخدام التنظيمي</span></span></div>
+              <div class="aw-aqi-foot"><span class="attrib aqi-dim">المصدر: وكالات جودة الهواء الفيدرالية والولائية والمحلية والقبلية، عبر US EPA AirNow</span><button type="button" class="aqi-link">AirNow.gov ↗</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="wg-src">Drawer order: health line → 6-step scale + marker (<code>aqiScaleFraction()</code>) → pollutant chips (<code>AqiFlowWidget</code>) → place · observed · stale tag · provider note → attribution + <code>.aw-adv-link</code>. AirNow chips carry the sub-index only; OpenAQ chips add the raw value. Code: <code>extension/menu.js</code> + <code>aqiDrawerModel()</code> (<code>extension/aqi-view.js</code>, Shell-free, reusable by <code>app/src/citypage.js</code> v2). Code wins: the slab is <b>neutral</b>, and hue lives only in <code>.aw-aqi-f{n}</code> (DEC-7).</div>
+    </article>
+  </div>
+
+  <div class="wg-grid2" style="margin-top:14px">
+    <article class="fdk-comp-card gtk" data-component="aqi-prefs-group" data-design-label="Component: Air Quality Preferences Group">
+      <div class="fdk-comp-head"><strong>P3. Air Quality Preferences Group</strong><span class="wg-status promoted">promoted · forms</span></div>
+      <div class="aqi-ctl" role="group" aria-label="Provider"><span>Provider</span><button type="button" data-aqi-prov="none">Off</button><button type="button" data-aqi-prov="airnow" class="active">AirNow</button><button type="button" data-aqi-prov="openaq">OpenAQ</button></div>
+      <div class="aqi-prefs" id="aqi-prefs-live">
+        <div class="group-h"><b>Air quality</b><small>Optional and off by default. When on, Weatherglass sends only your location and your own API key, straight to the provider you choose.</small></div>
+        <div class="boxed">
+          <div class="row" data-design-label="Air quality provider combo row"><div class="t"><b>Air quality provider</b><small data-k="sub">Official US AQI · covers the US and parts of Canada and Mexico</small></div><span class="combo"><span data-k="opt">AirNow (US EPA)</span> <svg><use href="#i-down"/></svg></span></div>
+          <div class="entry" data-dep data-design-label="API key password entry row"><label for="aqi-k1" data-k="keytitle">AirNow API key</label><input id="aqi-k1" type="password" value="0123456789abcdef" aria-label="AirNow API key"><button type="button" class="apply" title="Save and test" aria-label="Save and test"><svg class="g16" style="width:16px;height:16px"><use href="#i-check"/></svg></button></div>
+          <div class="row" data-dep data-design-label="Key status row (verified)"><svg class="ic success"><use href="#i-check"/></svg><div class="t"><b>Key verified and saved</b><small>Stored in your keyring · tested just now</small></div><div class="acts"><button type="button" class="btn flat">Test Again</button><button type="button" class="btn flat destructive">Remove Key</button></div></div>
+          <div class="row" data-dep data-design-label="Get key link row"><div class="t"><b data-k="gettitle">Get a free AirNow API key</b><small data-k="getsub">Opens docs.airnowapi.org · the key arrives by email</small></div><svg class="ic dim"><use href="#i-link"/></svg></div>
+        </div>
+        <p class="credit" data-dep data-k="credit">Data from federal, state, local and tribal air quality agencies and the US EPA AirNow program. Preliminary and not for regulatory use.</p>
+      </div>
+      <div class="wg-src">Preferences → <b>Data</b>, between <i>Data source</i> and <i>Updates</i>. With <b>Off</b>, the key, status, link and credit rows are <b>hidden</b>, not greyed (try it above). Switching cancels any in-flight test and bumps <code>aqi-credentials-rev</code>. Code: <code>_buildAirQualityGroup()</code> in <code>extension/prefs.js</code> + <code>aqiPrefsStrings()</code>. Code wins: <i>Test Again / Remove Key</i>, <i>AirNow (US EPA) / OpenAQ (worldwide)</i>.</div>
+    </article>
+
+    <article class="fdk-comp-card gtk" data-component="api-key-group" data-design-label="Component: Provider API Key Group (Preferences)">
+      <div class="fdk-comp-head"><strong>P4. Provider API Key Group: pattern</strong><span class="wg-status promoted">promoted · forms</span></div>
+      <div class="aqi-ctl" role="group" aria-label="Key state"><span>State</span>
+        <button type="button" data-aqi-key="required">required</button><button type="button" data-aqi-key="stored">stored</button><button type="button" data-aqi-key="testing">testing</button><button type="button" data-aqi-key="verified">verified</button><button type="button" data-aqi-key="no-station">no station</button><button type="button" data-aqi-key="invalid" class="active">invalid</button><button type="button" data-aqi-key="rate-limited">rate limited</button><button type="button" data-aqi-key="network">network</button><button type="button" data-aqi-key="keyring">keyring</button><button type="button" data-aqi-key="confirm">remove confirm</button>
+      </div>
+      <div class="aqi-prefs" id="aqi-key-live">
+        <div class="boxed">
+          <div class="row"><div class="t"><b>Air quality provider</b><small>Open data from monitoring stations worldwide</small></div><span class="combo">OpenAQ (worldwide) <svg><use href="#i-down"/></svg></span></div>
+          <div class="entry error" data-k="entry" data-design-label="PasswordEntryRow (error only after a failed test)"><label for="aqi-k2">OpenAQ API key</label><input id="aqi-k2" type="password" value="wrong-key-123" aria-label="OpenAQ API key" aria-invalid="true" aria-describedby="aqi-k2-st"><button type="button" class="apply" title="Save and test" aria-label="Save and test"><svg style="width:16px;height:16px"><use href="#i-check"/></svg></button></div>
+          <div class="row" data-design-label="Status row" aria-live="polite"><span data-k="icon"><svg class="ic error"><use href="#i-err"/></svg></span><div class="t" id="aqi-k2-st"><b data-k="title">Invalid or inactive API key</b><small data-k="subtitle">OpenAQ did not accept this key. Check for typos, or make sure your account is activated. The key was not saved.</small></div><div class="acts"><button type="button" class="btn flat" data-k="test" hidden>Test Again</button><button type="button" class="btn flat destructive" data-k="remove" hidden>Remove Key</button></div></div>
+          <div class="row" data-k="confirm" hidden data-design-label="Inline remove confirm row"><div class="t"><b>Remove the OpenAQ key from your keyring?</b><small>Air quality stays hidden until you add a key again.</small></div><div class="acts"><button type="button" class="btn">Keep</button><button type="button" class="btn destructive">Confirm Remove</button></div></div>
+          <div class="row"><div class="t"><b>Get a free OpenAQ API key</b><small>Opens explore.openaq.org · free account</small></div><svg class="ic dim"><use href="#i-link"/></svg></div>
+        </div>
+      </div>
+      <div class="wg-src">Rows: <code>Adw.ComboRow</code> → <code>Adw.PasswordEntryRow</code> + flat suffix apply (<code>object-select-symbolic</code>, tooltip <b>and</b> accessible label) → status <code>Adw.ActionRow</code> (icon / <code>Gtk.Spinner</code>, <i>Test Again</i>, <i>Remove Key</i>) → inline confirm <code>Adw.ActionRow</code> → get-key row → caption credit. Nine states from <code>aqiKeyStatusView()</code>; <code>entryrow.error</code> appears <b>only</b> after a failed test. Keys live only in libsecret (<code>extension/aqi-secret.js</code>). Switch to <i>Narrow (Shell card)</i> for the 360 px frame. There, the specimen drops the suffix buttons under the text. That is the <b>recommended</b> fix (open item): shipped <code>Adw.ActionRow</code> suffixes never wrap, so at 360 px the status title gets only about 100 px. Code wins: a suffix button (not <code>show-apply-button</code>) and a confirm row (not a revealer).</div>
+    </article>
+  </div>
+</section>
 </main>
+<script>
+(function () {
+  var TIERS = {
+    1: [32, "Good", "PM2.5", "Air quality is satisfactory. Air pollution poses little or no risk."],
+    2: [78, "Moderate", "O3", "Unusually sensitive people: Consider making outdoor activities shorter and less intense."],
+    3: [128, "Unhealthy for Sensitive Groups", "PM2.5", "Sensitive groups: Make outdoor activities shorter and less intense, and take more breaks."],
+    4: [172, "Unhealthy", "PM2.5", "Sensitive groups: Avoid long or intense outdoor activities, or move them indoors. Everyone else: Keep outdoor activities shorter and less intense."],
+    5: [243, "Very Unhealthy", "PM2.5", "Sensitive groups: Avoid all physical activity outdoors. Everyone else: Avoid long or intense outdoor activities."],
+    6: [356, "Hazardous", "PM10", "Everyone: Avoid all physical activity outdoors. Sensitive groups: Stay indoors and keep activity levels light."],
+    7: [612, "Hazardous", "PM2.5", "Everyone: Avoid all physical activity outdoors. Sensitive groups: Stay indoors and keep activity levels light."]
+  };
+  var RANGES = [[0, 50], [51, 100], [101, 150], [151, 200], [201, 300], [301, 500]];
+  function cat(a) { return a <= 50 ? 1 : a <= 100 ? 2 : a <= 150 ? 3 : a <= 200 ? 4 : a <= 300 ? 5 : 6; }
+  function frac(a) { var c = cat(a), r = RANGES[c - 1]; return ((c - 1) + Math.min(1, (a - r[0]) / (r[1] - r[0]))) / 6; }
+  var row = { tier: 2, stale: false };
+  function a11y(slab) {
+    var head = slab.querySelector(".aw-aqi-head"); if (!head || slab.id !== "aqi-row-live") return;
+    var t = TIERS[row.tier], open = head.getAttribute("aria-expanded") === "true";
+    head.setAttribute("aria-label", "Air quality index " + t[0] + ", " + t[1] + ". Main pollutant: " + t[2] + "." + (row.stale ? " Observed at 9:00 AM." : "") + (open ? " Hide details" : " Show details"));
+  }
+  function renderRow() {
+    var slab = document.getElementById("aqi-row-live"); if (!slab) return;
+    var t = TIERS[row.tier], c = cat(t[0]), q = function (k) { return slab.querySelector('[data-k="' + k + '"]'); };
+    q("badge").className = "aw-aqi-badge aw-aqi-f" + c;
+    q("badge").textContent = "AQI " + (t[0] > 500 ? "500+" : t[0]);
+    q("label").textContent = t[1]; q("pol").textContent = "· " + t[2]; q("advice").textContent = t[3];
+    q("marker").style.setProperty("--f", frac(t[0]).toFixed(4));
+    q("age").hidden = !row.stale;
+    a11y(slab);
+  }
+  var PROV = {
+    none: { opt: "Off", sub: "Weatherglass makes no air quality requests" },
+    airnow: { opt: "AirNow (US EPA)", sub: "Official US AQI · covers the US and parts of Canada and Mexico", keytitle: "AirNow API key", gettitle: "Get a free AirNow API key", getsub: "Opens docs.airnowapi.org · the key arrives by email", credit: "Data from federal, state, local and tribal air quality agencies and the US EPA AirNow program. Preliminary and not for regulatory use." },
+    openaq: { opt: "OpenAQ (worldwide)", sub: "Open data from monitoring stations worldwide", keytitle: "OpenAQ API key", gettitle: "Get a free OpenAQ API key", getsub: "Opens explore.openaq.org · free account", credit: "Data from OpenAQ and its open data providers, under each station's license. Weatherglass estimates the AQI on this computer from the latest reading, using the US EPA scale." }
+  };
+  function renderProv(id) {
+    var root = document.getElementById("aqi-prefs-live"); if (!root) return;
+    var p = PROV[id];
+    root.querySelectorAll("[data-dep]").forEach(function (el) { el.hidden = id === "none"; });
+    Object.keys(p).forEach(function (k) { var el = root.querySelector('[data-k="' + k + '"]'); if (el) el.textContent = p[k]; });
+    if (p.keytitle) root.querySelector("input").setAttribute("aria-label", p.keytitle);
+  }
+  var ICON = { ok: '<svg class="ic success"><use href="#i-check"/></svg>', warn: '<svg class="ic warning"><use href="#i-warn"/></svg>', err: '<svg class="ic error"><use href="#i-err"/></svg>', key: '<svg class="ic dim"><use href="#i-key"/></svg>', spin: '<span class="aqi-spin" role="img" aria-label="Testing"></span>' };
+  var KEY = {
+    required: ["key", "API key required", "Paste your key above, then press Enter to save and test it", 0, 0, 0],
+    stored: ["ok", "Key saved in your keyring", "Press Test Again to check it with OpenAQ", 1, 1, 0],
+    testing: ["spin", "Testing your key…", "Contacting api.openaq.org", 0, 0, 0],
+    verified: ["ok", "Key verified and saved", "Stored in your keyring · tested just now", 1, 1, 0],
+    "no-station": ["warn", "Key verified, but no station nearby", "OpenAQ has no station within range of Lewistown. Air quality stays hidden there. AirNow may have coverage.", 1, 1, 0],
+    invalid: ["err", "Invalid or inactive API key", "OpenAQ did not accept this key. Check for typos, or make sure your account is activated. The key was not saved.", 0, 0, 1],
+    "rate-limited": ["warn", "Key saved, not verified yet", "OpenAQ is limiting requests right now. Weatherglass will try again on the next refresh.", 1, 1, 0],
+    network: ["warn", "Key saved, not verified yet", "Could not reach api.openaq.org. Weatherglass will try again on the next refresh.", 1, 1, 0],
+    keyring: ["err", "Keyring unavailable or locked", "Weatherglass keeps API keys only in your keyring. Unlock it, or install GNOME Keyring, then try again. Nothing was saved.", 0, 0, 0],
+    confirm: ["ok", "Key verified and saved", "Stored in your keyring · tested just now", 1, 1, 0]
+  };
+  function renderKey(st) {
+    var root = document.getElementById("aqi-key-live"); if (!root) return;
+    var v = KEY[st], q = function (k) { return root.querySelector('[data-k="' + k + '"]'); };
+    q("icon").innerHTML = ICON[v[0]]; q("title").textContent = v[1]; q("subtitle").textContent = v[2];
+    q("test").hidden = !v[3]; q("remove").hidden = !v[4];
+    q("entry").classList.toggle("error", !!v[5]);
+    var input = q("entry").querySelector("input"); input.setAttribute("aria-invalid", v[5] ? "true" : "false");
+    input.disabled = st === "testing"; q("test").disabled = q("remove").disabled = st === "testing";
+    q("confirm").hidden = st !== "confirm";
+  }
+  function setActive(btn, attr) {
+    btn.parentElement.querySelectorAll("[" + attr + "]").forEach(function (b) { b.classList.toggle("active", b === btn); });
+  }
+  document.addEventListener("click", function (ev) {
+    var t = ev.target && ev.target.closest ? ev.target : null; if (!t) return;
+    var head = t.closest("[data-aqi-toggle]");
+    if (head) {
+      var open = head.getAttribute("aria-expanded") !== "true";
+      var stack = head.closest("[data-accordion]");
+      if (open && stack) stack.querySelectorAll("[data-aqi-toggle]").forEach(function (h) {
+        if (h !== head && h.getAttribute("aria-expanded") === "true") { h.setAttribute("aria-expanded", "false"); h.nextElementSibling.hidden = true; }
+      });
+      head.setAttribute("aria-expanded", open ? "true" : "false");
+      head.nextElementSibling.hidden = !open;
+      a11y(head.parentElement);
+      return;
+    }
+    var b;
+    if ((b = t.closest("[data-aqi-tier]"))) { row.tier = +b.getAttribute("data-aqi-tier"); setActive(b, "data-aqi-tier"); renderRow(); }
+    else if ((b = t.closest("[data-aqi-stale]"))) { row.stale = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", row.stale); renderRow(); }
+    else if ((b = t.closest("[data-aqi-focus]"))) { var on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", on); document.getElementById("aqi-row-live").classList.toggle("aqi-focus-demo", on); }
+    else if ((b = t.closest("[data-aqi-prov]"))) { setActive(b, "data-aqi-prov"); renderProv(b.getAttribute("data-aqi-prov")); }
+    else if ((b = t.closest("[data-aqi-key]"))) { setActive(b, "data-aqi-key"); renderKey(b.getAttribute("data-aqi-key")); }
+  });
+  renderRow(); renderProv("airnow"); renderKey("invalid");
+})();
+</script>
 <script>
 
 (function () {
