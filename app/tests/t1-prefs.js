@@ -12,6 +12,7 @@
 // - Close/reopen soak: zero leaked listeners or finalized-widget errors
 
 import GLib from 'gi://GLib?version=2.0';
+import Gdk from 'gi://Gdk?version=4.0';
 import Gtk from 'gi://Gtk?version=4.0';
 import Adw from 'gi://Adw?version=1';
 import GdkPixbuf from 'gi://GdkPixbuf?version=2.0';
@@ -20,7 +21,7 @@ import { runUiTest, screenshotWidget } from './lib/ui-driver.js';
 import { defaultFixtureRoutes } from './lib/fixture-transport.js';
 import { installPseudoLocale, uninstallPseudoLocale } from './lib/pseudo-locale.js';
 import { ENUMS } from '../src/store.js';
-import { presentPreferences } from '../src/prefs.js';
+import { presentPreferences, formatCacheSize } from '../src/prefs.js';
 
 const HERE = GLib.filename_from_uri(import.meta.url)[0].replace(/[^/]+$/, '');
 const PROV_FIX = `${HERE}fixtures/providers`;
@@ -56,8 +57,8 @@ const routes = [
     ...defaultFixtureRoutes(),
 ];
 
-function surfaceHasNonEmptyPixels(surface) {
-    if (!surface) return false;
+function sampleSurfaceBuckets(surface) {
+    if (!surface) return null;
     const tmpDir = GLib.dir_make_tmp('wg-t1-prefs-thumb-XXXXXX');
     const outPath = GLib.build_filenamev([tmpDir, 'thumb.png']);
     try {
@@ -69,16 +70,27 @@ function surfaceHasNonEmptyPixels(surface) {
         const ch = pb.get_n_channels();
         const stride = pb.get_rowstride();
         const buckets = new Set();
+        const samples = [];
         for (let y = 0; y < h; y += 2) {
             for (let x = 0; x < w; x += 2) {
                 const off = y * stride + x * ch;
-                buckets.add(`${px[off] >> 4},${px[off + 1] >> 4},${px[off + 2] >> 4}`);
+                const r = px[off] >> 4;
+                const g = px[off + 1] >> 4;
+                const b = px[off + 2] >> 4;
+                buckets.add(`${r},${g},${b}`);
+                if ((x % 16 === 0) && (y % 16 === 0))
+                    samples.push(`${r},${g},${b}`);
             }
         }
-        return w > 0 && h > 0 && buckets.size > 4;
+        return { w, h, buckets, signature: samples.join('|') };
     } finally {
         try { GLib.unlink(outPath); GLib.rmdir(tmpDir); } catch {}
     }
+}
+
+function surfaceHasNonEmptyPixels(surface) {
+    const info = sampleSurfaceBuckets(surface);
+    return Boolean(info && info.w > 0 && info.h > 0 && info.buckets.size > 4);
 }
 
 function findOverwideLabels(root, ctx) {
@@ -90,7 +102,18 @@ function findOverwideLabels(root, ctx) {
         const la = lbl.get_allocation();
         const pa = parent.get_allocation();
         if (pa.width > 0 && la.width > pa.width + 2)
-            bad.push(`${JSON.stringify(lbl.label.slice(0, 32))}:${la.width}>${pa.width}`);
+            bad.push(`overwide:${JSON.stringify(lbl.label.slice(0, 32))}:${la.width}>${pa.width}`);
+        const layout = lbl.get_layout?.();
+        if (layout?.is_ellipsized?.())
+            bad.push(`ellipsized:${JSON.stringify(lbl.label.slice(0, 32))}:${la.width}`);
+        let anc = parent;
+        for (let depth = 0; depth < 3 && anc; depth++, anc = anc.get_parent()) {
+            const aa = anc.get_allocation();
+            if (aa.height > 0 && la.height > aa.height + 2) {
+                bad.push(`vclipped:${JSON.stringify(lbl.label.slice(0, 32))}:${la.height}>${aa.height}`);
+                break;
+            }
+        }
     }
     return bad;
 }
@@ -144,6 +167,17 @@ const result = runUiTest({
             c.pages.general.title === 'General'
             && c.pages.appearance.title === 'Appearance'
             && c.pages.data.title === 'Data');
+        check('ComboRows render their selected value visibly via subtitle expression',
+            (c.unitsRow.subtitle ?? '').includes('Metric')
+            && (c.backdropRow.subtitle ?? '').includes('Animated sky')
+            && (c.providerRow.subtitle ?? '').includes('Open-Meteo')
+            && (c.omModelRow.subtitle ?? '').includes('Best match'),
+            JSON.stringify({
+                units: c.unitsRow.subtitle,
+                backdrop: c.backdropRow.subtitle,
+                provider: c.providerRow.subtitle,
+                omModel: c.omModelRow.subtitle,
+            }));
 
         // ---- 2. Control -> Config (exactly 1 config-changed per change) -----
         const events = [];
@@ -234,17 +268,57 @@ const result = runUiTest({
         c.hourlyViewRow.selected = 0; // chart
         check('chart re-enables conditionStrip', c.conditionStripRow.get_sensitive());
 
-        // ---- 5. Six scene thumbnails paint non-empty buffers ----------------
+        // SpinRow clamping 0..120 (PRF-08)
+        c.windRow.value = 200;
+        const clampedHigh = Math.round(c.windRow.value);
+        c.windRow.value = -25;
+        const clampedLow = Math.round(c.windRow.value);
+        c.windRow.value = 30;
+        check('windRow SpinRow clamps values to 0..120',
+            clampedHigh === 120 && clampedLow === 0 && bus.config.get('windyThresholdKmh') === 30,
+            `hi=${clampedHigh} lo=${clampedLow}`);
+
+        // ---- 5. Six scene thumbnails paint distinct non-empty buffers & keys -
+        const signatures = new Map();
         let allThumbsNonEmpty = c.sceneSurfaces.size === ENUMS.skyFloorScene.length;
         for (const id of ENUMS.skyFloorScene) {
-            if (!surfaceHasNonEmptyPixels(c.sceneSurfaces.get(id)))
+            const info = sampleSurfaceBuckets(c.sceneSurfaces.get(id));
+            if (!info || info.w <= 0 || info.h <= 0 || info.buckets.size <= 4)
                 allThumbsNonEmpty = false;
+            else
+                signatures.set(id, info.signature);
         }
         check('all six ground-scene thumbnails paint non-empty Cairo buffers',
             allThumbsNonEmpty && c.sceneButtons.size === 6 && c.sceneComboFallback === null,
             `surfaces=${c.sceneSurfaces.size} buttons=${c.sceneButtons.size}`);
+        check('Auto thumbnail is visually distinct from Pastoral hills',
+            signatures.get('auto') !== signatures.get('hills'));
 
-        // ---- 6. Provider change reaches coordinator + NWS fallback info row -
+        // Keyboard arrow/Home/End navigation on ground-scene radio group (PRF-05)
+        check('scene picker key controller uses CAPTURE phase',
+            c.sceneKeyController?.propagation_phase === Gtk.PropagationPhase.CAPTURE);
+        c.sceneButtons.get('auto').set_active(true);
+        const handledRight = c.onSceneKey(Gdk.KEY_Right);
+        const afterRight = bus.config.get('skyFloorScene');
+        const handledEnd = c.onSceneKey(Gdk.KEY_End);
+        const afterEnd = bus.config.get('skyFloorScene');
+        const handledLeft = c.onSceneKey(Gdk.KEY_Left);
+        const afterLeft = bus.config.get('skyFloorScene');
+        const handledHome = c.onSceneKey(Gdk.KEY_Home);
+        const afterHome = bus.config.get('skyFloorScene');
+        check('scene picker arrow/Home/End keys move selection across radio group',
+            handledRight && afterRight === 'hills'
+            && handledEnd && afterEnd === 'frogs'
+            && handledLeft && afterLeft === 'koi'
+            && handledHome && afterHome === 'auto',
+            `right=${afterRight} end=${afterEnd} left=${afterLeft} home=${afterHome}`);
+        c.skyFloorRow.active = false;
+        const handledWhenOff = c.onSceneKey(Gdk.KEY_Right);
+        check('insensitive scene picker ignores keyboard navigation',
+            !handledWhenOff && bus.config.get('skyFloorScene') === 'auto');
+        c.skyFloorRow.active = true;
+
+        // ---- 6. Provider & model changes reach coordinator + NWS info row ---
         const metBefore = transport.requestsTo('api.met.no/weatherapi/locationforecast').length;
         c.providerRow.selected = 1; // met-norway
         check('provider=met-norway makes omModelRow insensitive while staying visible',
@@ -273,38 +347,115 @@ const result = runUiTest({
             && !nwsSub.includes('San Francisco'),
             `nws=${nwsBefore}->${nwsAfter} sub=${JSON.stringify(nwsSub)}`);
 
-        // Switch back to Open-Meteo -> omModelRow re-enabled
+        // Switch back to Open-Meteo -> omModelRow re-enabled & model switch refetches
         c.providerRow.selected = 0;
         check('provider=open-meteo re-enables omModelRow', c.omModelRow.get_sensitive());
         await ctx.waitForForecasts();
 
-        // ---- 7. Clear forecast cache empties entries, keeps myLocation, toasts
+        const ecmwfBefore = transport.requestsTo(u => u.includes('models=ecmwf_ifs')).length;
+        c.omModelRow.selected = 1; // ecmwf_ifs
+        await ctx.waitForForecasts();
+        const ecmwfAfter = transport.requestsTo(u => u.includes('models=ecmwf_ifs')).length;
+        check('switching Open-Meteo model sends requests with new models parameter',
+            bus.config.get('omModel') === 'ecmwf_ifs' && ecmwfAfter > ecmwfBefore,
+            `ecmwf=${ecmwfBefore}->${ecmwfAfter}`);
+        c.omModelRow.selected = 0; // restore best_match
+        await ctx.waitForForecasts();
+
+        // ---- 7. My Location toggle, detected status & forced refresh (PRF-07)
+        check('before enabling My Location, zero location requests were sent',
+            transport.requestsTo('ipinfo.io/json').length === 0);
+        c.autoLocRow.active = true;
+        await ctx.waitFor(
+            () => bus.location?.state?.status === 'ready' && Boolean(bus.location?.state?.fix?.name),
+            { timeoutMs: 8000, label: 'My Location IP fix ready' });
+        await ctx.waitFrames(2);
+        const ipAfterEnable = transport.requestsTo('ipinfo.io/json').length;
+        check('enabling My Location updates detected status and enables refresh button',
+            c.detectedRow.get_sensitive()
+            && c.locRefreshBtn.get_sensitive()
+            && (c.detectedRow.subtitle ?? '').includes('San Francisco')
+            && ipAfterEnable >= 1,
+            `sub=${JSON.stringify(c.detectedRow.subtitle)} ipCalls=${ipAfterEnable}`);
+
+        c.locRefreshBtn.emit('clicked');
+        await ctx.waitFor(
+            () => transport.requestsTo('ipinfo.io/json').length > ipAfterEnable,
+            { timeoutMs: 8000, label: 'forced location refresh' });
+        check('clicking location refresh forces a new lookup',
+            transport.requestsTo('ipinfo.io/json').length > ipAfterEnable);
+
+        c.autoLocRow.active = false;
+        await ctx.waitFrames(2);
+        check('disabling My Location clears cached fix and disables status/refresh controls',
+            bus.cache.getMyLocation() === null
+            && !c.detectedRow.get_sensitive()
+            && !c.locRefreshBtn.get_sensitive()
+            && c.detectedRow.subtitle === 'Off',
+            `sub=${JSON.stringify(c.detectedRow.subtitle)} fix=${JSON.stringify(bus.cache.getMyLocation())}`);
+
+        // ---- 8. Cache size readout & Clear forecast cache (PRF-09) ----------
+        check('formatCacheSize formats bytes, KB, and MB cleanly',
+            formatCacheSize(0) === '0 B'
+            && formatCacheSize(512) === '512 B'
+            && formatCacheSize(2048) === '2.0 KB'
+            && formatCacheSize(25 * 1024) === '25 KB'
+            && formatCacheSize(2 * 1024 * 1024) === '2.0 MB');
+
         bus.cache.setMyLocation({
             latitude: 37.7749, longitude: -122.4194, name: 'San Francisco', source: 'ip',
         });
         const activeId = bus.config.activeCityId;
-        check('cache has active city entry before Clear', bus.cache.get(activeId) !== null);
+        const summaryBefore = c.cacheSummary();
+        const subBefore = c.clearCacheRow.subtitle ?? '';
+        check('cache readout shows cached cities and non-zero size before Clear',
+            bus.cache.get(activeId) !== null
+            && summaryBefore.count >= 1
+            && summaryBefore.bytes > 0
+            && subBefore.includes(formatCacheSize(summaryBefore.bytes)),
+            `summary=${JSON.stringify(summaryBefore)} sub=${JSON.stringify(subBefore)}`);
+
         const omBeforeClear = transport.requestsTo('api.open-meteo.com/v1/forecast').length;
         c.clearCacheBtn.emit('clicked');
-        check('Clear empties forecast cache entries, keeps myLocation, and shows toast',
+        const subImmediatelyAfter = c.clearCacheRow.subtitle ?? '';
+        check('Clear empties forecast cache entries, updates readout to 0 B, keeps myLocation, and shows toast',
             bus.cache.get(activeId) === null
             && bus.cache.getMyLocation()?.name === 'San Francisco'
-            && window.hasToast('cache-cleared'),
-            `entry=${bus.cache.get(activeId)} loc=${bus.cache.getMyLocation()?.name} toast=${window.hasToast('cache-cleared')}`);
+            && window.hasToast('cache-cleared')
+            && subImmediatelyAfter.includes('0 B'),
+            `entry=${bus.cache.get(activeId)} loc=${bus.cache.getMyLocation()?.name} toast=${window.hasToast('cache-cleared')} sub=${JSON.stringify(subImmediatelyAfter)}`);
         await ctx.waitForForecasts();
-        check('Clear triggers invalidateAll refetch of cities',
-            transport.requestsTo('api.open-meteo.com/v1/forecast').length > omBeforeClear);
+        await ctx.waitFrames(2);
+        const summaryAfterRefetch = c.cacheSummary();
+        check('Clear triggers invalidateAll refetch and cache readout updates live',
+            transport.requestsTo('api.open-meteo.com/v1/forecast').length > omBeforeClear
+            && summaryAfterRefetch.count >= 1
+            && summaryAfterRefetch.bytes > 0
+            && (c.clearCacheRow.subtitle ?? '').includes(formatCacheSize(summaryAfterRefetch.bytes)),
+            `after=${JSON.stringify(summaryAfterRefetch)} sub=${JSON.stringify(c.clearCacheRow.subtitle)}`);
 
-        // ---- 8. Close dialog & verify listener teardown + ComboRow fallback -
+        // ---- 9. Close/reopen soak, teardown & ComboRow fallback (PRF-11) ----
         offCfg();
         dlg.close();
         await ctx.waitFrames(3);
         check('Preferences dialog closes cleanly', window.get_visible_dialog() === null);
 
-        // Mutating config after close must produce zero errors/warnings
-        bus.config.set('units', 'imperial');
+        // Multi-cycle soak mixing close() and force_close() + config mutations after close
+        let soakOk = true;
+        for (let i = 0; i < 3; i++) {
+            const sDlg = presentPreferences(window, bus);
+            await ctx.waitFrames(2);
+            if (!(sDlg instanceof Adw.PreferencesDialog)) soakOk = false;
+            if (i % 2 === 0) sDlg.close();
+            else sDlg.force_close();
+            await ctx.waitFrames(2);
+            bus.config.set('units', i % 2 === 0 ? 'imperial' : 'metric');
+            await ctx.waitFrames(1);
+        }
         bus.config.set('units', 'metric');
         await ctx.waitFrames(2);
+        check('open/close soak (close + force_close) leaks no listeners or finalized-widget errors',
+            soakOk && window.get_visible_dialog() === null);
 
         // Verify ComboRow fallback if thumbnail rendering fails
         const fbDlg = presentPreferences(window, bus, { renderThumbnail: () => null });
@@ -314,7 +465,29 @@ const result = runUiTest({
         fbDlg.close();
         await ctx.waitFrames(2);
 
-        // ---- 9. Pseudo-locale check at 640 and 390 across all 3 pages -------
+        // ---- 10. Layout + pseudo-locale check at 640 & 390 across all 3 pages
+        // Select long provider value (NOAA NWS) to stress-test value wrapping.
+        bus.config.set('provider', 'noaa-nws');
+        await ctx.waitForForecasts();
+
+        for (const [w, h] of [[1040, 740], [390, 844]]) {
+            await ctx.resize(w, h, { settleMs: 120 });
+            const lDlg = presentPreferences(window, bus);
+            await ctx.waitFrames(3);
+            const issues = [];
+            for (const pageName of ['general', 'appearance', 'data']) {
+                lDlg.set_visible_page_name(pageName);
+                await ctx.waitFrames(2);
+                for (const item of findOverwideLabels(lDlg, ctx))
+                    issues.push(`${pageName}:${item}`);
+            }
+            check(`layout (${w}x${h}): zero overwide or ellipsized labels across all 3 pages`,
+                issues.length === 0,
+                issues.slice(0, 6).join('; '));
+            lDlg.close();
+            await ctx.waitFrames(2);
+        }
+
         installPseudoLocale({ expansion: 0.3 });
         try {
             for (const [w, h] of [[640, 680], [390, 844]]) {
@@ -328,7 +501,7 @@ const result = runUiTest({
                     const bad = findOverwideLabels(pDlg, ctx);
                     for (const item of bad) overwide.push(`${pageName}:${item}`);
                 }
-                check(`pseudo-locale (${w}x${h}): no label allocated wider than its parent`,
+                check(`pseudo-locale (${w}x${h}): zero overwide or ellipsized labels`,
                     overwide.length === 0,
                     overwide.slice(0, 6).join('; '));
                 pDlg.close();

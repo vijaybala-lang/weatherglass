@@ -333,8 +333,18 @@ const result = runUiTest({
         window.activate_action('preferences', null);
         await ctx.waitFrames(2);
         const prefsDlg = window.get_visible_dialog();
-        check('win.preferences presents Adw.PreferencesDialog stub',
-            prefsDlg instanceof Adw.PreferencesDialog);
+        const pc = prefsDlg?.controls;
+        check('win.preferences presents Preferences dialog with General, Appearance, and Data controls',
+            prefsDlg instanceof Adw.PreferencesDialog
+            && pc?.pages?.general?.title === 'General'
+            && pc?.pages?.appearance?.title === 'Appearance'
+            && pc?.pages?.data?.title === 'Data'
+            && pc?.unitsRow instanceof Adw.ComboRow
+            && pc?.backdropRow instanceof Adw.ComboRow
+            && pc?.embossRow instanceof Adw.SwitchRow
+            && pc?.providerRow instanceof Adw.ComboRow
+            && pc?.clearCacheBtn instanceof Gtk.Button,
+            `dlg=${prefsDlg?.constructor?.name} pages=${Object.keys(pc?.pages ?? {}).join(',')}`);
         prefsDlg?.force_close();
         await ctx.waitFrames(1);
 

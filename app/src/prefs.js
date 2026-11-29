@@ -6,13 +6,17 @@
 
 import Cairo from 'cairo';
 import GLib from 'gi://GLib?version=2.0';
+import Gio from 'gi://Gio?version=2.0';
 import Gdk from 'gi://Gdk?version=4.0';
 import Gtk from 'gi://Gtk?version=4.0';
 import Pango from 'gi://Pango?version=1.0';
 import Adw from 'gi://Adw?version=1';
 import { ENUMS } from './store.js';
 import { paintSky, createSky } from './sky.js';
-import { _, N_, fmt } from './i18n.js';
+import { _, N_, ngettext, fmt } from './i18n.js';
+
+const textEncoder = new TextEncoder();
+const MY_LOCATION_ID = '@me';
 
 const THUMB_W = 112;
 const THUMB_H = 68;
@@ -93,19 +97,65 @@ export function renderSceneThumbnail(sceneId) {
     try {
         const surface = new Cairo.ImageSurface(Cairo.Format.ARGB32, THUMB_SURF_W, THUMB_SURF_H);
         const cr = new Cairo.Context(surface);
-        const sky = createSky();
-        paintSky(cr, {
-            w: THUMB_SURF_W,
-            h: THUMB_SURF_H,
-            time: 1.2,
-            scene: meta.previewScene,
-            night: meta.night,
-            sky,
-            floor: true,
-            floorScene: meta.value,
-            quiet: false,
-            fxScale: 1,
-        });
+        if (meta.value === 'auto') {
+            // Paint two weather-matched auto ground scenes diagonally so "Auto"
+            // reads immediately as weather-adaptive rather than duplicating Hills.
+            const skySun = createSky();
+            paintSky(cr, {
+                w: THUMB_SURF_W,
+                h: THUMB_SURF_H,
+                time: 1.2,
+                scene: 'sun',
+                night: false,
+                sky: skySun,
+                floor: true,
+                floorScene: 'auto',
+                quiet: false,
+                fxScale: 1,
+            });
+            cr.save();
+            cr.moveTo(THUMB_SURF_W * 0.58, 0);
+            cr.lineTo(THUMB_SURF_W, 0);
+            cr.lineTo(THUMB_SURF_W, THUMB_SURF_H);
+            cr.lineTo(THUMB_SURF_W * 0.42, THUMB_SURF_H);
+            cr.closePath();
+            cr.clip();
+            const skySnow = createSky();
+            paintSky(cr, {
+                w: THUMB_SURF_W,
+                h: THUMB_SURF_H,
+                time: 1.2,
+                scene: 'snow',
+                night: false,
+                sky: skySnow,
+                floor: true,
+                floorScene: 'auto',
+                quiet: false,
+                fxScale: 1,
+            });
+            cr.restore();
+            cr.save();
+            cr.setSourceRGBA(1, 1, 1, 0.65);
+            cr.setLineWidth(3);
+            cr.moveTo(THUMB_SURF_W * 0.58, 0);
+            cr.lineTo(THUMB_SURF_W * 0.42, THUMB_SURF_H);
+            cr.stroke();
+            cr.restore();
+        } else {
+            const sky = createSky();
+            paintSky(cr, {
+                w: THUMB_SURF_W,
+                h: THUMB_SURF_H,
+                time: 1.2,
+                scene: meta.previewScene,
+                night: meta.night,
+                sky,
+                floor: true,
+                floorScene: meta.value,
+                quiet: false,
+                fxScale: 1,
+            });
+        }
         cr.$dispose();
         surface.flush();
         if (surface.getWidth() !== THUMB_SURF_W || surface.getHeight() !== THUMB_SURF_H)
@@ -135,14 +185,90 @@ function makeComboRow(title, subtitle, options, currentValue) {
     const idx = Math.max(0, options.findIndex(o => o.value === currentValue));
     const props = {
         title,
-        model: Gtk.StringList.new(labels),
-        selected: idx,
         use_markup: false,
+        use_subtitle: !subtitle,
         title_lines: 0,
         subtitle_lines: 0,
     };
     if (subtitle) props.subtitle = subtitle;
-    return new Adw.ComboRow(props);
+    const row = new Adw.ComboRow(props);
+    if (!subtitle)
+        row.set_expression(Gtk.PropertyExpression.new(Gtk.StringObject, null, 'string'));
+    row.set_model(Gtk.StringList.new(labels));
+    row.set_selected(idx);
+    return row;
+}
+
+/** Format a byte count into a concise localized cache size string. */
+export function formatCacheSize(bytes) {
+    const n = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
+    if (n < 1024)
+        return fmt(_('{n} B'), { n: Math.round(n) });
+    if (n < 1024 * 1024) {
+        const kb = n / 1024;
+        return fmt(_('{n} KB'), { n: kb < 10 ? kb.toFixed(1) : String(Math.round(kb)) });
+    }
+    return fmt(_('{n} MB'), { n: (n / (1024 * 1024)).toFixed(1) });
+}
+
+/** Measure cached forecast entry count and byte size from CacheStore/disk. */
+export function measureCache(bus) {
+    const cache = bus?.cache;
+    if (!cache)
+        return { count: 0, bytes: 0 };
+
+    const ids = new Set((bus?.config?.cities ?? []).map(c => c.id));
+    ids.add(MY_LOCATION_ID);
+    const entries = [];
+    for (const id of ids) {
+        const entry = cache.get?.(id);
+        if (entry)
+            entries.push(entry);
+    }
+    const count = entries.length;
+    if (count === 0)
+        return { count: 0, bytes: 0 };
+
+    let bytes = 0;
+    const cachePath = cache.path;
+    if (typeof cachePath === 'string' && cachePath.length > 0 && !cache.pendingWrite) {
+        try {
+            const file = Gio.File.new_for_path(cachePath);
+            if (file.query_exists(null)) {
+                const info = file.query_info('standard::size', Gio.FileQueryInfoFlags.NONE, null);
+                bytes = info.get_size();
+            }
+        } catch {
+            bytes = 0;
+        }
+    }
+    if (bytes <= 0) {
+        try {
+            bytes = textEncoder.encode(JSON.stringify(entries)).length;
+        } catch {
+            bytes = 0;
+        }
+    }
+    return { count, bytes };
+}
+
+function formatCacheSubtitle(bus) {
+    const { count, bytes } = measureCache(bus);
+    const size = formatCacheSize(bytes);
+    if (count > 0) {
+        return fmt(
+            ngettext(
+                '{n} cached city ({size}) · Remove saved forecasts and re-fetch every city',
+                '{n} cached cities ({size}) · Remove saved forecasts and re-fetch every city',
+                count,
+            ),
+            { n: count, size },
+        );
+    }
+    return fmt(
+        _('Cache empty ({size}) · Remove saved forecasts and re-fetch every city'),
+        { size },
+    );
 }
 
 function formatLocationStatus(bus) {
@@ -357,7 +483,10 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
     let sceneRow = null;
     let sceneComboFallback = null;
     const sceneButtons = new Map();
+    const thumbAreas = [];
     let sceneSelectedCaption = null;
+    let sceneKeyController = null;
+    let onSceneKey = null;
 
     if (thumbsOk) {
         const pickerBox = new Gtk.Box({
@@ -432,6 +561,7 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
                 cr.paint();
                 cr.restore();
             });
+            thumbAreas.push(area);
             const lbl = new Gtk.Label({
                 label: _(opt.label),
                 wrap: true,
@@ -460,20 +590,41 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
             wrapBox.insert(cell, -1);
         }
 
-        const keyCtrl = new Gtk.EventControllerKey();
-        keyCtrl.connect('key-pressed', (_ctrl, keyval) => {
-            const activeIdx = orderedBtns.findIndex(b => b.has_focus || b.active);
+        onSceneKey = keyval => {
+            if (closed || !sceneRow?.get_sensitive()) return false;
+            let activeIdx = orderedBtns.findIndex(b => b.has_focus);
+            if (activeIdx < 0)
+                activeIdx = orderedBtns.findIndex(b => b.active);
             if (activeIdx < 0) return false;
-            let delta = 0;
-            if (keyval === Gdk.KEY_Right || keyval === Gdk.KEY_Down) delta = 1;
-            else if (keyval === Gdk.KEY_Left || keyval === Gdk.KEY_Up) delta = -1;
-            else return false;
-            const nextIdx = (activeIdx + delta + orderedBtns.length) % orderedBtns.length;
+
+            const isRtl = wrapBox.get_direction() === Gtk.TextDirection.RTL
+                || Gtk.Widget.get_default_direction() === Gtk.TextDirection.RTL;
+            let nextIdx = -1;
+            if (keyval === Gdk.KEY_Right)
+                nextIdx = (activeIdx + (isRtl ? -1 : 1) + orderedBtns.length) % orderedBtns.length;
+            else if (keyval === Gdk.KEY_Left)
+                nextIdx = (activeIdx + (isRtl ? 1 : -1) + orderedBtns.length) % orderedBtns.length;
+            else if (keyval === Gdk.KEY_Down)
+                nextIdx = (activeIdx + 1) % orderedBtns.length;
+            else if (keyval === Gdk.KEY_Up)
+                nextIdx = (activeIdx - 1 + orderedBtns.length) % orderedBtns.length;
+            else if (keyval === Gdk.KEY_Home)
+                nextIdx = 0;
+            else if (keyval === Gdk.KEY_End)
+                nextIdx = orderedBtns.length - 1;
+            else
+                return false;
+
             orderedBtns[nextIdx].set_active(true);
             orderedBtns[nextIdx].grab_focus();
             return true;
+        };
+
+        sceneKeyController = new Gtk.EventControllerKey({
+            propagation_phase: Gtk.PropagationPhase.CAPTURE,
         });
-        wrapBox.add_controller(keyCtrl);
+        sceneKeyController.connect('key-pressed', (_ctrl, keyval) => onSceneKey(keyval));
+        wrapBox.add_controller(sceneKeyController);
 
         pickerBox.append(wrapBox);
         sceneRow = new Adw.PreferencesRow({
@@ -524,10 +675,13 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
     });
 
     // Forecast source group
-    const sourceGroup = new Adw.PreferencesGroup({ title: esc(_('Forecast source')) });
+    const sourceGroup = new Adw.PreferencesGroup({
+        title: esc(_('Forecast source')),
+        description: esc(_('All keyless · MET Norway data licensed CC BY-SA 4.0')),
+    });
     const providerRow = makeComboRow(
         _('Weather provider'),
-        _('All keyless · MET Norway data licensed CC BY-SA 4.0'),
+        null,
         PROVIDER_OPTIONS,
         cfg.get('provider'));
     const nwsInfoRow = new Adw.ActionRow({
@@ -563,7 +717,7 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
     });
     const clearCacheRow = new Adw.ActionRow({
         title: _('Clear forecast cache'),
-        subtitle: _('Remove saved forecasts and re-fetch every city'),
+        subtitle: formatCacheSubtitle(bus),
         activatable: false,
         selectable: false,
         use_markup: false,
@@ -580,6 +734,10 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
     cacheGroup.add(clearCacheRow);
     dataPage.add(cacheGroup);
     dialog.add(dataPage);
+
+    const refreshCacheReadout = () => {
+        clearCacheRow.subtitle = formatCacheSubtitle(bus);
+    };
 
     // =========================================================================
     // Sensitivity matrix & sync helpers (dependent rows insensitive, never hidden)
@@ -696,6 +854,7 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
 
     clearCacheBtn.connect('clicked', () => {
         bus.cache?.clear?.();
+        refreshCacheReadout();
         bus.forecasts?.invalidateAll?.();
         bus.emit?.('toast', {
             id: 'cache-cleared',
@@ -709,19 +868,25 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
     // =========================================================================
     if (bus?.on) {
         unsubs.push(
-            bus.on('config-changed', () => syncAllFromConfig()),
+            bus.on('config-changed', () => {
+                syncAllFromConfig();
+                withGuard(() => refreshCacheReadout());
+            }),
             bus.on('location-changed', () => withGuard(() => {
                 detectedRow.subtitle = formatLocationStatus(bus);
                 if (cfg.get('provider') === 'noaa-nws')
                     nwsInfoRow.subtitle = formatNwsFallbackNote(bus);
+                refreshCacheReadout();
             })),
             bus.on('forecast-updated', () => withGuard(() => {
                 if (cfg.get('provider') === 'noaa-nws')
                     nwsInfoRow.subtitle = formatNwsFallbackNote(bus);
+                refreshCacheReadout();
             })),
             bus.on('cities-changed', () => withGuard(() => {
                 if (cfg.get('provider') === 'noaa-nws')
                     nwsInfoRow.subtitle = formatNwsFallbackNote(bus);
+                refreshCacheReadout();
             })),
         );
     }
@@ -730,6 +895,8 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
         closed = true;
         for (const off of unsubs.splice(0))
             off();
+        for (const area of thumbAreas.splice(0))
+            area.set_draw_func(null);
     });
 
     // Structured handles for T1 behavioral verification
@@ -750,6 +917,8 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
         sceneButtons,
         sceneComboFallback,
         sceneSurfaces: surfaces,
+        sceneKeyController,
+        onSceneKey,
         hourlyViewRow,
         conditionStripRow,
         emphasisRow,
@@ -760,6 +929,7 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
         advisoriesRow,
         clearCacheRow,
         clearCacheBtn,
+        cacheSummary: () => measureCache(bus),
     };
 
     dialog.present(window);
