@@ -28,7 +28,9 @@ import {
 } from './lib/ui-driver.js';
 import { ENUMS } from '../src/store.js';
 import { SHORTCUTS, ABOUT_CREDITS } from '../src/shortcuts.js';
+import { MainWindow } from '../src/window.js';
 import { SidebarView } from '../src/sidebar.js';
+import { MY_LOCATION_ID } from '../src/location.js';
 import { marks } from '../src/startup.js';
 
 const SHELL_OWNED_ACTION_IDS = new Set([
@@ -322,6 +324,55 @@ const r1 = runUiTest({
             check('win-close hides when gtk-decoration-layout has no close button',
                 hiddenNoClose && restoredClose,
                 `hidden=${hiddenNoClose} restored=${restoredClose}`);
+
+            // B7: narrow city-list root sidebar close button also honors gtk-decoration-layout
+            await resizeToActualWidth(ctx, 390, 700);
+            if (split.show_content) {
+                split.set_show_content(false);
+                await ctx.waitFrames(2);
+            }
+            const narrowSidebarClose = ctx.findFirst(
+                w => w.get_css_classes?.().includes('sidebar-close'), sidebar);
+            const visibleByDefault = Boolean(narrowSidebarClose?.get_visible()) && !closeBtn.get_visible();
+            gtkSettings.gtk_decoration_layout = 'menu:';
+            await ctx.waitFrames(2);
+            const hiddenInNarrowDeco = !narrowSidebarClose?.get_visible() && !closeBtn.get_visible();
+            gtkSettings.gtk_decoration_layout = origDeco || 'menu:minimize,maximize,close';
+            await ctx.waitFrames(2);
+            const restoredInNarrowDeco = Boolean(narrowSidebarClose?.get_visible()) && !closeBtn.get_visible();
+            check('B7: narrow sidebar close button honors gtk-decoration-layout',
+                visibleByDefault && hiddenInNarrowDeco && restoredInNarrowDeco,
+                `default=${visibleByDefault} hidden=${hiddenInNarrowDeco} restored=${restoredInNarrowDeco}`);
+
+            // B7: narrow sidebar close button also hides when window is fullscreened
+            window.fullscreen();
+            await ctx.waitMs(100);
+            await ctx.waitFrames(2);
+            let simulatedFullscreen = false;
+            if (!window.fullscreened) {
+                // Headless Xvfb has no WM to honor _NET_WM_STATE_FULLSCREEN; exercise
+                // the real notify::fullscreened -> #syncChrome -> #isCloseAllowed path.
+                simulatedFullscreen = true;
+                Object.defineProperty(window, 'fullscreened', {
+                    configurable: true,
+                    get: () => true,
+                });
+                window.notify('fullscreened');
+                await ctx.waitFrames(1);
+            }
+            const hiddenFullscreen = !narrowSidebarClose?.get_visible() && !closeBtn.get_visible();
+            if (simulatedFullscreen) {
+                delete window.fullscreened;
+                window.notify('fullscreened');
+            }
+            window.unfullscreen();
+            await ctx.waitFrames(2);
+            const restoredUnfullscreen = Boolean(narrowSidebarClose?.get_visible());
+            check('B7: narrow sidebar close button hides while fullscreened and restores on unfullscreen',
+                hiddenFullscreen && restoredUnfullscreen,
+                `hidden=${hiddenFullscreen} restored=${restoredUnfullscreen} simulated=${simulatedFullscreen}`);
+
+            await resizeToActualWidth(ctx, 1040, 700);
         }
 
         // ---- Backdrop styles: animated | solid | accent ----------------------
@@ -879,5 +930,152 @@ const g4 = runUiTest({
 check('oversized geometry clamp scenario completed cleanly',
     g4.error === null && !g4.timedOut,
     g4.error ? String(g4.error) : '');
+
+// ============================================================================
+// RUN 8 (B7): MainWindow.vfunc_dispose() tears down SidebarView & CityRow
+// subscriptions and tickers (zero leaked bus listeners after window destroy)
+// ============================================================================
+section('B7: MainWindow.vfunc_dispose() cleans up SidebarView & CityRow subscriptions');
+
+const rDispose = runUiTest({
+    config: {
+        version: 2,
+        animateSky: false,
+        animateIcons: false,
+        window: { width: 1040, height: 700, maximized: false },
+    },
+    scenario: async ctx => {
+        const { app, bus, clock } = ctx;
+        await ctx.waitForMapped();
+        await ctx.waitForForecasts();
+        await ctx.waitFrames(2);
+
+        // Attach a mock pinned @me city so SidebarView creates BOTH #pinnedRow and saved CityRows.
+        const origLocCity = bus.location.city.bind(bus.location);
+        const mockMe = {
+            id: MY_LOCATION_ID,
+            pinned: true,
+            name: 'San Francisco',
+            countryCode: 'US',
+            latitude: 37.7749,
+            longitude: -122.4194,
+            timezone: 'America/Los_Angeles',
+        };
+        bus.location.city = () => mockMe;
+
+        // Track every bus.on() subscription created during w2's lifetime.
+        const tracked = [];
+        const origOn = bus.on.bind(bus);
+        let capturing = true;
+        let postDisposeCalls = 0;
+        let disposed = false;
+
+        bus.on = (event, fn) => {
+            if (!capturing)
+                return origOn(event, fn);
+            const rec = { event, active: true };
+            const wrapped = (...args) => {
+                if (disposed) postDisposeCalls++;
+                return fn(...args);
+            };
+            const unsub = origOn(event, wrapped);
+            tracked.push(rec);
+            return () => {
+                rec.active = false;
+                unsub();
+            };
+        };
+
+        const timersBefore = clock.pendingTimers();
+        const w2 = new MainWindow(app);
+        w2.present();
+        await ctx.waitFor(() => w2.get_mapped(), { timeoutMs: 5000, label: 'w2 mapped' });
+        await ctx.waitFrames(2);
+        capturing = false;
+
+        const w2Sidebar = ctx.findFirst(w => w instanceof SidebarView, w2);
+        const sidebarRowsCount = bus.config.cities.length + 1; // saved cities + pinned @me
+        const registeredCount = tracked.length;
+        const timersWhileOpen = clock.pendingTimers();
+        check('B7 setup: second MainWindow subscribes SidebarView + pinned & saved CityRows',
+            Boolean(w2Sidebar)
+            && Boolean(w2Sidebar.rowFor(MY_LOCATION_ID))
+            && registeredCount >= sidebarRowsCount * 7 + 2
+            && timersWhileOpen > timersBefore,
+            `registered=${registeredCount} rows=${sidebarRowsCount} timers=${timersBefore}->${timersWhileOpen}`);
+
+        // Destroy w2 -> MainWindow teardown MUST dispose SidebarView, CityRows, CityPages, HourlyZone
+        disposed = true;
+        w2.destroy();
+        await ctx.waitFrames(3);
+
+        // Measure timers BEFORE emitting synthetic events to the still-open primary window
+        const timersAfterDestroy = clock.pendingTimers();
+        check('B7: destroying MainWindow clears all CityRow & CityPage clock timers',
+            timersAfterDestroy <= timersBefore,
+            `before=${timersBefore} whileOpen=${timersWhileOpen} after=${timersAfterDestroy}`);
+
+        // Emit events that SidebarView and CityRow listen to; none of w2's handlers may fire
+        const firstCityId = bus.config.cities[0].id;
+        const sampleData = bus.forecasts.getState(firstCityId)?.data;
+        if (sampleData)
+            bus.emit('forecast-updated', firstCityId, sampleData);
+        bus.emit('forecast-status', firstCityId, false);
+        bus.emit('forecasts-invalidated');
+        bus.emit('units-changed', bus.config.units);
+        bus.emit('location-changed', { status: 'ready', fix: mockMe, error: null });
+        bus.emit('cities-changed', {});
+        bus.emit('config-changed', 'hourFormat');
+        await ctx.waitFrames(1);
+
+        const leakedEvents = tracked.filter(r => r.active).map(r => r.event);
+        check('B7: MainWindow teardown unsubscribes all SidebarView/CityRow/window bus listeners on destroy()',
+            leakedEvents.length === 0 && postDisposeCalls === 0,
+            `leaked=${JSON.stringify(leakedEvents)} postDisposeCalls=${postDisposeCalls}`);
+
+        // Also verify real user close() path (close-request -> unrealize -> #teardown)
+        const trackedClose = [];
+        let closePostCalls = 0;
+        let closed = false;
+        capturing = true;
+        bus.on = (event, fn) => {
+            if (!capturing)
+                return origOn(event, fn);
+            const rec = { event, active: true };
+            const wrapped = (...args) => {
+                if (closed) closePostCalls++;
+                return fn(...args);
+            };
+            const unsub = origOn(event, wrapped);
+            trackedClose.push(rec);
+            return () => {
+                rec.active = false;
+                unsub();
+            };
+        };
+        const w3 = new MainWindow(app);
+        w3.present();
+        await ctx.waitFor(() => w3.get_mapped(), { timeoutMs: 5000, label: 'w3 mapped' });
+        await ctx.waitFrames(2);
+        capturing = false;
+
+        closed = true;
+        w3.close();
+        await ctx.waitFrames(3);
+        bus.emit('units-changed', bus.config.units);
+        bus.emit('cities-changed', {});
+        const leakedClose = trackedClose.filter(r => r.active).map(r => r.event);
+        check('B7: MainWindow.close() also unsubscribes all SidebarView/CityRow/window bus listeners',
+            trackedClose.length > 0 && leakedClose.length === 0 && closePostCalls === 0,
+            `registered=${trackedClose.length} leaked=${JSON.stringify(leakedClose)} calls=${closePostCalls}`);
+
+        bus.on = origOn;
+        bus.location.city = origLocCity;
+    },
+});
+
+check('B7 MainWindow dispose teardown scenario completed cleanly',
+    rDispose.error === null && !rDispose.timedOut,
+    rDispose.error ? String(rDispose.error) : '');
 
 finish('T1 SHELL');

@@ -577,6 +577,10 @@ class MainWindow extends Adw.ApplicationWindow {
             this.#plateMenu.set_visible(true);
         }
 
+        // Propagate close affordance policy to SidebarView's narrow header close
+        // button so it honors gtk-decoration-layout and fullscreen state too.
+        this.#sidebar?.setCloseAllowed?.(closeAllowed);
+
         // Window close plate: hidden if decoration-layout omits close or window
         // is fullscreen, and hidden on the narrow city-list root (where the
         // sidebar header owns the 44 px close button).
@@ -835,6 +839,7 @@ class MainWindow extends Adw.ApplicationWindow {
             this.#saveWindowGeometryNow();
             return false;
         });
+        this.connect('unrealize', () => this.#teardown());
     }
 
     #captureNormalSize() {
@@ -1092,40 +1097,49 @@ class MainWindow extends Adw.ApplicationWindow {
             this.#scheduleLazyPages();
     }
 
-    vfunc_dispose() {
-        if (!this.#disposed) {
-            this.#disposed = true;
-            if (this.#geomSaveTimer) {
-                clock.clearTimeout(this.#geomSaveTimer);
-                this.#geomSaveTimer = 0;
-            }
-            if (this.#frameClockRetryId) {
-                clock.clearTimeout(this.#frameClockRetryId);
-                this.#frameClockRetryId = 0;
-            }
-            if (this.#frameClock && this.#afterPaintId) {
-                this.#frameClock.disconnect(this.#afterPaintId);
-                this.#afterPaintId = 0;
-            }
-            this.#frameClock = null;
-            this.#cancelLazyPages();
-            for (const off of this.#unsubs.splice(0))
-                off?.();
-            if (this.#styleManager && this.#styleDarkId) {
-                this.#styleManager.disconnect(this.#styleDarkId);
-                this.#styleDarkId = 0;
-            }
-            this.#styleManager = null;
-            if (this.#gtkSettings && this.#decoLayoutId) {
-                this.#gtkSettings.disconnect(this.#decoLayoutId);
-                this.#decoLayoutId = 0;
-            }
-            this.#gtkSettings = null;
-            for (const pg of this.#pages.values())
-                pg.dispose?.();
-            this.#pages.clear();
-            this.#toasts.clear();
+    #teardown() {
+        if (this.#disposed) return;
+        this.#disposed = true;
+        if (this.#geomSaveTimer) {
+            clock.clearTimeout(this.#geomSaveTimer);
+            this.#geomSaveTimer = 0;
         }
+        if (this.#frameClockRetryId) {
+            clock.clearTimeout(this.#frameClockRetryId);
+            this.#frameClockRetryId = 0;
+        }
+        if (this.#frameClock && this.#afterPaintId) {
+            this.#frameClock.disconnect(this.#afterPaintId);
+            this.#afterPaintId = 0;
+        }
+        this.#frameClock = null;
+        this.#cancelLazyPages();
+        for (const off of this.#unsubs.splice(0))
+            off?.();
+        if (this.#styleManager && this.#styleDarkId) {
+            this.#styleManager.disconnect(this.#styleDarkId);
+            this.#styleDarkId = 0;
+        }
+        this.#styleManager = null;
+        if (this.#gtkSettings && this.#decoLayoutId) {
+            this.#gtkSettings.disconnect(this.#decoLayoutId);
+            this.#decoLayoutId = 0;
+        }
+        this.#gtkSettings = null;
+        this.#sidebar?.dispose?.();
+        for (const pg of this.#pages.values())
+            pg.dispose?.();
+        this.#pages.clear();
+        this.#toasts.clear();
+    }
+
+    destroy() {
+        this.#teardown();
+        super.destroy();
+    }
+
+    vfunc_dispose() {
+        this.#teardown();
         super.vfunc_dispose();
     }
 });

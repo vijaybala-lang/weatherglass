@@ -68,6 +68,7 @@ class CityRow extends Gtk.ListBoxRow {
     #dragLastY = 0;
     #ticker = 0;
     #unsubs = [];
+    #disposed = false;
 
     constructor(bus, city, organize = null) {
         super();
@@ -288,19 +289,28 @@ class CityRow extends Gtk.ListBoxRow {
 
         this.#unsubs.push(
             bus.on('forecast-updated', (id, data) => {
-                if (id !== this.city.id) return;
+                if (this.#disposed || id !== this.city.id) return;
                 this.#hydrate(data);
             }),
             bus.on('forecast-status', id => {
-                if (id !== this.city.id) return;
+                if (this.#disposed || id !== this.city.id) return;
                 const st = this.#bus.forecasts?.getState?.(this.city.id);
                 if (!st?.data) this.#relabel();
             }),
-            bus.on('forecasts-invalidated', () => this.#relabel()),
-            bus.on('units-changed', () => this.#relabel()),
-            bus.on('env-changed', () => this.#refreshTime()),
-            bus.on('locale-props', () => this.#refreshTime()),
+            bus.on('forecasts-invalidated', () => {
+                if (!this.#disposed) this.#relabel();
+            }),
+            bus.on('units-changed', () => {
+                if (!this.#disposed) this.#relabel();
+            }),
+            bus.on('env-changed', () => {
+                if (!this.#disposed) this.#refreshTime();
+            }),
+            bus.on('locale-props', () => {
+                if (!this.#disposed) this.#refreshTime();
+            }),
             bus.on('config-changed', kind => {
+                if (this.#disposed) return;
                 if (kind === 'animateIcons' || kind === 'animate')
                     this.#glyph.queue_draw();
                 if (kind === 'hourFormat')
@@ -330,6 +340,7 @@ class CityRow extends Gtk.ListBoxRow {
     }
 
     dispose() {
+        this.#disposed = true;
         this.#stopTicker();
         for (const off of this.#unsubs.splice(0))
             off();
@@ -519,6 +530,7 @@ export const SidebarView = GObject.registerClass({
     #organizeExitAction = null;
     #organizeMode = false;
     #collapsed = false;
+    #closeAllowed = true;
     #filterOpen = false;
     #filterUserOverride = null; // null = follow default (>=6 cities or organize)
     #filterText = '';
@@ -526,6 +538,7 @@ export const SidebarView = GObject.registerClass({
     #suspendSelectionSignal = false;
     #justSelectedId = null;
     #unsubs = [];
+    #disposed = false;
 
     constructor(bus, { menuModel = null } = {}) {
         super({
@@ -736,8 +749,12 @@ export const SidebarView = GObject.registerClass({
 
         if (typeof bus.on === 'function') {
             this.#unsubs.push(
-                bus.on('location-changed', () => this.#syncPinnedRow()),
-                bus.on('cities-changed', () => this.sync()),
+                bus.on('location-changed', () => {
+                    if (!this.#disposed) this.#syncPinnedRow();
+                }),
+                bus.on('cities-changed', () => {
+                    if (!this.#disposed) this.sync();
+                }),
             );
         }
     }
@@ -751,6 +768,9 @@ export const SidebarView = GObject.registerClass({
     }
 
     dispose() {
+        if (this.#disposed) return;
+        this.#disposed = true;
+        this.#dragState = null;
         for (const off of this.#unsubs.splice(0))
             off();
         if (this.#pinnedRow) {
@@ -810,13 +830,22 @@ export const SidebarView = GObject.registerClass({
         this.#updateActionStates();
     }
 
+    #syncCloseButton() {
+        this.#closeBtn?.set_visible(this.#collapsed && this.#closeAllowed);
+    }
+
     setCollapsed(collapsed) {
         this.#collapsed = Boolean(collapsed);
         if (this.#collapsed)
             this.add_css_class('narrow');
         else
             this.remove_css_class('narrow');
-        this.#closeBtn.set_visible(this.#collapsed);
+        this.#syncCloseButton();
+    }
+
+    setCloseAllowed(allowed) {
+        this.#closeAllowed = Boolean(allowed);
+        this.#syncCloseButton();
     }
 
     selectCity(id) {

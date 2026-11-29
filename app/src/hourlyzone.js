@@ -79,6 +79,7 @@ export const HourlyZone = GObject.registerClass({
     #scrollAnim = null;
     #scrollSubId = 0;
     #unsubs = [];
+    #disposed = false;
 
     constructor(bus) {
         super({
@@ -144,20 +145,23 @@ export const HourlyZone = GObject.registerClass({
 
         if (bus?.on) {
             this.#unsubs.push(
-                bus.on('units-changed', units => this.#setUnits(units)),
-                bus.on('env-changed', env => this.#applyEnv(env)),
-                bus.on('locale-props', p => this.#setH12(Boolean(p?.h12))),
-                bus.on('layout-changed', layout => this.#applyLayout(layout)),
-                bus.on('config-changed', key => this.#onConfigChanged(key)),
+                bus.on('units-changed', units => { if (!this.#disposed) this.#setUnits(units); }),
+                bus.on('env-changed', env => { if (!this.#disposed) this.#applyEnv(env); }),
+                bus.on('locale-props', p => { if (!this.#disposed) this.#setH12(Boolean(p?.h12)); }),
+                bus.on('layout-changed', layout => { if (!this.#disposed) this.#applyLayout(layout); }),
+                bus.on('config-changed', key => { if (!this.#disposed) this.#onConfigChanged(key); }),
             );
         }
 
         this.connect('unmap', () => this.#stopScrollAnim());
-        this.connect('destroy', () => {
-            this.#stopScrollAnim();
-            for (const off of this.#unsubs.splice(0))
-                off();
-        });
+    }
+
+    dispose() {
+        if (this.#disposed) return;
+        this.#disposed = true;
+        this.#stopScrollAnim();
+        for (const off of this.#unsubs.splice(0))
+            off();
     }
 
     #buildPillsView() {
@@ -538,7 +542,9 @@ export const HourlyZone = GObject.registerClass({
         if (slice?.meta !== undefined) return slice.meta;
         const firstTime = slice?.time?.[0];
         if (!firstTime || !this.#bus?.forecasts || !this.#bus?.config) return null;
-        const cities = this.#bus.config.cities ?? [];
+        const saved = this.#bus.config.cities ?? [];
+        const me = this.#bus.location?.city?.() ?? null;
+        const cities = me ? [me, ...saved.filter(c => c.id !== me.id)] : saved;
         const activeId = this.#bus.config.activeCityId;
         const ordered = activeId
             ? [...cities.filter(c => c.id === activeId), ...cities.filter(c => c.id !== activeId)]

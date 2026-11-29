@@ -340,6 +340,20 @@ const result = runUiTest({
         check('SidebarView minimum width <= 360 when collapsed',
             narrowSideMin <= 360, `minW=${narrowSideMin}`);
 
+        // B7: setCloseAllowed(false) hides narrow close button even when collapsed
+        sidebar.setCloseAllowed(false);
+        await ctx.waitFrames(1);
+        const hiddenWhenDisallowed = !sidebarCloseBtn.get_visible();
+        sidebar.setCollapsed(true);
+        await ctx.waitFrames(1);
+        const stillHiddenAfterReCollapse = !sidebarCloseBtn.get_visible();
+        sidebar.setCloseAllowed(true);
+        await ctx.waitFrames(1);
+        const visibleWhenReAllowed = sidebarCloseBtn.get_visible();
+        check('B7: narrow sidebar close button honors setCloseAllowed(false/true)',
+            hiddenWhenDisallowed && stillHiddenAfterReCollapse && visibleWhenReAllowed,
+            `hidden=${hiddenWhenDisallowed} stillHidden=${stillHiddenAfterReCollapse} restored=${visibleWhenReAllowed}`);
+
         sidebar.setCollapsed(false);
         await ctx.waitFrames(1);
         check('setCollapsed(false) hides narrow close button',

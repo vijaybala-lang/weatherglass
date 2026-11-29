@@ -19,12 +19,15 @@ import GdkPixbuf from 'gi://GdkPixbuf?version=2.0';
 import { section, check, finish } from './lib/harness.js';
 import { runUiTest, screenshotWidget } from './lib/ui-driver.js';
 import { CityPage } from '../src/citypage.js';
+import { HourlyZone } from '../src/hourlyzone.js';
+import { MY_LOCATION_ID, IPINFO_API, REVERSE_GEOCODE_API } from '../src/location.js';
+import { CACHE_VERSION } from '../src/cache.js';
 import {
     ATTRIBUTION, ATTRIBUTION_IDS, CAPABILITIES, ProviderError,
 } from '../src/providers/contract.js';
 import { metNorwayAdapter } from '../src/providers/met-norway.js';
 import { noaaNwsAdapter } from '../src/providers/noaa-nws.js';
-import { cityWallMs, cityNowIso } from '../src/timezone.js';
+import { cityWallMs, cityNowIso, daySlice } from '../src/timezone.js';
 import { fmtClock, fmtDayStamp } from '../src/format.js';
 
 const HERE = GLib.filename_from_uri(import.meta.url)[0].replace(/[^/]+$/, '');
@@ -676,5 +679,386 @@ const result = runUiTest({
 check('t1-citypage scenario completed without error or timeout',
     result.error === null && !result.timedOut,
     result.error ? String(result.error) : '');
+
+// ============================================================================
+// B6 REGRESSION LOCK: CityPage returns to loading on provider/omModel switch
+// (so stale data from the previous provider never masks a new-provider failure)
+// and on cold-error "Try Again" / retry fetch start.
+// ============================================================================
+section('B6: CityPage loading transition on provider/omModel switch & cold-error Try Again');
+
+const b6Result = runUiTest({
+    nowMs: PINNED_MS,
+    routes: [
+        {
+            match: url => url.includes('api.open-meteo.com/v1/forecast')
+                && url.includes('latitude=27.7172')
+                && url.includes('models=ecmwf_ifs'),
+            json: ktmRaw,
+            hold: true,
+        },
+        {
+            match: url => url.includes('api.open-meteo.com/v1/forecast')
+                && url.includes('latitude=27.7172'),
+            json: ktmRaw,
+        },
+        // Reykjavik: 1st request settles immediately to cold error; subsequent
+        // retries are held so we can assert immediate loading feedback on Try Again.
+        {
+            match: url => url.includes('api.open-meteo.com/v1/forecast')
+                && url.includes('latitude=64.1466'),
+            status: 503,
+            body: 'initial outage',
+            times: 1,
+        },
+        {
+            match: url => url.includes('api.open-meteo.com/v1/forecast')
+                && url.includes('latitude=64.1466'),
+            status: 503,
+            body: 'retry outage',
+            hold: true,
+        },
+        // MET Norway fails with 503 (held so we observe loading before cold error).
+        {
+            match: 'api.met.no/weatherapi/locationforecast/2.0',
+            status: 503,
+            body: 'met norway down',
+            hold: true,
+        },
+        { match: 'api.weather.gov/alerts/active', file: `${DEF_FIX}/alerts-nws-empty.json` },
+        { match: 'api.met.no/weatherapi/metalerts', file: `${DEF_FIX}/alerts-met-empty.json` },
+        { match: 'geo.weather.gc.ca/geomet', file: `${DEF_FIX}/alerts-eccc-empty.json` },
+        { match: 'feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-', file: `${DEF_FIX}/alerts-meteoalarm-empty.xml` },
+    ],
+    config: {
+        version: 2,
+        cities: [CITIES[0], CITIES[2]],
+        activeCityId: 'city-ktm',
+        provider: 'open-meteo',
+        omModel: 'best_match',
+        backdropStyle: 'animated',
+        animateSky: false,
+        animateIcons: false,
+        units: 'metric',
+        hourFormat: '24h',
+    },
+    scenario: async ctx => {
+        const { bus, transport } = ctx;
+        await ctx.waitForMapped();
+        await ctx.waitForForecasts();
+        await ctx.waitFrames(3);
+
+        const pages = ctx.findWidgets(w => w instanceof CityPage);
+        const ktmPage = pages.find(p => p.city.id === 'city-ktm');
+        const coldPage = pages.find(p => p.city.id === 'city-cold');
+        check('B6 setup: Kathmandu ready on Open-Meteo and Reykjavik on cold error',
+            Boolean(ktmPage?.hasData) && Boolean(coldPage) && !coldPage.hasData,
+            `ktm=${ktmPage?.hasData} cold=${coldPage?.hasData}`);
+
+        // 1. Provider switch -> immediate loading state, then cold error (NOT stale Open-Meteo data!)
+        bus.config.set('provider', 'met-norway');
+        await ctx.waitFrames(2);
+
+        const ktmBusy = ctx.findFirst(w => w.get_name?.() === 'busy-page', ktmPage);
+        const ktmBusySpinner = ctx.findFirst(w => w instanceof Adw.Spinner, ktmBusy);
+        const ktmBanner = ctx.findFirst(w => w.get_css_classes().includes('warning-banner'), ktmPage);
+        check('B6: switching provider returns CityPage to loading immediately and clears old data',
+            ktmPage.hasData === false
+            && Boolean(ktmBusy?.get_mapped())
+            && Boolean(ktmBusySpinner?.get_visible())
+            && ktmPage.skyView().scene === 'loading'
+            && !ktmBanner?.get_visible(),
+            JSON.stringify({
+                hasData: ktmPage.hasData,
+                busyMapped: ktmBusy?.get_mapped(),
+                spinnerVis: ktmBusySpinner?.get_visible(),
+                scene: ktmPage.skyView().scene,
+                bannerVis: ktmBanner?.get_visible(),
+            }));
+
+        // Release failing MET Norway requests (Kathmandu + Reykjavik)
+        await ctx.waitFor(() => {
+            if (transport.heldCount() > 0) transport.release('api.met.no');
+            const st = bus.forecasts.getState('city-ktm');
+            return Boolean(st && !st.fetching && st.error);
+        }, { timeoutMs: 8000, pollMs: 25, label: 'MET Norway 503 failure for city-ktm' });
+        await ctx.waitFrames(2);
+
+        const ktmColdErr = ctx.findFirst(w => w.get_name?.() === 'cold-error-page', ktmPage);
+        check('B6: failed new provider lands on cold error page (old provider data never masks failure)',
+            ktmPage.hasData === false
+            && Boolean(ktmColdErr?.get_mapped())
+            && ktmPage.skyView().scene === 'error'
+            && !ktmBanner?.get_visible()
+            && !ktmBusySpinner?.get_visible(),
+            JSON.stringify({
+                hasData: ktmPage.hasData,
+                errMapped: ktmColdErr?.get_mapped(),
+                scene: ktmPage.skyView().scene,
+                bannerVis: ktmBanner?.get_visible(),
+                spinnerVis: ktmBusySpinner?.get_visible(),
+            }));
+
+        // Drain any remaining held MET Norway request for Reykjavik before switching back
+        transport.release();
+        await ctx.waitForForecasts();
+
+        // 2. Switch back to Open-Meteo -> recovers, then omModel switch -> loading -> ready
+        bus.config.set('provider', 'open-meteo');
+        await ctx.waitFor(() => {
+            if (transport.heldCount() > 0) transport.release();
+            const st = bus.forecasts.getState('city-ktm');
+            return Boolean(st && !st.fetching && st.data);
+        }, { timeoutMs: 8000, pollMs: 25, label: 'Open-Meteo recovery for city-ktm' });
+        await ctx.waitFrames(2);
+        check('B6: switching back to Open-Meteo restores ready state',
+            ktmPage.hasData === true && ktmPage.skyView().scene === 'sun');
+
+        bus.config.set('omModel', 'ecmwf_ifs');
+        await ctx.waitFrames(2);
+        check('B6: switching omModel returns CityPage to loading state while new model is in flight',
+            ktmPage.hasData === false
+            && Boolean(ktmBusy?.get_mapped())
+            && Boolean(ktmBusySpinner?.get_visible())
+            && ktmPage.skyView().scene === 'loading',
+            JSON.stringify({
+                hasData: ktmPage.hasData,
+                busyMapped: ktmBusy?.get_mapped(),
+                spinnerVis: ktmBusySpinner?.get_visible(),
+                scene: ktmPage.skyView().scene,
+            }));
+
+        await ctx.waitFor(() => {
+            if (transport.heldCount() > 0) transport.release();
+            const st = bus.forecasts.getState('city-ktm');
+            return Boolean(st && !st.fetching && st.data);
+        }, { timeoutMs: 8000, pollMs: 25, label: 'ecmwf_ifs settle for city-ktm' });
+        await ctx.waitFrames(2);
+        check('B6: omModel response transitions CityPage back to ready',
+            ktmPage.hasData === true && !ktmBusy?.get_mapped());
+
+        // 3. Cold error -> Try Again immediately transitions to loading while retry is held
+        await ctx.waitFor(() => {
+            if (transport.heldCount() > 0) transport.release();
+            const st = bus.forecasts.getState('city-cold');
+            return Boolean(st && !st.fetching && st.error);
+        }, { timeoutMs: 8000, pollMs: 25, label: 'city-cold settled on error' });
+
+        bus.config.setActiveCity('city-cold');
+        await ctx.waitFrames(2);
+
+        const coldErrBox = ctx.findFirst(w => w.get_name?.() === 'cold-error-page', coldPage);
+        const coldBusyBox = ctx.findFirst(w => w.get_name?.() === 'busy-page', coldPage);
+        const coldBusySpinner = ctx.findFirst(w => w instanceof Adw.Spinner, coldBusyBox);
+        const coldTryAgain = ctx.findFirst(
+            w => w instanceof Gtk.Button && w.label === 'Try Again', coldPage);
+
+        check('B6: Reykjavik is on cold error page before clicking Try Again',
+            Boolean(coldErrBox?.get_mapped()) && coldPage.skyView().scene === 'error');
+
+        coldTryAgain.emit('clicked');
+        await ctx.waitFrames(2);
+        check('B6: clicking Try Again on cold error immediately switches to loading with spinner',
+            Boolean(coldBusyBox?.get_mapped())
+            && Boolean(coldBusySpinner?.get_visible())
+            && !coldErrBox?.get_mapped()
+            && coldPage.skyView().scene === 'loading',
+            JSON.stringify({
+                busyMapped: coldBusyBox?.get_mapped(),
+                spinnerVis: coldBusySpinner?.get_visible(),
+                errMapped: coldErrBox?.get_mapped(),
+                scene: coldPage.skyView().scene,
+            }));
+
+        // Release held 503 retry -> returns to cold error page with spinner hidden
+        await ctx.waitFor(() => {
+            if (transport.heldCount() > 0) transport.release();
+            const st = bus.forecasts.getState('city-cold');
+            return Boolean(st && !st.fetching && st.error);
+        }, { timeoutMs: 8000, pollMs: 25, label: 'city-cold retry settled on error' });
+        await ctx.waitFrames(2);
+        check('B6: failed Try Again returns cleanly to cold error page',
+            Boolean(coldErrBox?.get_mapped())
+            && !coldBusySpinner?.get_visible()
+            && coldPage.skyView().scene === 'error');
+
+        // 4. Retrying from cold error via forecast-status(id, true) (Ctrl+R / backoff) also shows loading
+        bus.emit('forecast-status', 'city-cold', true);
+        await ctx.waitFrames(1);
+        check('B6: forecast-status(id, true) from cold error switches to loading with spinner',
+            Boolean(coldBusyBox?.get_mapped())
+            && Boolean(coldBusySpinner?.get_visible())
+            && coldPage.skyView().scene === 'loading');
+        bus.emit('forecast-failed', 'city-cold', new ProviderError('transient', {
+            provider: 'open-meteo', host: 'api.open-meteo.com', status: 503,
+        }));
+        bus.emit('forecast-status', 'city-cold', false);
+        await ctx.waitFrames(1);
+    },
+});
+
+check('B6 loading transition scenario completed without error or timeout',
+    b6Result.error === null && !b6Result.timedOut,
+    b6Result.error ? String(b6Result.error) : '');
+
+// ============================================================================
+// B9 REGRESSION LOCK: @me unnamed fallback ("My location") across all CityPage
+// surfaces + meta forwarding to HourlyZone for derived-precipitation tooltip.
+// ============================================================================
+section('B9: @me unnamed "My location" fallback & derived-precipitation tooltip');
+
+const b9Result = runUiTest({
+    nowMs: PINNED_MS,
+    routes: [
+        {
+            match: 'api.met.no/weatherapi/locationforecast/2.0',
+            file: `${PROV_FIX}/met-norway/tokyo.json`,
+            hold: true,
+        },
+        {
+            match: IPINFO_API,
+            json: {
+                loc: '28.2096,83.9856',
+                city: '',
+                country: 'NP',
+                timezone: 'Asia/Kathmandu',
+            },
+            hold: true,
+        },
+        {
+            match: REVERSE_GEOCODE_API,
+            status: 503,
+            body: 'reverse geocode unavailable',
+        },
+        { match: 'api.weather.gov/alerts/active', file: `${DEF_FIX}/alerts-nws-empty.json` },
+        { match: 'api.met.no/weatherapi/metalerts', file: `${DEF_FIX}/alerts-met-empty.json` },
+        { match: 'geo.weather.gc.ca/geomet', file: `${DEF_FIX}/alerts-eccc-empty.json` },
+        { match: 'feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-', file: `${DEF_FIX}/alerts-meteoalarm-empty.xml` },
+    ],
+    config: {
+        version: 2,
+        cities: [],
+        activeCityId: MY_LOCATION_ID,
+        autoLocation: true,
+        provider: 'met-norway',
+        backdropStyle: 'animated',
+        animateSky: false,
+        animateIcons: false,
+        units: 'metric',
+        hourFormat: '24h',
+    },
+    cache: {
+        version: CACHE_VERSION,
+        entries: {},
+        nwsPoints: {},
+        myLocation: {
+            latitude: 28.2096,
+            longitude: 83.9856,
+            name: '',
+            countryCode: 'NP',
+            timezone: 'Asia/Kathmandu',
+            source: 'geoclue',
+        },
+    },
+    scenario: async ctx => {
+        const { bus, transport } = ctx;
+        await ctx.waitForMapped();
+        await ctx.waitFrames(2);
+
+        const mePage = ctx.findFirst(w => w instanceof CityPage && w.city.id === MY_LOCATION_ID);
+        check('B9 setup: @me CityPage mounted with unnamed fix',
+            Boolean(mePage) && mePage.city.name === '');
+
+        // Loading state: busy caption and hero-city must use localized "My location" fallback
+        const busyBox = ctx.findFirst(w => w.get_name?.() === 'busy-page', mePage);
+        const busyCaption = ctx.findFirst(
+            w => w instanceof Gtk.Label && w.get_css_classes().includes('hero-cond'), busyBox);
+        const heroCity = ctx.findFirst(w => w.get_css_classes().includes('hero-city'), mePage);
+        check('B9: unnamed @me uses "My location" fallback in loading caption and hero title',
+            busyCaption?.label === 'My location · first load, nothing cached yet'
+            && heroCity?.label === 'My location',
+            JSON.stringify({ busyCaption: busyCaption?.label, heroCity: heroCity?.label }));
+
+        // Release MET Norway forecast (derived hourly.precipProb)
+        await ctx.waitFor(() => {
+            if (transport.heldCount() > 0) transport.release('api.met.no');
+            const st = bus.forecasts.getState(MY_LOCATION_ID);
+            return Boolean(st && !st.fetching && st.data);
+        }, { timeoutMs: 8000, pollMs: 25, label: '@me MET Norway forecast' });
+        await ctx.waitFrames(2);
+
+        check('B9: unnamed @me hero-city stays "My location" after apply()',
+            mePage.hasData === true && heroCity?.label === 'My location',
+            `heroCity=${JSON.stringify(heroCity?.label)}`);
+
+        // Future day current strip uses "Now in My location · ..."
+        const dayTiles = ctx.findWidgets(w => w.get_css_classes().includes('day-tile'), mePage);
+        dayTiles[1]?.set_active(true);
+        await ctx.waitFrames(2);
+        const stripLbl = ctx.findFirst(w => w.get_css_classes().includes('current-strip-label'), mePage);
+        check('B9: unnamed @me future-day current strip renders "Now in My location · ..."',
+            Boolean(stripLbl?.label)
+            && stripLbl.label.startsWith('Now in My location · ')
+            && !stripLbl.label.startsWith('Now in  · '),
+            `strip=${JSON.stringify(stripLbl?.label)}`);
+
+        // Derived-precipitation tooltip on @me via CityPage -> HourlyZone.setData(..., { meta })
+        const meZone = ctx.findFirst(w => w instanceof HourlyZone, mePage);
+        const precipBtn = ctx.findByClass('metric-tab', {}, meZone)
+            .find(b => b.label === 'Precipitation');
+        const meData = bus.forecasts.getState(MY_LOCATION_ID).data;
+        check('B9: @me on MET Norway forwards meta so Precipitation tab shows derived tooltip',
+            Boolean(meData?.meta?.derived?.includes('hourly.precipProb'))
+            && precipBtn?.get_tooltip_text() === 'Estimated from forecast amounts',
+            JSON.stringify({
+                derived: meData?.meta?.derived,
+                tooltip: precipBtn?.get_tooltip_text(),
+            }));
+
+        // Defense-in-depth: HourlyZone.#resolveMeta without explicit meta also finds @me
+        const slice0 = daySlice(meData.hourly, meData.daily, 0, cityWallMs(meData.tz, PINNED_MS));
+        meZone.setData(slice0, { dayIndex: 0, summary: 'fallback lookup' });
+        check('B9: HourlyZone.#resolveMeta fallback also resolves @me meta',
+            precipBtn?.get_tooltip_text() === 'Estimated from forecast amounts',
+            `tooltip=${JSON.stringify(precipBtn?.get_tooltip_text())}`);
+
+        // Clearing derived array resets tooltip cleanly
+        mePage.apply({ ...meData, meta: { ...meData.meta, derived: [] } });
+        await ctx.waitFrames(1);
+        check('B9: non-derived @me forecast resets Precipitation tab tooltip',
+            precipBtn?.get_tooltip_text() === 'Precipitation',
+            `tooltip=${JSON.stringify(precipBtn?.get_tooltip_text())}`);
+
+        // Reverse geocode update refreshes CityPage labels cleanly to resolved name
+        const origCityFn = bus.location.city.bind(bus.location);
+        const namedFix = {
+            id: MY_LOCATION_ID,
+            pinned: true,
+            name: 'Pokhara',
+            countryCode: 'NP',
+            latitude: 28.2096,
+            longitude: 83.9856,
+            timezone: 'Asia/Kathmandu',
+        };
+        bus.location.city = () => namedFix;
+        bus.emit('location-changed', { status: 'ready', fix: namedFix, error: null });
+        await ctx.waitFrames(2);
+
+        const refreshedMePage = ctx.findFirst(
+            w => w instanceof CityPage && w.city.id === MY_LOCATION_ID);
+        const refreshedHeroCity = ctx.findFirst(
+            w => w.get_css_classes().includes('hero-city'), refreshedMePage);
+        check('B9: @me CityPage updates to resolved city name once reverse geocode succeeds',
+            refreshedHeroCity?.label === 'Pokhara',
+            `heroCity=${JSON.stringify(refreshedHeroCity?.label)}`);
+
+        bus.location.city = origCityFn;
+        transport.release();
+    },
+});
+
+check('B9 @me fallback and derived-precip tooltip scenario completed cleanly',
+    b9Result.error === null && !b9Result.timedOut,
+    b9Result.error ? String(b9Result.error) : '');
 
 finish('T1 CITYPAGE');

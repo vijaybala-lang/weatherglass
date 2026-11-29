@@ -27,6 +27,7 @@ import {
 import { activeAlerts, alertsForDay, alertOverlapsDay, alertUrl } from './alerts.js';
 import { ATTRIBUTION, formatAttribution } from './providers/contract.js';
 import { locationLabel } from './geocode.js';
+import { MY_LOCATION_ID } from './location.js';
 
 // ANIMATED-SKY FURNITURE DOCTRINE (extension menu.js THEME_CONFIG): "the
 // animated sky carries its own contrast — the ink judge reads the painted
@@ -147,6 +148,7 @@ class CityPage extends Gtk.Widget {
     #lastAllocH = 0;
     #activeAlertsKey = '';
     #unsubs = [];
+    #disposed = false;
 
     #glyphState = { scene: 'partly', night: false, phase: 0.62 };
     #skyScene = 'loading';
@@ -202,24 +204,49 @@ class CityPage extends Gtk.Widget {
 
         // ---- subscriptions ----------------------------------------------------
         this.#unsubs.push(
-            bus.on('forecast-updated', (id, data) => { if (id === city.id) this.apply(data); }),
-            bus.on('forecast-failed', (id, err) => { if (id === city.id) this.#showFailure(err); }),
+            bus.on('forecast-updated', (id, data) => {
+                if (!this.#disposed && id === city.id) this.apply(data);
+            }),
+            bus.on('forecast-failed', (id, err) => {
+                if (!this.#disposed && id === city.id) this.#showFailure(err);
+            }),
             bus.on('forecast-status', (id, fetching) => {
-                if (id === city.id)
-                    this.#heroSpinner.visible = Boolean(fetching);
+                if (this.#disposed || id !== city.id) return;
+                const busy = Boolean(fetching);
+                this.#heroSpinner.visible = busy;
+                if (busy && !this.#data)
+                    this.#goLoading();
+                else if (!busy && !this.#data)
+                    this.#busySpinner.visible = false;
             }),
             bus.on('forecasts-invalidated', () => {
-                this.#data = null;
-                this.#lastError = null;
-                this.#dayIndex = 0;
-                this.#errorBanner.visible = false;
+                if (this.#disposed) return;
+                this.#heroSpinner.visible = false;
                 this.#goLoading();
             }),
-            bus.on('units-changed', () => { if (this.#data) this.apply(this.#data, true); }),
-            bus.on('env-changed', env => this.setLocale({ h12: env?.h12 })),
-            bus.on('locale-props', p => this.setLocale(p)),
-            bus.on('layout-changed', layout => this.#applyLayout(layout)),
+            bus.on('location-changed', () => {
+                if (this.#disposed || this.city.id !== MY_LOCATION_ID) return;
+                const updated = bus.location?.city?.();
+                if (!updated) return;
+                const moved = updated.latitude !== this.city.latitude
+                    || updated.longitude !== this.city.longitude;
+                this.city = updated;
+                const label = this.#displayName();
+                this.#cityLabel.label = label;
+                this.#locLabel.label = preciseLocationLabel(this.city);
+                this.#busyCaption.label = fmt(
+                    _('{city} · first load, nothing cached yet'), { city: label });
+                if (moved && !bus.forecasts?.getState?.(MY_LOCATION_ID)?.data)
+                    this.#goLoading();
+                else
+                    this.#refreshCurrentStrip();
+            }),
+            bus.on('units-changed', () => { if (!this.#disposed && this.#data) this.apply(this.#data, true); }),
+            bus.on('env-changed', env => { if (!this.#disposed) this.setLocale({ h12: env?.h12 }); }),
+            bus.on('locale-props', p => { if (!this.#disposed) this.setLocale(p); }),
+            bus.on('layout-changed', layout => { if (!this.#disposed) this.#applyLayout(layout); }),
             bus.on('config-changed', kind => {
+                if (this.#disposed) return;
                 if (kind === 'backdropStyle' || kind === 'animateSky' || kind === 'animateIcons'
                     || kind === 'skyFloor' || kind === 'skyFloorScene'
                     || kind === 'sky' || kind === 'animate') {
@@ -228,6 +255,8 @@ class CityPage extends Gtk.Widget {
                     this.#invalidateSky();
                 } else if (kind === 'windyThresholdKmh') {
                     if (this.#data) this.apply(this.#data, true);
+                } else if (kind === 'provider' || kind === 'omModel') {
+                    this.#goLoading();
                 }
             }),
         );
@@ -257,6 +286,8 @@ class CityPage extends Gtk.Widget {
         this.#heroSpinner.visible = Boolean(cached?.fetching);
         if (cached?.data)
             this.apply(cached.data);
+        else if (cached?.fetching)
+            this.#goLoading();
         else if (cached?.error)
             this.#showFailure(cached.error);
         else
@@ -306,9 +337,19 @@ class CityPage extends Gtk.Widget {
     }
 
     dispose() {
+        this.#disposed = true;
         this.#stopTimers();
+        this.#hourlyZone?.dispose?.();
         for (const off of this.#unsubs.splice(0))
             off();
+    }
+
+    #displayName() {
+        const name = typeof this.city?.name === 'string' ? this.city.name.trim() : '';
+        if (name) return name;
+        return (this.city?.id === MY_LOCATION_ID || this.city?.pinned)
+            ? _('My location')
+            : '';
     }
 
     #stopTimers() {
@@ -569,7 +610,7 @@ class CityPage extends Gtk.Widget {
         });
         this.#tempLabel = new Gtk.Label({ label: EM_DASH, xalign: 0, css_classes: ['hero-temp'] });
         this.#cityLabel = new Gtk.Label({
-            label: this.city.name, xalign: 0, css_classes: ['hero-city'],
+            label: this.#displayName(), xalign: 0, css_classes: ['hero-city'],
         });
         this.#cityLabel.set_ellipsize(3);
         this.#locLabel = new Gtk.Label({
@@ -845,7 +886,7 @@ class CityPage extends Gtk.Widget {
             wrap: true,
         }));
         this.#busyCaption = new Gtk.Label({
-            label: fmt(_('{city} · first load, nothing cached yet'), { city: this.city.name }),
+            label: fmt(_('{city} · first load, nothing cached yet'), { city: this.#displayName() }),
             css_classes: ['hero-cond'],
             justify: Gtk.Justification.CENTER,
             wrap: true,
@@ -893,8 +934,11 @@ class CityPage extends Gtk.Widget {
             halign: Gtk.Align.CENTER,
             css_classes: ['suggested-action'],
         });
-        this.#coldErrorRetry.connect('clicked',
-            () => this.#bus.emit('request-refresh', this.city.id));
+        this.#coldErrorRetry.connect('clicked', () => {
+            if (!this.#data)
+                this.#goLoading();
+            this.#bus.emit('request-refresh', this.city.id);
+        });
         box.append(this.#coldErrorRetry);
 
         box.append(new Gtk.Label({
@@ -983,10 +1027,27 @@ class CityPage extends Gtk.Widget {
     }
 
     #goLoading() {
+        const alreadyLoading = this.#data === null
+            && this.#lastError === null
+            && this.#dayIndex === 0
+            && !this.#errorBanner.visible
+            && this.#skyScene === 'loading'
+            && !this.#skyNight
+            && this.#skyCode === null
+            && this.#skyTemp === null
+            && this.#busySpinner.visible
+            && this.#stack.visible_child_name === 'loading';
+        this.#data = null;
+        this.#lastError = null;
+        this.#dayIndex = 0;
+        this.#errorBanner.visible = false;
         this.#skyScene = 'loading';
         this.#skyNight = false;
+        this.#skyCode = null;
+        this.#skyTemp = null;
         this.#busySpinner.visible = true;
         this.#stack.visible_child_name = 'loading';
+        if (alreadyLoading) return;
         this.#invalidateSky();
         this.#scheduleRejudge(0);
     }
@@ -1022,7 +1083,7 @@ class CityPage extends Gtk.Widget {
         this.#syncSkyScene();
 
         this.#tempLabel.label = fmtTemp(c.temp, units);
-        this.#cityLabel.label = this.city.name;
+        this.#cityLabel.label = this.#displayName();
         this.#locLabel.label = preciseLocationLabel(this.city);
         this.#condLabel.label = isFiniteNum(c.feels)
             ? fmt(_('{desc} · Feels like {temp}'), {
@@ -1259,7 +1320,7 @@ class CityPage extends Gtk.Widget {
             : EM_DASH;
         const bits = [
             fmt(_('Now in {city} · {temp}'), {
-                city: this.city.name,
+                city: this.#displayName(),
                 temp: fmtTemp(c.temp, units),
             }),
             scene.desc,
@@ -1502,7 +1563,11 @@ class CityPage extends Gtk.Widget {
             summary = extras.length ? `${head} · ${extras.join(' · ')}` : head;
             this.#updateDayDetails(day, units);
         }
-        this.#hourlyZone.setData(slice, { dayIndex: this.#dayIndex, summary });
+        this.#hourlyZone.setData(slice, {
+            dayIndex: this.#dayIndex,
+            summary,
+            meta: this.#data.meta ?? null,
+        });
         this.#scheduleRejudge(0);
     }
 
