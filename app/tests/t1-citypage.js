@@ -258,10 +258,18 @@ const result = runUiTest({
             detailsToggle?.emit('clicked');
             await ctx.waitFrames(3);
         }
-        const solarShot = screenshotWidget(solarArea, 'citypage-solar-arc.png');
-        const moonShot = screenshotWidget(moonArea, 'citypage-moon-tile.png');
+        const diagDir = GLib.dir_make_tmp('wg-t1-citypage-XXXXXX');
+        const solarPath = GLib.build_filenamev([diagDir, 'citypage-solar-arc.png']);
+        const moonPath = GLib.build_filenamev([diagDir, 'citypage-moon-tile.png']);
+        const solarShot = screenshotWidget(solarArea, solarPath);
+        const moonShot = screenshotWidget(moonArea, moonPath);
         const solarPx = solarShot.ok ? pngHasNonEmptyDrawing(solarShot.path) : { ok: false };
         const moonPx = moonShot.ok ? pngHasNonEmptyDrawing(moonShot.path) : { ok: false };
+        try {
+            GLib.unlink(solarPath);
+            GLib.unlink(moonPath);
+            GLib.rmdir(diagDir);
+        } catch { /* best-effort cleanup */ }
         check('solar arc tile paints a non-empty buffer',
             solarShot.ok && solarPx.ok,
             JSON.stringify({ shot: solarShot, px: solarPx }));
@@ -629,6 +637,16 @@ const result = runUiTest({
             && medCols.join(',') === '4,2'
             && narrowCols.join(',') === '4,2',
             `wide=${wideCols} med=${medCols} narrow=${narrowCols}`);
+
+        // Narrow 390px forecast section-note wraps cleanly without ellipsizing (FCT-08)
+        const sectionNotes = ctx.findWidgets(
+            w => w instanceof Gtk.Label && w.get_css_classes().includes('section-note'), ktmPage);
+        const helperNote = sectionNotes.find(l => l.label.includes('Select a day'));
+        check('section-note wraps cleanly and never ellipsizes in narrow mode',
+            Boolean(helperNote)
+            && helperNote.get_ellipsize() === 0
+            && helperNote.get_wrap() === true,
+            `ellipsize=${helperNote?.get_ellipsize()} wrap=${helperNote?.get_wrap()}`);
 
         // Minimum width <= 360 even with longest attribution footer & advisories visible
         ktmPage.apply({

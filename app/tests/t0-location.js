@@ -727,7 +727,12 @@ section('Reacts to config-changed autoLocation (on -> off, cache cleanup, mid-fl
             fetchedAtWallMs: tc.now(),
             data: { latitude: 37.7749, longitude: -122.4194 },
         });
-        bus.cache.setNwsPoint(MY_LOCATION_ID, { verdict: 'in', cityKey: cityKey(37.7749, -122.4194) });
+        bus.cache.setNwsPoint(MY_LOCATION_ID, {
+            verdict: 'in',
+            cityKey: cityKey(37.7749, -122.4194),
+            forecastUrl: 'https://api.weather.gov/gridpoints/MTR/85,105/forecast',
+            forecastHourlyUrl: 'https://api.weather.gov/gridpoints/MTR/85,105/forecast/hourly',
+        });
 
         // Toggle OFF -> stops, removes myLocation & @me cache entries, emits location-changed
         const reqsBeforeOff = ft.log.length;
@@ -820,7 +825,12 @@ section('Moving fix makes the old @me cache entry a miss');
         data: { latitude: 37.7749, longitude: -122.4194, schema: 2 },
     };
     bus.cache.put(MY_LOCATION_ID, oldEntry);
-    bus.cache.setNwsPoint(MY_LOCATION_ID, { verdict: 'in', cityKey: oldEntry.cityKey });
+    bus.cache.setNwsPoint(MY_LOCATION_ID, {
+        verdict: 'in',
+        cityKey: oldEntry.cityKey,
+        forecastUrl: 'https://api.weather.gov/gridpoints/MTR/85,105/forecast',
+        forecastHourlyUrl: 'https://api.weather.gov/gridpoints/MTR/85,105/forecast/hourly',
+    });
 
     // Minor GPS jitter (0.01 deg <= 0.05 deg) keeps the @me cache entry intact
     currentCoords = { latitude: 37.7849, longitude: -122.4194 };

@@ -296,6 +296,7 @@ class CityRow extends Gtk.ListBoxRow {
                 const st = this.#bus.forecasts?.getState?.(this.city.id);
                 if (!st?.data) this.#relabel();
             }),
+            bus.on('forecasts-invalidated', () => this.#relabel()),
             bus.on('units-changed', () => this.#relabel()),
             bus.on('env-changed', () => this.#refreshTime()),
             bus.on('locale-props', () => this.#refreshTime()),

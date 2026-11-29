@@ -1,5 +1,6 @@
 {
   "version": 1,
+  "app_version": "1.0.0",
   "name": "WeatherGlass Design System",
   "preset": "weatherglass-sky-glass (discovered; no flockit preset)",
   "source_mode": "discovered",
@@ -20,7 +21,7 @@
     ],
     "canvas": "Cairo: sky.js, painter.js, moon.js (byte-synced across extension/, app/src/, shared/art/), chart.js",
     "parity_gate": "python3 scripts/check-design-parity.py",
-    "font": "System UI font inherited (Adwaita Sans on GNOME 48+, Cantarell on 45-47); Cairo chart labels hard-code Cantarell"
+    "font": "System UI font inherited (Adwaita Sans on GNOME 48+, Cantarell on 45-47); standalone app canvas reads org.gnome.desktop.interface font-name via app/src/fontname.js (fallback Cantarell)"
   },
   "platforms": [
     "gnome_shell_extension",
@@ -28,7 +29,7 @@
   ],
   "platform_notes": {
     "desktop": "GTK4 app window (default 1040x740) + Shell top-bar indicator",
-    "mobile": "No phone target. The narrow form factor is the 330px Shell dropdown card; a collapsed app layout is PROPOSED (see mobile-nav).",
+    "mobile": "Narrow form factors: the 330px Shell dropdown card and the collapsed standalone app push-navigation layout (Adw.Breakpoint max-width: 600sp, see mobile-nav).",
     "specimen_mapping": {
       "desktop_web": "gtk4_libadwaita_app",
       "mobile_web": "gnome_shell_extension (330px card)"
@@ -838,9 +839,9 @@
       "name": "Text Input (Entry Row)",
       "category": "forms",
       "status": "core",
-      "description": "Adw.EntryRow inside boxed lists: city search (Enter to search), latitude/longitude/name for manual locations.",
+      "description": "Adw.EntryRow inside boxed lists: city search (Enter to search, flat suffix clear button + Adw.Spinner via add_suffix()), latitude/longitude/name for manual locations.",
       "variants": [
-        "search (show_clear_icon)",
+        "search (suffix clear button)",
         "numeric coordinate",
         "optional name"
       ],
@@ -853,9 +854,9 @@
       ],
       "css_class": "entryrow, entryrow.error",
       "code_path": "app/src/addcity.js",
-      "code_import": "import Adw from 'gi://Adw'; new Adw.EntryRow({ title: _('Search cities or regions'), show_clear_icon: true })",
-      "mobile_behavior": "Full-width row in a boxed list; dialog content_width 380 already fits a 360sp narrow window.",
-      "a11y_notes": "The row title is the accessible label; state the valid range in the title (e.g. \"Latitude (-90 … 90)\"). Error = outline-color @error_color plus helper text, never colour alone.",
+      "code_import": "import Adw from 'gi://Adw'; const row = new Adw.EntryRow({ title: _('Search cities or regions') }); row.add_suffix(clearBtn);",
+      "mobile_behavior": "Full-width row in a boxed list; dialog content_width 380 already fits a 360sp narrow window with 44px suffix clear target.",
+      "a11y_notes": "The row title is the accessible label; state the valid range in the title (e.g. \"Latitude (−90 … 90)\"). Error = outline-color @error_color plus helper text with role=alert, never colour alone.",
       "code_paths": [
         "app/src/addcity.js",
         "extension/prefs.js",
@@ -1052,14 +1053,14 @@
     },
     {
       "id": "modal-dialog",
-      "name": "Dialogs (Standard / Destructive / Form)",
+      "name": "Dialogs (Standard / Preferences / Form)",
       "category": "overlays",
       "status": "core",
-      "description": "Form: AddCityDialog (Adw.Dialog 380x460). Standard: Adw.AboutDialog, Gtk.ShortcutsWindow. Destructive: inline Gtk.Revealer \"Confirm Remove / Keep\" under the city row.",
+      "description": "Form: AddCityDialog (Adw.Dialog 380x460). Preferences: Adw.PreferencesDialog (640x680, General/Appearance/Data). Standard: Adw.AboutDialog, Adw.ShortcutsDialog. Destructive removals use single-click remove plus a 5 s Adw.Toast Undo window.",
       "variants": [
         "form (AddCityDialog)",
-        "standard (AboutDialog)",
-        "destructive-inline (revealer confirm)"
+        "preferences (Adw.PreferencesDialog)",
+        "standard (Adw.AboutDialog / Adw.ShortcutsDialog)"
       ],
       "states": [
         "open",
@@ -1070,11 +1071,13 @@
       ],
       "css_class": "dialog, .destructive-action",
       "code_path": "app/src/addcity.js",
-      "code_import": "import { AddCityDialog } from './addcity.js'; new AddCityDialog(onPick).present(window)",
-      "mobile_behavior": "Adw.Dialog becomes a bottom sheet automatically when the window is narrower than the dialog.",
-      "a11y_notes": "Destructive confirm is inline and keyboard-reachable; the safe action label is a verb (\"Keep\"), the destructive one names the act (\"Confirm Remove\").",
+      "code_import": "import { AddCityDialog } from './addcity.js'; new AddCityDialog(bus, onPick).present(window)",
+      "mobile_behavior": "Adw.Dialog becomes a bottom sheet automatically when the window is narrower than the dialog; Adw.PreferencesDialog moves its page switcher to a bottom bar.",
+      "a11y_notes": "Single-click remove pairs with a keyboard-reachable 5 s Undo toast so destructive removal is reversible.",
       "code_paths": [
         "app/src/addcity.js",
+        "app/src/prefs.js",
+        "app/src/shortcuts.js",
         "app/src/window.js"
       ]
     },
@@ -1110,28 +1113,29 @@
       "id": "notifications",
       "name": "Notifications (Inline Banner / Toast / Feed)",
       "category": "feedback",
-      "status": "partial",
-      "description": "Tier 1 inline banners are real (stale-data warning banner; severity advisory slabs). Tier 2 toasts and Tier 3 unread feed do not exist; advisories list with \"+N more\" is the closest feed.",
+      "status": "core",
+      "description": "Tier 1 inline banners (stale-data dark-glass warning banner over sky; severity advisory slabs s0–s3). Tier 2 platform toasts (Adw.ToastOverlay for city added/removed with 5 s Undo, cache cleared, config recovery). Tier 3 advisories list with \"+N more\".",
       "variants": [
         "inline: warning-banner (stale data)",
         "inline: advisory s0-s3",
         "feed: advisories list + more",
-        "toast: PROPOSED Adw.Toast"
+        "toast: Adw.Toast (Adw.ToastOverlay)"
       ],
       "states": [
         "collapsed",
         "expanded",
         "more (+N)",
-        "dismissed (not supported)"
+        "dismissed (toast)"
       ],
       "css_class": ".warning-banner, .aw-adv.aw-adv-s0..s3, .alerts-list row.adv-s0..s3, .aw-alerts-more",
       "code_path": "app/src/citypage.js",
-      "code_import": "new Adw.ExpanderRow({ css_classes: [`adv-s${lvl}`] })",
-      "recommended_native": "Adw.ToastOverlay wrapping the city page for transient confirmations (city added/removed, undo remove). Do NOT use Shell Main.notify for routine events.",
-      "mobile_behavior": "Banners span the page gutter; advisory rows stack, collapse to one line, overflow into \"+N more\".",
+      "code_import": "new Adw.ExpanderRow({ css_classes: [`adv-s${lvl}`] }) | new Adw.ToastOverlay()",
+      "recommended_native": "Adw.ToastOverlay wrapping the split view for transient confirmations (city added/removed, undo remove). Do NOT use Shell Main.notify for routine events.",
+      "mobile_behavior": "Banners span the page gutter; advisory rows stack, collapse to one line, overflow into \"+N more\"; toasts sit bottom-centre above Done.",
       "a11y_notes": "Severity is encoded three ways: slab hue, icon colour and the title text. Advisory slabs are pre-mixed dark so #f4f7fa ink clears every sky.",
       "code_paths": [
         "app/src/citypage.js",
+        "app/src/window.js",
         "app/data/style.css",
         "extension/menu.js",
         "extension/stylesheet.css"
@@ -1169,23 +1173,26 @@
       "id": "mobile-nav",
       "name": "Narrow / Mobile Navigation Shell",
       "category": "navigation",
-      "status": "proposed",
-      "description": "Not implemented: the split view is hard-coded collapsed:false (window.js) at a 1040x740 default. The Shell card (330px, single city, no nav) is the only narrow surface today.",
+      "status": "core",
+      "description": "Adw.Breakpoint ('max-width: 600sp') sets split.collapsed = true in app/src/window.js. The sidebar becomes the root page; picking a city pushes the city page over the continuous window sky with 44x44 circular dark-glass Back, menu, and Close plates (and Alt+Left to pop back).",
       "variants": [
-        "PROPOSED collapsed split view (push navigation)"
+        "collapsed split view (push navigation)"
       ],
       "states": [
         "list",
         "detail",
         "back"
       ],
-      "css_class": null,
-      "code_path": null,
-      "code_import": null,
+      "css_class": "button.back-plate, button.plate-menu, .narrow",
+      "code_path": "app/src/window.js",
+      "code_import": "new Adw.Breakpoint({ condition: Adw.BreakpointCondition.parse('max-width: 600sp') })",
       "recommended_native": "Adw.Breakpoint with condition 'max-width: 600sp' setting split.collapsed = true",
-      "mobile_behavior": "Sidebar becomes the root page; selecting a city pushes its page; back button in Adw.HeaderBar.",
-      "a11y_notes": "Keep the sky behind both pages; the back affordance must sit on a glass plate, not bare sky.",
-      "code_paths": []
+      "mobile_behavior": "Sidebar becomes the root page; selecting a city pushes its page; glass Back/menu/Close plates sit over the sky with no opaque header bar.",
+      "a11y_notes": "Sky stays behind both pages; 44px touch targets on Back, menu, Close, and narrow steppers; Alt+Left pops back.",
+      "code_paths": [
+        "app/src/window.js",
+        "app/data/style.css"
+      ]
     },
     {
       "id": "avatar",
@@ -1275,13 +1282,13 @@
       "id": "loading-skeleton",
       "name": "Loading (Spinner + Loading Sky)",
       "category": "feedback",
-      "status": "partial",
-      "description": "No skeletons by design. Cold load: Gtk.Spinner + \"Fetching the forecast…\" on the neutral loading sky; Shell: animated loading glyph + \"Fetching weather…\". Refresh: small hero spinner while old data stays visible.",
+      "status": "core",
+      "description": "No skeletons by design. Cold load: Adw.Spinner + \"Fetching the forecast…\" on the neutral loading sky; Shell: animated loading glyph + \"Fetching weather…\". Refresh: small hero Adw.Spinner while old data stays visible. Search: suffix Adw.Spinner in AddCityDialog.",
       "variants": [
-        "cold spinner",
+        "cold spinner (Adw.Spinner)",
         "shell placeholder (loading scene)",
-        "refresh hero spinner",
-        "search spinner (AddCityDialog)"
+        "refresh hero spinner (Adw.Spinner)",
+        "search spinner (AddCityDialog Adw.Spinner)"
       ],
       "states": [
         "loading",
@@ -1289,23 +1296,261 @@
       ],
       "css_class": ".aw-placeholder, .aw-placeholder-text, spinner",
       "code_path": "app/src/citypage.js",
-      "code_import": "new Gtk.Spinner({ spinning: true })",
-      "recommended_native": "Adw.Spinner (libadwaita >= 1.6), the HIG-recommended replacement for Gtk.Spinner",
+      "code_import": "new Adw.Spinner()",
+      "recommended_native": "Adw.Spinner (libadwaita >= 1.6), used across app/src/citypage.js, app/src/window.js, and app/src/addcity.js",
       "mobile_behavior": "Placeholder fills min-height 430px card.",
       "a11y_notes": "Spinner paired with text; refresh never blanks content (no layout shift).",
       "code_paths": [
         "app/src/citypage.js",
         "app/src/addcity.js",
+        "app/src/window.js",
         "extension/menu.js",
         "extension/extension.js"
+      ]
+    },
+    {
+      "id": "chart-crosshair-readout",
+      "name": "Hourly Chart Crosshair + Readout Pill",
+      "category": "data",
+      "status": "core",
+      "description": "Vertical hairline, active-point halo and a floating glass pill on the full-bleed hourly line chart showing hour, condition glyph and text, temperature, precipitation % and wind with compass. Pointer hover/drag and Left/Right/Home/End keys move it with zero base-layer rasterizations.",
+      "variants": [
+        "wide (all fields)",
+        "narrow (condition text hidden, 11.5px)",
+        "animated-sky dark glass",
+        "solid-wash themed",
+        "system popover"
+      ],
+      "states": [
+        "resting at selected hour (default: now+3h)",
+        "pointer scrubbing",
+        "keyboard scrubbing (focus ring on chart)",
+        "metric morph (420 ms, snaps when motion is off)"
+      ],
+      "css_class": ".hourly-chart, .chart-zone",
+      "code_path": "app/src/chart.js",
+      "code_import": "import { HourlyChart, paintCrosshair, readoutModel } from './chart.js'",
+      "mobile_behavior": "Narrow mode drops condition text and clamps the pill strictly inside chart bounds.",
+      "a11y_notes": "Chart is focusable with Gtk.AccessibleRole.SLIDER and aria-valuetext carrying the full readout; pill never clips.",
+      "code_paths": [
+        "app/src/chart.js",
+        "app/src/hourlyzone.js",
+        "app/src/tokens.js"
+      ]
+    },
+    {
+      "id": "solar-arc-tile",
+      "name": "Daylight Solar Arc Tile",
+      "category": "data",
+      "status": "core",
+      "description": "A .stat-tile with a compact Cairo vector arc: dashed full day arc, solid progress arc from sunrise to the live sun dot, horizon line, sunrise/sunset labels, and polar day/night handling.",
+      "variants": [
+        "today (live sun dot)",
+        "future day (no sun dot, full dashed arc)",
+        "polar day/night (full or empty arc + caption)"
+      ],
+      "states": [
+        "default",
+        "system theme (dim strokes)"
+      ],
+      "css_class": ".stat-tile, .solar-arc",
+      "code_path": "app/src/astro.js",
+      "code_import": "import { makeSolarArcTile, solarArcModel } from './astro.js'",
+      "mobile_behavior": "Lives inside the 2-column details FlowBox and scales cleanly at 390px.",
+      "a11y_notes": "Non-targeting Gtk.DrawingArea with accessible name; the value text carries the exact duration and sunrise–sunset range.",
+      "code_paths": [
+        "app/src/astro.js",
+        "app/src/citypage.js",
+        "app/src/tokens.js"
+      ]
+    },
+    {
+      "id": "moon-phase-tile",
+      "name": "Moon Phase Glyph Tile",
+      "category": "data",
+      "status": "core",
+      "description": "Mounts a 32 px phase-accurate lit limb rendered through the byte-synced moon.js painter inside the Moon stat-tile alongside phase name and illumination %.",
+      "variants": [
+        "32 px details tile"
+      ],
+      "states": [
+        "waxing",
+        "waning",
+        "new (outline only)",
+        "full"
+      ],
+      "css_class": ".stat-tile, .moon-tile, .moon-glyph",
+      "code_path": "app/src/astro.js",
+      "code_import": "import { makeMoonTile } from './astro.js'",
+      "mobile_behavior": "32 px DrawingArea paired with wrapping phase name and illumination caption.",
+      "a11y_notes": "Non-targeting Gtk.DrawingArea with image role and phase + illumination accessible label; reuses byte-synced moon.js.",
+      "code_paths": [
+        "app/src/astro.js",
+        "app/src/citypage.js",
+        "app/src/moon.js"
+      ]
+    },
+    {
+      "id": "glass-back-plate",
+      "name": "Glass Back Plate (narrow push navigation)",
+      "category": "actions",
+      "status": "core",
+      "description": "A 44x44 circular dark-glass plate (rgba(16, 20, 28, 0.38) rest, 0.52 hover, 0.65 active, transition: none) with go-previous-symbolic that pops the city page back to the city list when collapsed.",
+      "variants": [
+        "back (go-previous-symbolic)",
+        "menu (view-more / open-menu-symbolic, same plate family)"
+      ],
+      "states": [
+        "rest rgba(16, 20, 28, 0.38)",
+        "hover rgba(16, 20, 28, 0.52)",
+        "pressed rgba(16, 20, 28, 0.65)",
+        "focus (Adwaita outline)"
+      ],
+      "css_class": "button.back-plate, button.plate-menu, button.win-close",
+      "code_path": "app/src/window.js",
+      "code_import": "new Gtk.Button({ icon_name: 'go-previous-symbolic', css_classes: ['back-plate'], action_name: 'win.back' })",
+      "mobile_behavior": "Visible on narrow pushed city page; 44x44 target; mirrors top-right in RTL.",
+      "a11y_notes": "Tooltip and accessible label 'Back to city list (Alt+Left)'; 3.21:1 worst-case non-text contrast over bright sky (DEC-1).",
+      "code_paths": [
+        "app/src/window.js",
+        "app/data/style.css"
+      ]
+    },
+    {
+      "id": "undo-toast",
+      "name": "Undo Toast",
+      "category": "feedback",
+      "status": "core",
+      "description": "Adw.ToastOverlay wrapping the split view. Displays 'Removed <City>' with a 5 s Undo button restoring the city at its original index with its cached forecast, plus Added / Duplicate / Cache-cleared toasts.",
+      "variants": [
+        "undo (Removed <City> + Undo)",
+        "info (Added <City>, Forecast cache cleared)",
+        "duplicate (<City> is already in your list)"
+      ],
+      "states": [
+        "visible (5 s)",
+        "dismissed",
+        "superseded by a newer toast"
+      ],
+      "css_class": "toast",
+      "code_path": "app/src/window.js",
+      "code_import": "bus.emit('toast', { id: 'undo-remove', title, buttonLabel: _('Undo'), timeoutSec: 5, onAction })",
+      "mobile_behavior": "Sits bottom-centre inside the window above the Done pill with 44px targets.",
+      "a11y_notes": "Platform toast announced by AT-SPI; Undo button is keyboard-reachable.",
+      "code_paths": [
+        "app/src/window.js",
+        "app/src/undo.js",
+        "app/src/sidebar.js"
+      ]
+    },
+    {
+      "id": "organize-reorder-controls",
+      "name": "Organize Reorder Controls",
+      "category": "actions",
+      "status": "core",
+      "description": "Up/Down circular buttons on each saved city row in Organize mode alongside drag handle and #c01c28 remove pill, mirrored by Alt+Up/Alt+Down keyboard actions; ends and filtered states go insensitive.",
+      "variants": [
+        "wide (28 px buttons)",
+        "narrow (44 px targets)"
+      ],
+      "states": [
+        "enabled",
+        "insensitive at list ends or while filtering",
+        "hidden for pinned My Location row ('Pinned' label instead)"
+      ],
+      "css_class": "button.city-move-btn, button.city-remove-pill, .city-pinned-label",
+      "code_path": "app/src/sidebar.js",
+      "code_import": "import { SidebarView } from './sidebar.js'",
+      "mobile_behavior": "Scales to 44x44 touch targets under .narrow.",
+      "a11y_notes": "Buttons have descriptive accessible labels and tooltips ('Move up (Alt+Up)', 'Move down (Alt+Down)', 'Remove <City>'); focus stays on the moved row.",
+      "code_paths": [
+        "app/src/sidebar.js",
+        "app/data/style.css"
+      ]
+    },
+    {
+      "id": "sidebar-filter",
+      "name": "Sidebar Quick Filter",
+      "category": "navigation",
+      "status": "core",
+      "description": "Gtk.SearchBar + Gtk.SearchEntry revealed under the sidebar header (Ctrl+F or Filter button) filtering visible rows live without mutating saved order; auto-shown at >= 6 cities or in Organize mode.",
+      "variants": [
+        "sidebar (wide)",
+        "list root page (narrow)"
+      ],
+      "states": [
+        "hidden",
+        "revealed empty",
+        "filtering",
+        "no matches ('No matching cities')"
+      ],
+      "css_class": ".sidebar-filter",
+      "code_path": "app/src/sidebar.js",
+      "code_import": "import { SidebarView } from './sidebar.js'",
+      "mobile_behavior": "Spans list root width; first Escape clears query, second closes bar.",
+      "a11y_notes": "Placeholder 'Filter cities' stays unclipped; reorder actions disable with explanatory tooltip while filtering.",
+      "code_paths": [
+        "app/src/sidebar.js",
+        "app/data/style.css"
+      ]
+    },
+    {
+      "id": "added-pill",
+      "name": "Already-Added Pill (duplicate guard)",
+      "category": "data",
+      "status": "core",
+      "description": "Small neutral pill with a check mark and 'Added' label replacing the add (+) icon on geocoder results matching an already-saved city; the row becomes insensitive.",
+      "variants": [
+        "Added"
+      ],
+      "states": [
+        "default (row insensitive)"
+      ],
+      "css_class": ".added-pill",
+      "code_path": "app/src/addcity.js",
+      "code_import": "import { AddCityDialog } from './addcity.js'",
+      "mobile_behavior": "Fits inline as row suffix inside 360sp AddCityDialog sheet.",
+      "a11y_notes": "Not colour-only: check icon + 'Added' text; row accessible description reads 'Already in your list'.",
+      "code_paths": [
+        "app/src/addcity.js",
+        "app/data/style.css"
+      ]
+    },
+    {
+      "id": "scene-picker",
+      "name": "Ground Scene Picker",
+      "category": "forms",
+      "status": "core",
+      "description": "Six selectable thumbnails (Auto, Pastoral hills, Cape Cod beach, Mountain chalet, Koi pond, Lotus pond) rendered once via paintSky() inside Preferences › Appearance, with Adw.ComboRow fallback if rendering fails.",
+      "variants": [
+        "6-up (wide)",
+        "wrapping grid (narrow)",
+        "Adw.ComboRow fallback"
+      ],
+      "states": [
+        "selected (2 px accent ring)",
+        "hover",
+        "insensitive (when ground scenes off or System theme)"
+      ],
+      "css_class": ".scene-picker, button.scene-thumb",
+      "code_path": "app/src/prefs.js",
+      "code_import": "import { presentPreferences, renderSceneThumbnail } from './prefs.js'",
+      "mobile_behavior": "Adw.WrapBox reflows cleanly inside the narrow Preferences dialog without horizontal overflow.",
+      "a11y_notes": "Gtk.AccessibleRole.RADIO_GROUP with RADIO toggle buttons, scene-name labels, and arrow-key navigation.",
+      "code_paths": [
+        "app/src/prefs.js",
+        "app/src/sky.js",
+        "app/data/style.css"
       ]
     }
   ],
   "known_drift": [
     "docs/design/main-panel-mocks.html uses metric accents #f5a524 / #57a8ff / #3ecf8e; shipped code (menu.js METRICS) is #f5a624 / #4da3ff / #3dcf8f. Code wins.",
     "Severe red differs by role: icon #ff6b72 vs day-dot #e5484d (app + menu.js). Intentional (glyph on slab vs bare dot) but undocumented until now.",
-    "shared/tokens/ is reserved (shared/README.md) but empty; this registry is the interim token source.",
-    "Chart canvas text hard-codes Cantarell while widgets inherit the system UI font (Adwaita Sans on GNOME 48+): mixed faces on modern Shells. Consider reading the interface font from org.gnome.desktop.interface font-name.",
-    "Loading uses Gtk.Spinner; Adw.Spinner (libadwaita >= 1.6) is the HIG-recommended replacement."
+    "shared/tokens/ is reserved (shared/README.md) but empty; this registry and app/src/tokens.js are the interim token sources.",
+    "Standalone app canvas reads org.gnome.desktop.interface font-name via app/src/fontname.js (fallback Cantarell); extension chart still hard-codes Cantarell.",
+    "Standalone app uses Adw.Spinner throughout (citypage.js, window.js, addcity.js); extension retains its custom St loading glyph.",
+    "App-only AA contrast remediations (app/data/style.css, verified by app/tests/t0-contrast.js): sky cards alpha(#0d0f17, 0.64) + .78 caption, sidebar rgba(8, 12, 18, 0.66) + .78 caption, close/back plates rgba(16, 20, 28, 0.38) (DEC-1), details/now/warning/adv-s0 0.56, advisory slabs s1–s3 deepened and .adv-meta/.adv-when at full #f4f7fa weight 400. Extension slabs stay untouched until a joint follow-up.",
+    "Selected day tile and active metric pill (.45) and transparent resting day tiles remain parity-locked with extension/stylesheet.css (emboss enabled by default in app per DEC-1)."
   ]
 }

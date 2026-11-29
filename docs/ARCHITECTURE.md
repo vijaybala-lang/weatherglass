@@ -32,9 +32,8 @@ APIs directly from the user's machine.
   process.
 - **App UI:** GTK 4 + Libadwaita, Cairo drawing, `app/data/style.css`.
 - **Network:** libsoup 3, JSON over HTTPS, 15 s timeout.
-- **Settings:** GSettings schema (extension); JSON file (app).
-- **i18n (extension only):** gettext, 21 languages listed in
-  `extension/po/LINGUAS`, compiled catalogs in `extension/locale/`.
+- **Settings & cache:** GSettings schema (extension); JSON config v2 + forecast cache v1 (app).
+- **i18n:** gettext in both products — 21 compiled languages in `extension/po/` (`extension/locale/`), and English-only 1.0 strings in `app/src/` extracted to `app/po/weatherglass.pot` via `app/tools/extract-pot.js`.
 
 ## Directory map
 
@@ -43,6 +42,8 @@ AGENTS.md                 monorepo workflow rules (worktrees, identity, no push)
 README.md                 project overview
 scripts/
   check-design-parity.py  design CI gate across extension / shared / app
+  qa/app-t0.sh            hermetic headless T0 runner (22 suites)
+  qa/app-t1.sh            isolated Xvfb + D-Bus live-GTK4 T1 runner
 shared/
   art/                    archive of the synced design brain:
                           icon-render.mjs, painter.js, moon.js, sky.js
@@ -66,12 +67,13 @@ extension/                the Shell extension, flat at its root (EGO zips are se
   tools/                  certify gates, golden harness, packaging, QA containers
   skills/                 release and demo-video playbooks
   docs/onboarding.md      extension architecture deep dive
-app/                      the standalone app
+app/                      the standalone app (1.0.0)
   bin/weatherglass        launcher
-  src/                    application modules (see below)
+  src/                    application modules + providers/ (see below)
   data/                   style.css, desktop entry template, icon ladder
-  tests/                  smoke, UI integration, token lock, sky renders, perf
-  tools/branding-icon.mjs app icon renderer
+  po/                     POTFILES.in, weatherglass.pot (extracted template)
+  tests/                  T0 headless suites, T1 live-GTK4 suites, fixtures, perf
+  tools/                  branding-icon.mjs, capture-fixtures.sh, extract-pot.js
 docs/design/              HTML design mocks (panel, sky, icons, advisories)
 ```
 
@@ -87,11 +89,11 @@ flowchart LR
         GS[("GSettings schema")]
     end
     subgraph APP["app/ GTK4 process"]
-        AA["application.js + window.js"]
-        AC["coordinator.js<br/>serial multi-city cycle"]
-        AW["weather.js<br/>Open-Meteo client, alerts"]
-        AP["citypage.js + chart.js"]
-        CF[("config.json")]
+        AA["application.js + window.js + sidebar.js"]
+        AC["coordinator.js + cache.js + location.js"]
+        AW["providers/* + alerts.js + geocode.js"]
+        AP["citypage.js + hourlyzone.js + chart.js + prefs.js"]
+        CF[("config.json + cache.json")]
     end
     subgraph BRAIN["synced design brain"]
         SB["painter.js, moon.js, sky.js<br/>icon-render.mjs"]
@@ -198,20 +200,39 @@ snow, hail, storm.
 | Module | Role |
 |---|---|
 | `src/main.js` | entry point |
-| `src/application.js` | `Adw.Application`, CSS loading, clock-format watcher |
-| `src/window.js` | split view, sidebar city rows, header menu, actions |
-| `src/citypage.js` | hero, stat tiles, chart card, day tiles |
+| `src/application.js` | `Adw.Application`, CSS loading, theme/clock/font watchers, bus wiring |
+| `src/window.js` | responsive `Adw.NavigationSplitView` (600sp breakpoint), window sky, `Adw.ToastOverlay`, plates, actions |
+| `src/sidebar.js` | city list, pinned My Location row, filter bar, Organize mode (drag + Alt+Up/Down + immediate remove) |
+| `src/citypage.js` | hero, advisories, 8-day planner + preview swap, KPI tiles, `AstroCard`, attribution footer |
+| `src/hourlyzone.js` | Chart / Rich / Gauge switcher, hover/drag/keyboard crosshair readout, narrow 44 px steppers |
+| `src/hourly-pills.js` | Rich and Gauge hourly pill Cairo renderers |
 | `src/chart.js` | `paintChart()` renderer and `HourlyChart` widget |
-| `src/glyph.js` | GTK wrappers around the cloned painter, shared frame ticker |
-| `src/ink.js` | adaptive ink verdicts |
-| `src/weather.js` | Open-Meteo forecast and geocoding client, advisory parsers, WMO mapping, formatters |
-| `src/coordinator.js` | `Forecasts`: serial refresh cycle across cities (0.6 s stagger, 60 s retry) |
-| `src/store.js` | `Config`: JSON store with atomic writes and validation |
-| `src/addcity.js` | geocoder search dialog and manual lat/lon entry |
+| `src/astro.js` | solar arc + moon phase `AstroCard` widget |
+| `src/glyph.js` | GTK wrappers around the cloned painter/sky, shared frame ticker (`0` ticks when animations off) |
+| `src/ink.js` | adaptive ink verdicts (`judgeInk`, `contrastSafe`, `lineInk`) |
+| `src/fontname.js` | resolves desktop UI font from `org.gnome.desktop.interface font-name` (fallback `Cantarell`) |
+| `src/tokens.js` | shared app-side design/timing/contrast constants |
+| `src/addcity.js` | `Adw.Dialog` geocoder search (350 ms debounce, suffix clear button, `Adw.Spinner`) + submit-only lat/lon entry |
+| `src/prefs.js` | 3-page `Adw.PreferencesDialog` (General, Appearance with 6 Cairo ground-scene thumbnails, Data) |
+| `src/shortcuts.js` | canonical `SHORTCUTS` table, `applyAccels()`, `Adw.ShortcutsDialog`, `Adw.AboutDialog` (`1.0.0`) |
+| `src/undo.js` | 5 s single-slot Undo buffer for Organize city removal |
+| `src/coordinator.js` | `Forecasts`: warm-cache paint, serial multi-city refresh cycle (0.6 s stagger, 60 s retry), provider invalidation |
+| `src/store.js` | `Config`: Config v2 JSON store (migrates v1 → v2, atomic writes, corrupt backup, `window` geometry) |
+| `src/cache.js` | `CacheStore`: `cache.json` v1 (6 h forecast TTL, permanent `nwsPoints` cache, `myLocation`, in-memory `path: null` mode) |
+| `src/location.js` | `MyLocation`: GeoClue → IP fallback (`ipinfo.io` / `ipapi.co`) → BigDataCloud reverse geocode |
+| `src/providers/*` | `contract.js`, `index.js`, `open-meteo.js` (8 NWP models), `met-norway.js`, `noaa-nws.js` (non-US fallback) |
+| `src/alerts.js` | NWS, MET Alerts, Environment Canada (ECCC), and MeteoAlarm CAP advisory parsers |
+| `src/geocode.js` | Open-Meteo city search client |
+| `src/wmo.js`, `src/almanac.js`, `src/timezone.js`, `src/format.js` | WMO 4677 → scene mapping, NOAA solar almanac, city-local time slicing, unit/time formatters |
+| `src/http.js`, `src/clock.js`, `src/bus.js`, `src/i18n.js`, `src/startup.js` | test-injectable transport/clock seams, typed event bus, gettext wrapper, startup latency marks |
+| `src/weather.js` | backwards-compatible facade re-exporting provider, alert, geocode, WMO, and format helpers |
 
-Differences from the extension: the app supports many saved cities, uses
-Open-Meteo for forecasts (no provider picker), has no GeoClue or IP
-auto-location, and has no translations.
+The app reaches parity with the extension on providers (Open-Meteo + 8 models,
+MET Norway, NOAA NWS), advisories, auto-location (GeoClue → IP cascade), ground
+scenes, backdrop styles, and adaptive ink, while extending to multiple saved
+cities, warm disk caching, Organize + Undo, and a responsive collapsed layout.
+App 1.0 ships English UI strings wrapped in `_()` / `N_()` with an extracted
+template at `app/po/weatherglass.pot`.
 
 ## Persistence and configuration
 
@@ -230,11 +251,19 @@ There is no database and there are no migrations.
 The EGO zip ships schema XML only. `extension/install.sh` compiles the schema
 for checkout installs; the shell never compiles it at login.
 
-**App — JSON** at `~/.config/weatherglass/config.json`: `version`, `cities[]`
-(`id`, `name`, `admin1`, `country`, `countryCode`, `latitude`, `longitude`),
-`activeCityId`, `units`, `refreshMinutes`, `animate`, `sky`.
+**App — JSON config v2** at `~/.config/weatherglass/config.json` (auto-migrates
+v1 → v2, atomic writes, backs up corrupt JSON): `version: 2`, `cities[]`
+(`id`, `name`, `admin1`, `country`, `countryCode`, `latitude`, `longitude`,
+`timezone`), `activeCityId`, `units`, `hourFormat`, `refreshMinutes`,
+`provider`, `omModel`, `windyThreshold`, `autoLocation`, `backdropStyle`,
+`animateSky`, `animateIcons`, `skyFloor`, `skyFloorScene`, `hourlyView`,
+`conditionStrip`, `textEmboss`, `advisories`, and `window` (`width`, `height`,
+`maximized`).
 
-Neither product caches forecasts on disk.
+**App — JSON forecast cache v1** at `~/.cache/weatherglass/cache.json`: stores
+serialized `{ entries, nwsPoints, myLocation }` (6 h forecast TTL for warm
+first paint; permanent `nwsPoints` grid lookup cache; `CacheStore({ path: null })`
+runs purely in memory for tests). The extension does not cache forecasts on disk.
 
 ## External APIs
 
@@ -244,13 +273,13 @@ All endpoints are public and keyless.
 |---|---|---|
 | Forecast | `api.open-meteo.com/v1/forecast` | extension, app |
 | City search | `geocoding-api.open-meteo.com/v1/search` | extension prefs, app |
-| Forecast | `api.met.no/weatherapi/locationforecast/2.0` | extension |
-| Forecast and alerts | `api.weather.gov` | extension (forecast, alerts), app (alerts) |
+| Forecast | `api.met.no/weatherapi/locationforecast/2.0` | extension, app |
+| Forecast and alerts | `api.weather.gov` | extension, app |
 | Alerts | `api.met.no/weatherapi/metalerts/2.0` | extension, app |
 | Alerts | `geo.weather.gc.ca/geomet` (Environment Canada) | extension, app |
 | Alerts | `feeds.meteoalarm.org` (CAP feeds) | extension, app |
-| IP location | `ipinfo.io`, fallback `ipapi.co` | extension |
-| Reverse geocode | `api.bigdatacloud.net` | extension |
+| IP location | `ipinfo.io`, fallback `ipapi.co` | extension, app |
+| Reverse geocode | `api.bigdatacloud.net` | extension, app |
 
 MET Norway rejects generic user agents; the `get()` helper's user agent carries
 the identification its policy requires.
@@ -265,8 +294,9 @@ the main checkout.
 | Run the app | `cd app && gjs -m src/main.js` (or `./bin/weatherglass`) |
 | Install the app launcher | `cd app && ./install.sh` |
 | Install the extension locally | `cd extension && ./install.sh`, then log out and back in |
-| App headless checks | `cd app && gjs -m tests/smoke.js` |
-| App live UI check | `kill $(pgrep -x gjs)` first, then `cd app && gjs -m tests/ui-integration.js` |
+| App headless T0 suite (22 suites) | `bash scripts/qa/app-t0.sh` |
+| App live-GTK4 T1 suite (isolated Xvfb) | `bash scripts/qa/app-t1.sh` |
+| App i18n POT check | `gjs -m app/tools/extract-pot.js --check` |
 | Extension syntax gate | `cd extension && gjs -m tools/syntax-check.mjs` |
 | One extension unit suite | `cd extension && gjs -m tests/<name>.test.mjs` |
 | Full extension gate | `cd extension && bash tools/certify.sh` (done only when it prints `CERTIFIED`) |
@@ -282,8 +312,6 @@ Test strategy and fixtures are described in `docs/QA.md`.
 
 Found while writing this guide; worth fixing at the source:
 
-- `app/README.md` says icons are regenerated with `tools/make-icon.js`. The
-  file in the tree is `app/tools/branding-icon.mjs`.
 - `shared/README.md` lists only `art/icon-render.mjs` and a reserved
   `tokens/` directory. `shared/art/` also holds `painter.js`, `moon.js`, and
   `sky.js`, and `shared/tokens/` does not exist.

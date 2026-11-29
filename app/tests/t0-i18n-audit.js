@@ -16,7 +16,7 @@ const HERE = GLib.filename_from_uri(import.meta.url)[0].replace(/[^/]+$/, '');
 const REPO_ROOT = Gio.File.new_for_path(HERE).get_parent().get_parent().get_path();
 const SRC_ROOT = `${REPO_ROOT}/app/src`;
 
-const DEFAULT_ENFORCE = false;
+const DEFAULT_ENFORCE = true;
 
 const EXEMPT_FILES = new Set([
     'app/src/i18n.js',

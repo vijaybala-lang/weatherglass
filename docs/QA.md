@@ -67,16 +67,18 @@ number of failed stages and prints `CERTIFIED` only when all are green.
 Host-gated stages skip rather than fail when `gnome-shell` is absent. When the
 golden lock does run, a fatal probe report or zero expanded slugs is a failure.
 
-### App (run from `app/`)
+### App (run from repo root or `app/`)
 
 | Scope | Command | Notes |
 |---|---|---|
-| Headless smoke | `gjs -m tests/smoke.js` | weather logic plus PNG renders of every glyph and chart series |
-| Token lock | `gjs -m tests/design-tokens.js` | parses `data/style.css`; no app boot |
-| Chart render | `gjs -m tests/chart-render.js` | synthetic 72-hour forecast |
-| Sky renders | `gjs -m tests/sky-preview.js` | writes `tests/out/sky-*.png` for visual review |
-| Sky paint cost | `gjs -m tests/perf-sky.js` | CPU paint throughput, min of 3 reps |
-| Live UI integration | `gjs -m tests/ui-integration.js` | boots the real app, about 15 s, needs network and no other instance |
+| Full headless T0 gate | `bash scripts/qa/app-t0.sh` | runs all 22 hermetic headless suites (isolated `HOME` / `XDG_*`, zero network) |
+| Full live-GTK4 T1 gate | `bash scripts/qa/app-t1.sh` | runs all offline live-GTK4 suites under isolated `xvfb-run` + `dbus-run-session` (`ui-integration.js`, `t1-addcity.js`, `t1-citypage.js`, `t1-hourly.js`, `t1-idle.js`, `t1-journeys.js`, `t1-prefs.js`, `t1-shell.js`, `t1-sidebar.js`) |
+| Single T1 suite | `bash scripts/qa/app-t1.sh t1-prefs.js` | runs one named T1 suite in its own sandbox |
+| Unit & lock suites (`t0-*`) | `gjs -m app/tests/t0-<name>.js` | `alerts`, `almanac`, `astro`, `cache`, `chart`, `city-time`, `config`, `contrast`, `coordinator`, `fontname`, `i18n-audit`, `location`, `nws-classifier`, `providers`, `seams-lint`, `seams`, `timezone`, `undo` |
+| Headless smoke & tokens | `gjs -m app/tests/smoke.js`, `gjs -m app/tests/design-tokens.js`, `gjs -m app/tests/chart-render.js` | included in `scripts/qa/app-t0.sh` |
+| i18n POT freshness | `gjs -m app/tools/extract-pot.js --check` | verifies `app/po/weatherglass.pot` matches `app/po/POTFILES.in` |
+| Manual live network canary | `gjs -m app/tests/t1-live-canary.js` | **manual only** (excluded from `app-t1.sh`); hits live Open-Meteo, MET Norway, NOAA NWS |
+| Sky renders & paint cost | `gjs -m app/tests/sky-preview.js`, `gjs -m app/tests/perf-sky.js` | visual review (`app/tests/out/sky-*.png`) and CPU paint throughput |
 
 ### Cross-product
 
@@ -176,17 +178,31 @@ images and manifests that `tools/certify-pixels.py` grades.
 
 ### App
 
-1. Cold start fetches and shows the active city; a cold failure shows the
-   Try-Again page.
-2. Add a city by search and by manual lat/lon; remove with inline confirm;
-   reorder. The list survives a restart.
-3. Sidebar rows show glyph, temperature, and city-local clock.
-4. Day tile selection re-targets the chart and re-skins the backdrop.
-5. Units toggle, refresh cadence, *Animated Icons*, and *Sky Background*
-   toggles take effect and persist.
-6. A failed refresh keeps the last good data and shows the stale-data banner.
-7. `Ctrl+R` refreshes, `Ctrl+N` opens add-city, a second launch focuses the
-   existing window.
+1. Warm start paints cached forecasts immediately before network responses arrive;
+   expired advisories never flash, yesterday's cache is never labeled Today, and
+   a cold failure shows the Try-Again page (`t1-journeys.js`).
+2. Add a city by debounced search (duplicate marked *Added* and insensitive) or
+   submit-only lat/lon entry (`t1-addcity.js`); filter, Organize reorder (drag
+   and `Alt+Up`/`Alt+Down`), and remove with 5 s Undo toast (`t1-sidebar.js`).
+3. My Location pinned row resolves via GeoClue → IP fallback → reverse geocode
+   and stays pinned above saved cities (`t0-location.js`, `t1-sidebar.js`).
+4. Sidebar rows show glyph, temperature, and city-local clock; switching cities
+   or selecting a day tile re-targets the hourly zone, details, and window sky
+   (`t1-citypage.js`).
+5. Hourly zone supports Chart (hover/drag/keyboard crosshair readout), Rich
+   pills, and Gauge pills with narrow 44 px steppers (`t1-hourly.js`).
+6. Preferences dialog (`Ctrl+,`) applies provider (Open-Meteo + 8 models, MET
+   Norway, NOAA NWS with non-US fallback), units, hour format, backdrop style,
+   6 ground-scene thumbnails, independent sky/icon animation switches (0 idle
+   repaints when both off), text emboss, advisories, and Clear cache live and
+   persists across restarts (`t1-prefs.js`, `t1-idle.js`, `t1-journeys.js`).
+7. Responsive narrow layout (`max-width: 600sp`) collapses to a list/detail
+   stack with 44 px Back/Menu/Close plates, RTL mirroring, and 30 % pseudo-locale
+   expansion checks (`t1-shell.js`, `t1-journeys.js`).
+8. Every row in `SHORTCUTS` resolves (`Ctrl+N`, `Ctrl+R`/`F5`, `Ctrl+,`,
+   `Ctrl+?`, `Ctrl+1..9`, `Alt+Left`, `Ctrl+F`, `Ctrl+Shift+O`, `Alt+Up/Down`,
+   `Escape`, chart `Left`/`Right`/`Home`/`End`), and a second launch focuses the
+   existing window (`t1-shell.js`, `t1-journeys.js`).
 
 ## Gaps
 

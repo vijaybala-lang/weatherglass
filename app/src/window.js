@@ -1016,6 +1016,8 @@ class MainWindow extends Adw.ApplicationWindow {
     }
 
     offerAddCity() {
+        const current = this.get_visible_dialog?.();
+        if (current instanceof AddCityDialog) return current;
         const dlg = new AddCityDialog(this.#bus, loc => this.#onCityPicked(loc));
         dlg.present(this);
         return dlg;

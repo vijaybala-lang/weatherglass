@@ -206,8 +206,11 @@ export class CacheStore {
     #dirty = false;
     #writeTimer = 0;
 
-    constructor({ path = null } = {}) {
-        if (typeof path === 'string' && path.length > 0) {
+    constructor({ path } = {}) {
+        if (path === null) {
+            // Explicit null path: in-memory only (used by hermetic T0 tests).
+            this.#file = null;
+        } else if (typeof path === 'string' && path.length > 0) {
             this.#file = Gio.File.new_for_path(path);
         } else {
             const cacheRoot = GLib.getenv('XDG_CACHE_HOME')
@@ -218,7 +221,7 @@ export class CacheStore {
     }
 
     get path() {
-        return this.#file.get_path();
+        return this.#file ? this.#file.get_path() : null;
     }
 
     /** Synchronously load cache.json. A corrupt file is renamed to cache.json.corrupt
@@ -232,6 +235,9 @@ export class CacheStore {
         this.#entries.clear();
         this.#nwsPoints.clear();
         this.#myLocation = null;
+
+        if (!this.#file)
+            return { entries: 0, dropped: 0 };
 
         const filePath = this.#file.get_path();
         if (!GLib.file_test(filePath, GLib.FileTest.EXISTS))
@@ -394,7 +400,7 @@ export class CacheStore {
             clock.clearTimeout(this.#writeTimer);
             this.#writeTimer = 0;
         }
-        if (!this.#dirty) return false;
+        if (!this.#file || !this.#dirty) return false;
         this.#dirty = false;
         return this.#writeNow();
     }
@@ -404,6 +410,7 @@ export class CacheStore {
     }
 
     #markDirty() {
+        if (!this.#file) return;
         this.#dirty = true;
         if (this.#writeTimer)
             clock.clearTimeout(this.#writeTimer);
@@ -417,6 +424,7 @@ export class CacheStore {
     }
 
     #writeNow() {
+        if (!this.#file) return false;
         try {
             const parent = this.#file.get_parent();
             const dirPath = parent.get_path();

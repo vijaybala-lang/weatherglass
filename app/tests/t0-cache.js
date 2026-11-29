@@ -481,6 +481,22 @@ try {
             && reloaded.get(TOKYO.id)?.fetchedAtWallMs === t0
             && reloaded.pendingWrite === false);
 
+        // Explicit path: null is strictly in-memory (no disk writes, no debounce timer)
+        const memXdg = mkTempDir('mem-only-xdg');
+        GLib.setenv('XDG_CACHE_HOME', memXdg, true);
+        const memStore = new CacheStore({ path: null });
+        memStore.put(TOKYO.id, tokyoEntry);
+        memStore.setMyLocation({ latitude: 35.6895, longitude: 139.6917, name: 'Tokyo', source: 'ip' });
+        check('CacheStore({ path: null }) stays strictly in-memory with 0 timers and 0 disk writes',
+            memStore.path === null
+            && memStore.get(TOKYO.id) === tokyoEntry
+            && memStore.pendingWrite === false
+            && tc.pendingTimers() === 0
+            && memStore.flushSync() === false
+            && listDir(memXdg).length === 0,
+            `path=${memStore.path} timers=${tc.pendingTimers()} files=${JSON.stringify(listDir(memXdg))}`);
+        GLib.setenv('XDG_CACHE_HOME', xdgRoot, true);
+
         tc.clearAll();
         resetClock();
     }

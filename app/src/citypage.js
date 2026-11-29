@@ -6,6 +6,7 @@
 
 import Gtk from 'gi://Gtk?version=4.0';
 import GObject from 'gi://GObject?version=2.0';
+import Pango from 'gi://Pango?version=1.0';
 import Adw from 'gi://Adw?version=1';
 import { clock } from './clock.js';
 import { _, N_, ngettext, fmt } from './i18n.js';
@@ -89,9 +90,10 @@ function sectionHeading(title, note) {
             label: note,
             xalign: 0,
             hexpand: true,
+            wrap: true,
+            wrap_mode: Pango.WrapMode.WORD_CHAR,
             css_classes: ['section-note'],
         });
-        noteLbl.set_ellipsize(3);
         box.append(noteLbl);
     }
     return { box, titleLbl, noteLbl };
@@ -139,6 +141,7 @@ class CityPage extends Gtk.Widget {
     #layoutTier = 'wide';
     #ticker = 0;
     #rejudgeDebounce = 0;
+    #rejudgeDelayMs = Infinity;
     #rejudgeCount = 0;
     #lastAllocW = 0;
     #lastAllocH = 0;
@@ -162,7 +165,7 @@ class CityPage extends Gtk.Widget {
     #tempLabel; #cityLabel; #locLabel; #condLabel; #nowBadge;
     #clockLabel; #dateLabel; #updatedLabel; #heroSpinner;
     #hourlyZone;
-    #forecastHead; #forecastRange; #tilesFlow; #dayTiles = [];
+    #forecastHead; #forecastHeadRow; #forecastTitle; #forecastNote; #forecastRange; #tilesFlow; #dayTiles = [];
     #detailsHead; #detailsHeading; #detailsFlow; #detailsTiles = {};
     #detailsToggle; #detailsExpanded = false; #detailsOrder = [];
     #currentHead; #currentStrip; #currentStripLabel;
@@ -205,6 +208,13 @@ class CityPage extends Gtk.Widget {
                 if (id === city.id)
                     this.#heroSpinner.visible = Boolean(fetching);
             }),
+            bus.on('forecasts-invalidated', () => {
+                this.#data = null;
+                this.#lastError = null;
+                this.#dayIndex = 0;
+                this.#errorBanner.visible = false;
+                this.#goLoading();
+            }),
             bus.on('units-changed', () => { if (this.#data) this.apply(this.#data, true); }),
             bus.on('env-changed', env => this.setLocale({ h12: env?.h12 })),
             bus.on('locale-props', p => this.setLocale(p)),
@@ -234,7 +244,7 @@ class CityPage extends Gtk.Widget {
                 });
                 this.#tickClock();
             }
-            this.#scheduleRejudge();
+            this.#scheduleRejudge(0);
         });
         this.connect('unmap', () => {
             this.#stopTimers();
@@ -274,7 +284,7 @@ class CityPage extends Gtk.Widget {
             this.#lastAllocW = width;
             this.#lastAllocH = height;
             if (width > 0 && height > 0 && this.#skyOn && this.get_mapped())
-                this.#scheduleRejudge();
+                this.#scheduleRejudge(0);
         }
     }
 
@@ -309,6 +319,7 @@ class CityPage extends Gtk.Widget {
         if (this.#rejudgeDebounce) {
             clock.clearTimeout(this.#rejudgeDebounce);
             this.#rejudgeDebounce = 0;
+            this.#rejudgeDelayMs = Infinity;
         }
     }
 
@@ -394,9 +405,15 @@ class CityPage extends Gtk.Widget {
     }
 
     #scheduleRejudge(debounceMs = 80) {
-        if (this.#rejudgeDebounce) return;
+        if (this.#rejudgeDebounce) {
+            if (debounceMs >= this.#rejudgeDelayMs) return;
+            clock.clearTimeout(this.#rejudgeDebounce);
+            this.#rejudgeDebounce = 0;
+        }
+        this.#rejudgeDelayMs = debounceMs;
         this.#rejudgeDebounce = clock.setTimeout(debounceMs, () => {
             this.#rejudgeDebounce = 0;
+            this.#rejudgeDelayMs = Infinity;
             this.#rejudge();
         });
     }
@@ -500,8 +517,24 @@ class CityPage extends Gtk.Widget {
             this.#bottomBand.margin_start = narrow ? 16 : 22;
             this.#bottomBand.margin_end = narrow ? 16 : 22;
         }
+        if (this.#forecastHead && this.#forecastHeadRow && this.#forecastNote && this.#forecastTitle) {
+            const parent = this.#forecastNote.get_parent();
+            if (narrow) {
+                if (parent !== this.#forecastHead) {
+                    parent?.remove(this.#forecastNote);
+                    this.#forecastHead.append(this.#forecastNote);
+                }
+                this.#forecastTitle.hexpand = true;
+            } else {
+                if (parent !== this.#forecastHeadRow) {
+                    parent?.remove(this.#forecastNote);
+                    this.#forecastHeadRow.insert_child_after(this.#forecastNote, this.#forecastTitle);
+                }
+                this.#forecastTitle.hexpand = false;
+            }
+        }
         if (this.get_mapped())
-            this.#scheduleRejudge();
+            this.#scheduleRejudge(0);
     }
 
     // ---- construction -------------------------------------------------------------
@@ -641,7 +674,7 @@ class CityPage extends Gtk.Widget {
         this.#alertsMore.connect('clicked', () => {
             this.#showAllAlerts = true;
             this.#syncAlerts();
-            this.#scheduleRejudge();
+            this.#scheduleRejudge(0);
         });
         this.#alertsSection.append(this.#alertsMore);
         top.append(this.#alertsSection);
@@ -655,11 +688,18 @@ class CityPage extends Gtk.Widget {
         });
         const forecastHeading = sectionHeading(_('8-day forecast'),
             _('Select a day to preview its sky and hours'));
-        this.#forecastHead = forecastHeading.box;
+        this.#forecastHeadRow = forecastHeading.box;
+        this.#forecastTitle = forecastHeading.titleLbl;
+        this.#forecastNote = forecastHeading.noteLbl;
         this.#forecastRange = new Gtk.Label({
             label: '', xalign: 1, css_classes: ['section-note', 'forecast-range'],
         });
-        this.#forecastHead.append(this.#forecastRange);
+        this.#forecastHeadRow.append(this.#forecastRange);
+        this.#forecastHead = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            spacing: 2,
+        });
+        this.#forecastHead.append(this.#forecastHeadRow);
         forecastSection.append(this.#forecastHead);
         this.#tilesFlow = new Gtk.FlowBox();
         this.#tilesFlow.set_selection_mode(Gtk.SelectionMode.NONE);
@@ -720,7 +760,7 @@ class CityPage extends Gtk.Widget {
             this.#detailsToggle.label = this.#detailsExpanded
                 ? _('Fewer details') : _('More details');
             this.#updateDetailsVisibility();
-            this.#scheduleRejudge();
+            this.#scheduleRejudge(0);
         });
         bottom.append(this.#detailsToggle);
 

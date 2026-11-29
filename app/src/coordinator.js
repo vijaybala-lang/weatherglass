@@ -147,6 +147,7 @@ export class Forecasts {
         this.#priorityCityId = null;
         this.#running = false;
         this.#activeCycleGen = -1;
+        this.#bus.emit('forecasts-invalidated');
         return this.kick(null, true);
     }
 

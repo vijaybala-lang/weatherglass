@@ -188,8 +188,14 @@ run_one() {
             reasons+=("missing parity OK sentinel")
         fi
     elif [ "$kind" = "chart-render" ]; then
-        if ! grep -q 'rendered charts-judged-preview.png' "$out_log"; then
+        if ! grep -Eq 'CHART RENDER PASSED$' "$out_log" "$err_log" 2>/dev/null; then
+            reasons+=("missing chart-render PASSED sentinel")
+        fi
+        if ! grep -q 'charts-judged-preview.png' "$out_log" "$err_log" 2>/dev/null; then
             reasons+=("missing chart-render output sentinel")
+        fi
+        if grep -Eq '^(FAIL |[0-9]+ (TOKEN |CONTRAST |UI )?FAILURE\(S\))' "$out_log" "$err_log" 2>/dev/null; then
+            reasons+=("reported FAIL/FAILURE(S)")
         fi
         if [ ! -s "$sub_cwd/charts-preview.png" ] || [ ! -s "$sub_cwd/charts-judged-preview.png" ]; then
             reasons+=("missing rendered PNG")

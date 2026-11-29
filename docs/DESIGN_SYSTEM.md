@@ -39,7 +39,7 @@ There is no web front end. This document is the brand and component contract for
 | Credit data honestly | "All keyless · MET Norway data licensed CC BY-SA 4.0" | Hiding provider or licence |
 | Sentence case, ellipsis char `…` | "Search a city" | "SEARCH A CITY", "Fetching..." |
 
-All user-visible strings go through gettext (`_()` / `N_()`); translations live in `extension/po/` and are built with `extension/tools/i18n-build.sh`.
+All user-visible strings go through gettext (`_()` / `N_()`); extension translations live in `extension/po/` (built with `extension/tools/i18n-build.sh`), and app 1.0 strings are extracted into `app/po/weatherglass.pot` via `gjs -m app/tools/extract-pot.js`.
 
 ### 1.3 Logo and mark
 The mark is a **glass weather orb holding a sun and a cloud**, set on a rounded card whose sky runs from deep zenith blue down to an ember horizon.
@@ -75,7 +75,7 @@ Use the brand gradient only for the mark, store art and marketing. Inside the pr
 | **solid** | Sky + per-theme scrim (`--wg-surface-solid`) | `.aw-dark` / `.aw-light` glass | `.aw-dark` / `.aw-light` families | **everything in §3.1** |
 | **accent** ("Use system theme") | Transparent; the Shell popup shows through | `st-mix(-st-accent-color, …)` washes | Shell variant (`theme.js resolveShellDark`) | follows the Shell, not the app |
 
-The app mirrors this: `.sky-on` means animated (always-dark furniture), and sky-off means plain Adwaita with an `@accent_bg_color` selection wash.
+The app implements all three backdrop styles (`backdropStyle: 'animated' | 'solid' | 'accent'` in `app/src/window.js` / `app/src/prefs.js`): `.sky-on` (`animated`) keeps always-dark furniture over the live sky, `solid` adds the per-theme scrim, and `accent` uses plain Adwaita with an `@accent_bg_color` selection wash.
 
 The theme verdict comes from `org.gnome.desktop.interface color-scheme` via `extension/theme.js` (`resolveIsDark`, `resolveShellDark`; see the `'default'` = light note there, issue #89).
 
@@ -207,14 +207,22 @@ Each figure is the **worst ground**. Emboss `text-shadow` is excluded, because W
   - The sky-card caption tier (.62) is also weak.
   - The close plate glyph sits just under 3 : 1.
   - The table's *fix* column gives the minimum slab alpha that clears the target on every reference sky.
-  - These are **recommendations for a follow-up ticket, not changes made here**. Re-bless the Shell goldens if adopted.
+  - These are **recommendations for the extension (re-bless Shell goldens if adopted)**.
+- **App 1.0 contrast remediations (shipped in `app/data/style.css`, verified by `app/tests/t0-contrast.js`):** without mutating `extension/` or parity-locked literals, the app raised its own sky furniture and advisory slabs to clear WCAG AA on all six reference grounds:
+  - `.sky-on card` / `.card`: `alpha(#0d0f17, 0.64)` with caption `rgba(255, 255, 255, 0.78)` (**5.05 : 1**; body ink **6.55 : 1**).
+  - `.sky-window .sidebar-shell`: `rgba(8, 12, 18, 0.66)` with caption `rgba(232, 237, 241, 0.78)` (**4.76 : 1**).
+  - `button.win-close` / `button.back-plate`: `rgba(16, 20, 28, 0.38)` rest (**3.21 : 1** non-text; hover `.52` / active `.65`).
+  - `.sky-on button.details-toggle`, `.now-badge`, `.sky-on .warning-banner`: `rgba(16, 20, 28, 0.56)` (**4.95–5.28 : 1**).
+  - Hourly pills: `rgba(16, 20, 28, 0.56)` (now `0.72`); crosshair readout pill `rgba(16, 20, 28, 0.72)` (**8.62 : 1** / dim **6.02 : 1**).
+  - Advisory slabs: `s0` `rgba(16, 20, 28, 0.56)` (**4.91**), `s1` `rgba(88, 66, 8, 0.72)` (**4.77**), `s2` `rgba(100, 48, 12, 0.66)` (**4.59**), `s3` `rgba(116, 36, 40, 0.66)` (**4.66**); `.adv-meta` and when-line use `#f4f7fa` weight 400 (**4.59 : 1**).
+  - Removed widget `opacity` on `.day-lo` and `.stat-title` (Rule 4).
 
 ---
 
 ## 4. Typography
 
 **Widget text:** the GNOME UI font, inherited from the Shell or GTK theme and never bundled. That is **Adwaita Sans** on GNOME 48+ and Cantarell on 45–47; the extension declares Shell 45–51.
-**Canvas text:** the Cairo chart and pill labels **hard-code `Cantarell`** (`extension/chart.js:136`, `app/src/chart.js:52`). On GNOME 48+ the chart therefore uses a different face from the widgets around it (see §9).
+**Canvas text:** the extension Cairo chart and pill labels **hard-code `Cantarell`** (`extension/chart.js:136`). The standalone app resolves the active desktop UI font from `org.gnome.desktop.interface font-name` via `app/src/fontname.js`, falling back to `Cantarell` (see §9).
 **Specimen stack:** `"Adwaita Sans", Cantarell, "Noto Sans", system-ui, sans-serif`.
 **Numerals:** `font-feature-settings: "tnum"` on every figure (temperatures, clock, ranges, city temps). There is no monospace in the product. `ui-monospace` is for docs and code only.
 
@@ -287,24 +295,26 @@ Code paths are relative to the repo root.
 
 | # | Primitive | Status | Real implementation | Classes |
 |---|---|---|---|---|
-| 1 | **Button** (`button`) | `core` | `app/src/window.js`, `app/src/citypage.js`, `app/src/addcity.js`, `app/data/style.css`, `extension/menu.js`, `extension/stylesheet.css` | `.suggested-action, .destructive-action, button.details-toggle, button.win-close, button.city-remove-pill, .aw-icon-btn, .aw-hour-nav, .aw-adv-link` |
-| 2 | **Text Input (Entry Row)** (`text-input`) | `core` | `app/src/addcity.js`, `extension/prefs.js`, `app/data/style.css` | `entryrow, entryrow.error` |
+| 1 | **Button** (`button`) | `core` | `app/src/window.js`, `app/src/citypage.js`, `app/src/addcity.js`, `app/src/sidebar.js`, `app/data/style.css`, `extension/menu.js`, `extension/stylesheet.css` | `.suggested-action, .destructive-action, button.details-toggle, button.win-close, button.back-plate, button.plate-menu, button.city-remove-pill, .aw-icon-btn, .aw-hour-nav, button.hour-nav, .aw-adv-link` |
+| 2 | **Text Input (Entry Row)** (`text-input`) | `core` | `app/src/addcity.js`, `extension/prefs.js`, `app/data/style.css` | `entryrow, entryrow.error, button.addcity-clear` |
 | 3 | **Textarea** (`textarea`) | `not_applicable` | — (recommended: Gtk.TextView wrapped in a .card inside an Adw.PreferencesGroup) | — |
-| 4 | **Select (Combo Row)** (`select`) | `core` | `extension/prefs.js` | `row.combo` |
-| 5 | **Switch / Toggle (Checkbox & Radio)** (`toggle-controls`) | `partial` | `extension/prefs.js`, `app/src/citypage.js` | `row.switch, button.day-tile:checked, button.metric-tab:checked` |
-| 6 | **Badge / Chip / Severity Dot** (`badge`) | `core` | `app/src/citypage.js`, `app/data/style.css`, `extension/menu.js`, `extension/stylesheet.css` | `.now-badge, .aw-day-dot, .adv-dot-s1|s2|s3, .aw-adv-link` |
-| 7 | **Card / KPI Tile / Forecast Tile** (`card`) | `core` | `extension/menu.js`, `extension/stylesheet.css`, `app/src/citypage.js`, `app/data/style.css` | `.aw-content, .card, .stat-tile, .current-strip, .aw-day / button.day-tile` |
-| 8 | **Data Display (Chart, Tile Grid, City List)** (`data-table`) | `adapted` | `extension/chart.js`, `app/src/chart.js`, `app/src/citypage.js`, `app/src/window.js`, `extension/menu.js` | `.hourly-chart, .chart-zone, .aw-days-grid, .current-grid, .navigation-sidebar row` |
-| 9 | **Tabs / Segmented Pills** (`tabs`) | `core` | `extension/menu.js`, `extension/stylesheet.css`, `app/src/citypage.js`, `app/data/style.css`, `extension/prefs.js` | `.aw-tabs .aw-tab.aw-tab-active, .metric-tabs .metric-tab:checked` |
-| 10 | **Dialogs (Standard / Destructive / Form)** (`modal-dialog`) | `core` | `app/src/addcity.js`, `app/src/window.js` | `dialog, .destructive-action` |
+| 4 | **Select (Combo Row)** (`select`) | `core` | `extension/prefs.js`, `app/src/prefs.js` | `row.combo` |
+| 5 | **Switch / Toggle (Checkbox & Radio)** (`toggle-controls`) | `partial` | `extension/prefs.js`, `app/src/prefs.js`, `app/src/citypage.js` | `row.switch, button.day-tile:checked, button.metric-tab:checked, button.ground-scene-tile:checked` |
+| 6 | **Badge / Chip / Severity Dot** (`badge`) | `core` | `app/src/citypage.js`, `app/src/addcity.js`, `app/data/style.css`, `extension/menu.js`, `extension/stylesheet.css` | `.now-badge, .added-pill, .aw-day-dot, .adv-dot-s1\|s2\|s3, .aw-adv-link` |
+| 7 | **Card / KPI Tile / Forecast Tile** (`card`) | `core` | `extension/menu.js`, `extension/stylesheet.css`, `app/src/citypage.js`, `app/src/astro.js`, `app/data/style.css` | `.aw-content, .card, .stat-tile, .current-strip, .aw-day / button.day-tile, .astro-card` |
+| 8 | **Data Display (Chart, Tile Grid, City List)** (`data-table`) | `adapted` | `extension/chart.js`, `app/src/chart.js`, `app/src/hourlyzone.js`, `app/src/hourly-pills.js`, `app/src/citypage.js`, `app/src/sidebar.js`, `extension/menu.js` | `.hourly-chart, .chart-zone, .hour-pill, .aw-days-grid, .current-grid, .navigation-sidebar row` |
+| 9 | **Tabs / Segmented Pills** (`tabs`) | `core` | `extension/menu.js`, `extension/stylesheet.css`, `app/src/citypage.js`, `app/data/style.css`, `extension/prefs.js`, `app/src/prefs.js` | `.aw-tabs .aw-tab.aw-tab-active, .metric-tabs .metric-tab:checked` |
+| 10 | **Dialogs (Standard / Destructive / Form)** (`modal-dialog`) | `core` | `app/src/addcity.js`, `app/src/prefs.js`, `app/src/shortcuts.js`, `app/src/window.js` | `dialog, .destructive-action` |
 | 11 | **Drawer / Dropdown Sheet / Disclosure** (`drawer-sheet`) | `adapted` | `extension/extension.js`, `extension/menu.js`, `app/src/citypage.js`, `app/src/addcity.js` | `.aw-menu, .details-toggle, row.expander` |
-| 12 | **Notifications (Inline Banner / Toast / Feed)** (`notifications`) | `partial` | `app/src/citypage.js`, `app/data/style.css`, `extension/menu.js`, `extension/stylesheet.css` | `.warning-banner, .aw-adv.aw-adv-s0..s3, .alerts-list row.adv-s0..s3, .aw-alerts-more` |
-| 13 | **Desktop Navigation Shell** (`desktop-nav`) | `core` | `app/src/window.js`, `app/data/style.css`, `extension/extension.js`, `extension/stylesheet.css` | `.sky-window .sidebar-shell, .navigation-sidebar row, .aw-panel-box` |
-| 14 | **Narrow / Mobile Navigation Shell** (`mobile-nav`) | `proposed` | — (recommended: Adw.Breakpoint with condition 'max-width: 600sp' setting split.collapsed = true) | — |
+| 12 | **Notifications (Inline Banner / Toast / Feed)** (`notifications`) | `core` | `app/src/citypage.js`, `app/src/window.js`, `app/src/undo.js`, `app/data/style.css`, `extension/menu.js`, `extension/stylesheet.css` | `.warning-banner, toast, .aw-adv.aw-adv-s0..s3, .alerts-list row.adv-s0..s3, .aw-alerts-more` |
+| 13 | **Desktop Navigation Shell** (`desktop-nav`) | `core` | `app/src/window.js`, `app/src/sidebar.js`, `app/data/style.css`, `extension/extension.js`, `extension/stylesheet.css` | `.sky-window .sidebar-shell, .navigation-sidebar row, .aw-panel-box` |
+| 14 | **Narrow / Mobile Navigation Shell** (`mobile-nav`) | `core` | `app/src/window.js`, `app/src/sidebar.js`, `app/data/style.css` | `.narrow, button.back-plate, button.plate-menu, button.win-close` |
 | 15 | **Avatar → Weather Glyph** (`avatar`) | `adapted` | `app/src/glyph.js`, `extension/painter.js`, `app/src/painter.js`, `shared/art/painter.js` | `.aw-panel-icon-offset (offset only); glyph is a DrawingArea` |
 | 16 | **Empty States (First-Run / No-Results)** (`empty-state`) | `core` | `app/src/window.js`, `app/src/addcity.js`, `extension/prefs.js` | `.suggested-action` |
 | 17 | **Error & Recovery States** (`error-state`) | `core` | `app/src/citypage.js`, `app/data/style.css`, `extension/menu.js`, `extension/sky.js` | `.warning-banner, .aw-placeholder, entryrow.error` |
-| 18 | **Loading (Spinner + Loading Sky)** (`loading-skeleton`) | `partial` | `app/src/citypage.js`, `app/src/addcity.js`, `extension/menu.js`, `extension/extension.js` | `.aw-placeholder, .aw-placeholder-text, spinner` |
+| 18 | **Loading (Spinner + Loading Sky)** (`loading-skeleton`) | `core` | `app/src/citypage.js`, `app/src/addcity.js`, `extension/menu.js`, `extension/extension.js` | `.aw-placeholder, .aw-placeholder-text, Adw.Spinner` |
+
+App 1.0 also promotes 9 domain components into `docs/design-system.json`: `prefs-dialog`, `ground-scene-picker`, `hourly-pills`, `chart-crosshair`, `my-location-row`, `astro-card`, `organize-controls`, `undo-toast`, and `narrow-plate-header`.
 
 ### 6.1 Anatomy and rules per primitive
 
@@ -315,7 +325,7 @@ Code paths are relative to the repo root.
 - ❌ Don't put a white button on the sky. ❌ Don't give icon-only buttons no tooltip.
 
 **2 · Text input.**
-- `Adw.EntryRow` in a boxed list. Search runs on Enter (`entry-activated`) with a clear icon. Coordinates state their range in the title. Errors use `entryrow.error` (outline `@error_color`) plus text.
+- `Adw.EntryRow` in a boxed list. Search runs debounced (350 ms) and on Enter (`entry-activated`), with a suffix flat clear button (`edit-clear-symbolic`, shown only when non-empty; `Adw.EntryRow` does not provide a built-in clear-icon property). Coordinates state their range in the title and validate on submit only (`entryrow.error` + alert text).
 - ❌ Don't validate on every keystroke with red outlines.
 
 **3 · Textarea.** Not applicable. If one is ever needed, use `Gtk.TextView` inside a `.card` in an `Adw.PreferencesGroup`.
@@ -345,35 +355,34 @@ Code paths are relative to the repo root.
 - ❌ No underline tabs and no hairline rule.
 
 **10 · Dialogs.**
-- *Form:* `AddCityDialog` (`Adw.Dialog` 380 × 460). Search, then results list, then an "Add by coordinates" expander.
-- *Standard:* `Adw.AboutDialog`, `Gtk.ShortcutsWindow`.
-- *Destructive:* **inline** revealer under the city row, "Confirm Remove" (destructive) / "Keep".
-- Use `Adw.AlertDialog` only if a destructive action ever spans more than one item.
+- *Form:* `AddCityDialog` (`Adw.Dialog` 380 × 460) and `PreferencesDialog` (`Adw.PreferencesDialog` with General / Appearance / Data pages).
+- *Standard:* `Adw.AboutDialog`, `Adw.ShortcutsDialog` (generated from `SHORTCUTS` in `app/src/shortcuts.js`).
+- *Destructive:* immediate remove in Organize mode with a 5 s **Undo** toast (`Adw.ToastOverlay` + `app/src/undo.js`); `Adw.AlertDialog` only if a destructive action spans multiple items.
 
 **11 · Drawer / sheet.**
 - The Shell card *is* the dropdown sheet. Use `Gtk.Revealer` ("More details") and expander rows for disclosure.
-- On a narrow app window, `Adw.Dialog` already presents as a bottom sheet. Proposed: `Adw.BottomSheet` (libadwaita ≥ 1.6).
+- On a narrow app window, `Adw.Dialog` already presents as a bottom sheet.
 
 **12 · Notifications.**
 - **Tier 1, inline banners (core):**
   - `.warning-banner`, for stale data, with the last-good data kept visible;
   - advisory slabs s0–s3, expander rows: severity icon, title, time window, then body, instruction inset, issuer meta and link chip.
-- **Tier 2, toasts (proposed):** `Adw.ToastOverlay` for city added/removed with **Undo**. Never use Shell `Main.notify` for routine events.
+- **Tier 2, toasts (core):** `Adw.ToastOverlay` in `app/src/window.js` for city removed (**Undo**, 5 s), city added/duplicate, cache cleared, and config-save/recovery notices. Never use Shell `Main.notify` for routine events.
 - **Tier 3, feed (adapted):** the advisories list with "+N more". There is no unread state, and severity order is the ordering.
 
 **13 · Desktop nav.**
-- App: `Adw.NavigationSplitView`. The sidebar is a tinted-glass shell (`rgba(8,12,18,.58)`) over one window-wide sky; rows are glyph · name · local clock · temp; Organize mode adds a drag handle, remove pills and a drop bar.
+- App: `Adw.NavigationSplitView`. The sidebar is a tinted-glass shell (`rgba(8,12,18,.66)`) over one window-wide sky; rows are glyph · name · local clock · temp; Organize mode adds a drag handle, keyboard/button Up/Down movers, remove pills and a drop bar.
 - Shell: the top-bar indicator `.aw-panel-box` (glyph + bold temp).
 
-**14 · Mobile / narrow nav (proposed).**
-- Today `collapsed: false` is hard-coded in `app/src/window.js`.
-- Recommendation: `Adw.Breakpoint` `max-width: 600sp` → `collapsed = true`. The sidebar becomes the root page and a city pushes its page. Keep the sky behind both pages and put the back button on a glass plate.
+**14 · Mobile / narrow nav (core).**
+- `Adw.Breakpoint` (`max-width: 600sp`) in `app/src/window.js` collapses `Adw.NavigationSplitView` (`collapsed = true`) and adds `.narrow`.
+- The sidebar becomes the root page and activating a city pushes its `CityPage` over the same window-wide sky. Top plates (`button.back-plate`, `button.plate-menu`, `button.win-close`) and narrow interactive controls enforce 44 × 44 px touch targets; `Alt+Left` pops back.
 
 **15 · Avatar → weather glyph.**
 - No people. The animated glyph (`glyph.js` → `painter.js`) fills the leading-visual slot. It is decorative: the condition text carries the meaning.
 
 **16 · Empty states.**
-- *First-run:* "No cities yet. / Add a city or region to see its forecast here." plus a suggested **Add a City** button.
+- *First-run:* "No cities yet. / Add a city or region to see its forecast here." plus a suggested **Add a City** button (and **Enable My Location** when auto-location is off).
 - *No-results:* "No matches. Try another spelling, or add coordinates below." (app); "No matches" row (prefs).
 
 **17 · Error and recovery.**
@@ -384,8 +393,7 @@ Code paths are relative to the repo root.
 - ❌ Never blank good data on a failed refresh.
 
 **18 · Loading.**
-- No skeletons, by design. A cold load shows a spinner plus "Fetching the forecast…" on the neutral `loading` sky. The Shell placeholder shows the loading glyph plus "Fetching weather…". A refresh shows a small hero spinner and leaves the content in place.
-- Consider `Adw.Spinner` (libadwaita ≥ 1.6), the HIG-recommended replacement for `Gtk.Spinner`.
+- No skeletons, by design. Cold loads and in-flight search/refresh indicators in the app use `Adw.Spinner` (libadwaita ≥ 1.6) alongside "Fetching the forecast…" on the neutral `loading` sky. The Shell placeholder shows the loading glyph plus "Fetching weather…". A refresh keeps existing forecast content visible.
 
 ---
 
@@ -405,8 +413,12 @@ Code paths are relative to the repo root.
 4. Commit as `vijaybala-lang <vijaybala-lang@users.noreply.github.com>`. Do not push without operator approval.
 
 ## 9. Known drift and open items
-- docs/design/main-panel-mocks.html uses metric accents #f5a524 / #57a8ff / #3ecf8e; shipped code (menu.js METRICS) is #f5a624 / #4da3ff / #3dcf8f. Code wins.
-- Severe red differs by role: icon #ff6b72 vs day-dot #e5484d (app + menu.js). Intentional (glyph on slab vs bare dot) but undocumented until now.
-- shared/tokens/ is reserved (shared/README.md) but empty; this registry is the interim token source.
-- Chart canvas text hard-codes Cantarell while widgets inherit the system UI font (Adwaita Sans on GNOME 48+): mixed faces on modern Shells. Consider reading the interface font from org.gnome.desktop.interface font-name.
-- Loading uses Gtk.Spinner; Adw.Spinner (libadwaita >= 1.6) is the HIG-recommended replacement.
+- `docs/design/main-panel-mocks.html` uses metric accents `#f5a524` / `#57a8ff` / `#3ecf8e`; shipped code (`menu.js METRICS`) is `#f5a624` / `#4da3ff` / `#3dcf8f`. Code wins.
+- Severe red differs by role: icon `#ff6b72` vs day-dot `#e5484d` (app + `menu.js`). Intentional (glyph on slab vs bare dot) but undocumented until now.
+- `shared/tokens/` is reserved (`shared/README.md`) but empty; `docs/design-system.json` is the interim token registry.
+- App 1.0 chart canvas resolves `org.gnome.desktop.interface font-name` (`app/src/fontname.js`, fallback `Cantarell`), while `extension/chart.js` still hard-codes `Cantarell`.
+- App 1.0 migrated all spinners to `Adw.Spinner` (libadwaita ≥ 1.6); the Shell extension uses its procedural loading glyph.
+- **App-only WCAG AA contrast remediations vs extension (follow-up to port together with Shell golden re-bless):**
+  - Advisory slabs `s0–s3`, `.adv-meta`, and the advisory when-line in `app/data/style.css` differ from `extension/stylesheet.css` (`s0` `.56`, `s1` `rgba(88,66,8,0.72)`, `s2` `rgba(100,48,12,0.66)`, `s3` `rgba(116,36,40,0.66)`, full `#f4f7fa` weight-400 meta/when).
+  - App-only sky surfaces raised for AA: `.sky-on card` `.64` + `.78` caption, `.sidebar-shell` `.66` + `.78` caption, `button.win-close` / `button.back-plate` `.38` rest.
+  - Parity-locked residuals that stay until both products move together: selected day tile & active metric pill `.45` (3.86:1 on brightest horizon), resting transparent day tiles (2.41:1 on `.28` hover; sit in the zenith half with emboss), decorative `.hero-updated` stamp tier (`.38`/`.45`), and transient drag ghost white on `#3584e4` (3.57:1).

@@ -148,23 +148,42 @@ const result = runUiTest({
             rastersAfterSweep === rastersBeforeSweep,
             `before=${rastersBeforeSweep} after=${rastersAfterSweep}`);
 
-        // --- 5. Narrow readout omits conditionText on layout-changed (0 rasters)
-        const rastersBeforeNarrow = zone.rasterCount;
+        // --- 5. Narrow readout omits conditionText (0 rasters on overlay toggle
+        // and deterministic behavior across CityPage layout-changed rejudge) --
+        const rastersBeforeDirectNarrow = zone.rasterCount;
+        zone.narrow = true;
+        await ctx.waitFrames(2);
+        const directNarrowReadout = zone.readout;
+        const directNarrowA11y = zone.a11yText;
+        check('toggling narrow readout omits conditionText while preserving a11yText and 0 rasters',
+            directNarrowReadout !== null
+            && directNarrowReadout.conditionText === null
+            && directNarrowA11y.length > 0
+            && zone.rasterCount === rastersBeforeDirectNarrow,
+            `cond=${JSON.stringify(directNarrowReadout?.conditionText)} rasters=${zone.rasterCount}/${rastersBeforeDirectNarrow}`);
+        zone.narrow = false;
+        await ctx.waitFrames(2);
+
         bus.layout = { tier: 'narrow', collapsed: true };
         bus.emit('layout-changed', { tier: 'narrow', collapsed: true });
+        await ctx.waitMs(150);
         await ctx.waitFrames(2);
         const narrowReadout = zone.readout;
         const narrowA11y = zone.a11yText;
-        check('narrow layout-changed omits conditionText while preserving a11yText and 0 rasters',
+        const rastersAfterNarrowSettle = zone.rasterCount;
+        zone.activate_action('chart.cursor-prev', null);
+        await ctx.waitFrames(2);
+        check('narrow layout-changed omits conditionText while preserving a11yText and 0 rasters on scrub',
             narrowReadout !== null
             && narrowReadout.conditionText === null
             && narrowA11y.length > 0
-            && zone.rasterCount === rastersBeforeNarrow,
-            `cond=${JSON.stringify(narrowReadout?.conditionText)} rasters=${zone.rasterCount}/${rastersBeforeNarrow}`);
+            && zone.rasterCount === rastersAfterNarrowSettle,
+            `cond=${JSON.stringify(narrowReadout?.conditionText)} rasters=${zone.rasterCount}/${rastersAfterNarrowSettle}`);
 
         bus.layout = { tier: 'wide', collapsed: false };
         bus.emit('layout-changed', { tier: 'wide', collapsed: false });
-        await ctx.waitFrames(1);
+        await ctx.waitMs(150);
+        await ctx.waitFrames(2);
         check('wide layout-changed restores conditionText',
             typeof zone.readout?.conditionText === 'string' && zone.readout.conditionText.length > 0,
             JSON.stringify(zone.readout?.conditionText));
@@ -301,6 +320,19 @@ const result = runUiTest({
             && tabs.get_visible()
             && gaugeMinW <= 360,
             `view=${zone.view} tabsVisible=${tabs.get_visible()} minW=${gaugeMinW}`);
+
+        // Narrow 390px pill-stepper touch target lock (FCT-08: >= 44px)
+        await ctx.resize(390, 844, { settleMs: 140 });
+        const splitView = ctx.findFirst(w => w.constructor?.name === 'Adw_NavigationSplitView');
+        if (splitView) splitView.set_show_content(true);
+        await ctx.waitFrames(3);
+        const prevAlloc = prevBtn.get_allocation();
+        const nextAlloc = nextBtn.get_allocation();
+        check('narrow 390px hour-nav steppers meet >= 44px minimum touch target',
+            prevAlloc.width >= 44 && prevAlloc.height >= 44
+            && nextAlloc.width >= 44 && nextAlloc.height >= 44,
+            `prev=${prevAlloc.width}x${prevAlloc.height} next=${nextAlloc.width}x${nextAlloc.height}`);
+        await ctx.resize(1040, 740, { settleMs: 120 });
 
         // --- 11. Config & env reactivity (conditionStrip, textEmphasis, units, env)
         bus.config.set('hourlyView', 'chart');

@@ -540,6 +540,14 @@ button.metric-tab:checked {
   min-height: 44px;
 }
 
+.narrow button.addcity-clear,
+.narrow button.addcity-submit,
+.narrow button.prefs-refresh,
+.narrow button.prefs-clear {
+  min-width: 44px;
+  min-height: 44px;
+}
+
 .sidebar-filter {
   padding: 4px 8px;
   background: transparent;
@@ -700,7 +708,7 @@ button.hour-nav:active { background: rgba(16, 20, 28, 0.65); }
 button.hour-nav:disabled { opacity: 0.35; }
 
 .narrow button.hour-nav {
-  min-width: 30px;
+  min-width: 44px;
   min-height: 74px;
 }
 

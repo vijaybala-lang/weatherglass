@@ -502,13 +502,18 @@ try {
         oldRaw.current.temperature_2m = 11.1;
         const newRaw = JSON.parse(JSON.stringify(rawTokyo));
         newRaw.current.temperature_2m = 29.9;
+        const metTokyoRaw = JSON.parse(
+            dec.decode(GLib.file_get_contents(`${HERE}fixtures/providers/met-norway/tokyo.json`)[1]));
+        metTokyoRaw.properties.timeseries[0].data.instant.details.air_temperature = 29.9;
 
         const ft = new FixtureTransport({
             clock: tc,
             routes: [
-                // 1st request (gen 1) is HELD with temp 11.1
+                // 1st request (gen 1, open-meteo) is HELD with temp 11.1
                 { match: 'api.open-meteo.com/v1/forecast', json: oldRaw, hold: true, times: 1 },
-                // 2nd request (gen 2 after invalidateAll) resolves immediately with temp 29.9
+                // 2nd request (gen 2 after provider switch to met-norway) resolves immediately with 29.9 C
+                { match: 'api.met.no/weatherapi/locationforecast', json: metTokyoRaw },
+                // Subsequent open-meteo requests (after switching back / changing omModel) resolve with 29.9 C
                 { match: 'api.open-meteo.com/v1/forecast', json: newRaw },
                 ...defaultFixtureRoutes(),
             ],
@@ -533,34 +538,41 @@ try {
         await tc.advanceAsync(50);
         check('gen 1 request is held in flight', ft.heldCount() === 1);
 
-        // Provider switch triggers config-changed -> invalidateAll() -> gen 2!
+        // Provider switch triggers config-changed -> invalidateAll() -> gen 2 (met-norway)!
         bus.config.set('provider', 'met-norway');
         await tc.advanceAsync(200);
         await coord.settled();
 
         check('gen 2 completed immediately with new data (29.9 C) while gen 1 is still held',
             coord.getState('tokyo').data?.current?.temp === 29.9
+            && coord.getState('tokyo').data?.meta?.servedProvider === 'met-norway'
             && ft.heldCount() === 1,
-            `temp=${coord.getState('tokyo').data?.current?.temp} held=${ft.heldCount()}`);
+            `temp=${coord.getState('tokyo').data?.current?.temp} provider=${coord.getState('tokyo').data?.meta?.servedProvider} held=${ft.heldCount()}`);
 
-        // Now release gen 1's stale response -> MUST BE DROPPED!
+        // Now release gen 1's stale Open-Meteo response -> MUST BE DROPPED!
         ft.release();
         await gen1P;
         await tc.advanceAsync(50);
 
         check('late gen 1 result after invalidateAll() is dropped (does not overwrite state or cache or emit)',
             coord.getState('tokyo').data?.current?.temp === 29.9
+            && coord.getState('tokyo').data?.meta?.servedProvider === 'met-norway'
             && bus.cache.get('tokyo')?.data?.current?.temp === 29.9
             && updates.length === 1 && updates[0].temp === 29.9,
             JSON.stringify({ stateTemp: coord.getState('tokyo').data?.current?.temp, updates }));
 
-        // Also check omModel change triggers invalidateAll()
+        // Switch back to open-meteo and verify omModel change triggers invalidateAll() & refetches
+        bus.config.set('provider', 'open-meteo');
+        await tc.advanceAsync(200);
+        await coord.settled();
         const updatesBeforeModel = updates.length;
         bus.config.set('omModel', 'ecmwf_ifs');
         await tc.advanceAsync(200);
         await coord.settled();
         check('omModel change triggers invalidateAll() and refetches',
-            updates.length === updatesBeforeModel + 1);
+            updates.length === updatesBeforeModel + 1
+            && ft.requestsTo('models=ecmwf_ifs').length >= 1,
+            `updates=${updates.length}/${updatesBeforeModel + 1} modelReqs=${ft.requestsTo('models=ecmwf_ifs').length}`);
 
         // Removed city mid-fetch: result must be dropped!
         const sfCity = {
