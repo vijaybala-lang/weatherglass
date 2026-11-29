@@ -29,7 +29,6 @@ const PERMANENT_EXEMPT = new Set([
 const UNMIGRATED_F7F1E2F_HASHES = {
     'app/src/citypage.js': '0006e1d5aa8d8484f53abb38b2716084b6fc0b089c066a60d8789e6457004372',
     'app/src/window.js': 'cb4dafef436ac07d95b1fab078e3108babf229955ecaa7dd9e9b0a829b0e51fa',
-    'app/src/addcity.js': '402120a767f8cbb84b5dac27b8016b5db66fa2b5bc99d4a276509dd2d51156f8',
 };
 
 function walkJsFiles(dirPath, out = []) {

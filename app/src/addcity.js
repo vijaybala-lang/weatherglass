@@ -10,12 +10,16 @@ import Adw from 'gi://Adw?version=1';
 import { clock } from './clock.js';
 import { geocode, locationLabel } from './geocode.js';
 import { _, ngettext, pgettext, fmt } from './i18n.js';
+import { cityKey } from './store.js';
 
 const SEARCH_DEBOUNCE_MS = 350;
 
 function parseStrictCoord(raw) {
-    const cleaned = String(raw ?? '').trim().replace(',', '.');
-    if (!cleaned) return NaN;
+    const cleaned = String(raw ?? '')
+        .trim()
+        .replace(/\u2212/g, '-')
+        .replace(',', '.');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned)) return NaN;
     const num = Number(cleaned);
     return Number.isFinite(num) ? num : NaN;
 }
@@ -180,6 +184,7 @@ class AddCityDialog extends Adw.Dialog {
         scroller.set_child(clamp);
         toolbarView.set_content(scroller);
         this.set_child(toolbarView);
+        this.set_focus(this.#entry);
 
         // Signals
         this.#entry.connect('changed', () => {
@@ -266,6 +271,17 @@ class AddCityDialog extends Adw.Dialog {
         });
     }
 
+    #isSavedCoord(lat, lon) {
+        const cfg = this.#bus?.config;
+        if (!cfg) return false;
+        const key = cityKey(lat, lon);
+        if (!key) return false;
+        if (typeof cfg.findCityByCoords === 'function')
+            return Boolean(cfg.findCityByCoords(lat, lon));
+        return Array.isArray(cfg.cities)
+            && cfg.cities.some(c => cityKey(c.latitude, c.longitude) === key);
+    }
+
     async #runSearch() {
         this.#cancelDebounce();
         if (this.#closed) return;
@@ -297,8 +313,7 @@ class AddCityDialog extends Adw.Dialog {
                 { n: hits.length });
 
             for (const r of hits) {
-                const already = Boolean(
-                    this.#bus?.config?.findCityByCoords?.(r.latitude, r.longitude));
+                const already = this.#isSavedCoord(r.latitude, r.longitude);
                 const title = r.countryCode ? `${r.name} · ${r.countryCode}` : r.name;
                 const subtitle = [
                     locationLabel(r),
@@ -373,14 +388,16 @@ class AddCityDialog extends Adw.Dialog {
         }
 
         this.#coordError.visible = false;
-        const name = this.#nameEntry.get_text().trim() || defaultCoordName(lat, lon);
+        const safeLat = lat || 0;
+        const safeLon = lon || 0;
+        const name = this.#nameEntry.get_text().trim() || defaultCoordName(safeLat, safeLon);
         this.#pick({
             name,
             admin1: '',
             country: '',
             countryCode: '',
-            latitude: lat,
-            longitude: lon,
+            latitude: safeLat,
+            longitude: safeLon,
             timezone: '',
         });
     }

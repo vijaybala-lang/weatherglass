@@ -2,13 +2,14 @@
 // (design-doc.md §7.3, AC-2, ADD-01..ADD-10):
 // - REGRESSION LOCK: win.add-city presents AddCityDialog with clean stderr
 //   (no show_clear_icon crash, no Adwaita-CRITICAL)
-// - REGRESSION LOCK: manual coordinate validation marks both invalid rows with
+// - REGRESSION LOCK: manual coordinate validation marks invalid rows with
 //   CSS class `error`, displays alert hint, focuses first invalid row, keeps
 //   dialog open; valid submit clears error, calls onPick once, closes
 // - Search control anatomy (suffix flat clear button + Adw.Spinner, 0 Gtk.Spinner)
-// - 350 ms debounce, immediate Enter, stale reply drop, close cancels timer
-// - Saved city duplicate guard (insensitive row + Added pill + a11y description)
-// - Empty-results & host-only error states; narrow 390px targets >= 44px
+// - 350 ms debounce, immediate Enter cancelling debounce, stale reply drop
+// - Saved city duplicate guard via cityKey() (exact & near-identical coords)
+// - Empty-results, HTTP 503, and network error states; narrow 390px >= 44px targets
+// - Close cancels pending debounce & ignores in-flight reply; open/close soak
 
 import GLib from 'gi://GLib?version=2.0';
 import Gtk from 'gi://Gtk?version=4.0';
@@ -28,6 +29,17 @@ const SF_GEO_JSON = {
             name: 'San Francisco',
             latitude: 37.7749,
             longitude: -122.4194,
+            country_code: 'US',
+            country: 'United States',
+            admin1: 'California',
+            timezone: 'America/Los_Angeles',
+        },
+        {
+            id: 5391960,
+            name: 'San Francisco Civic',
+            // Within 0.0003 deg -> rounds to identical cityKey (37775,-122419)
+            latitude: 37.7752,
+            longitude: -122.4191,
             country_code: 'US',
             country: 'United States',
             admin1: 'California',
@@ -86,6 +98,10 @@ const routes = [
         body: 'upstream down',
     },
     {
+        match: url => url.includes('geocoding-api.open-meteo.com/v1/search') && url.includes('name=neterr'),
+        error: 'network',
+    },
+    {
         match: url => url.includes('api.open-meteo.com/v1/forecast') && url.includes('latitude=52.52'),
         json: BERLIN_FORECAST,
     },
@@ -96,7 +112,13 @@ const routes = [
     ...defaultFixtureRoutes(),
 ];
 
-section('T1 Add City: crash lock, search anatomy, debounce, duplicates, coordinates, narrow');
+function isFocusInside(window, ancestor) {
+    const focused = window.get_focus?.();
+    if (!focused || !ancestor) return false;
+    return focused === ancestor || focused.is_ancestor(ancestor);
+}
+
+section('T1 Add City: crash lock, search anatomy, debounce, duplicates, coordinates, narrow, soak');
 
 // Static source checks
 {
@@ -108,6 +130,9 @@ section('T1 Add City: crash lock, search anatomy, debounce, duplicates, coordina
         !/Gtk\.Spinner/.test(srcText));
     check('addcity.js uses clock.setTimeout and zero GLib.timeout_add*',
         !/GLib\.timeout_add/.test(srcText) && /clock\.setTimeout/.test(srcText));
+    check('addcity.js imports and uses cityKey from store.js',
+        /import\s+\{[^}]*\bcityKey\b[^}]*\}\s+from\s+['"]\.\/store\.js['"]/.test(srcText)
+        && /\bcityKey\s*\(/.test(srcText));
 }
 
 const result = runUiTest({
@@ -119,13 +144,18 @@ const result = runUiTest({
         animateIcons: false,
     },
     scenario: async ctx => {
-        const { window, bus, transport, clock } = ctx;
+        const { app, window, bus, transport, clock } = ctx;
 
         await ctx.waitForMapped();
         await ctx.waitForForecasts();
         await ctx.waitFrames(2);
 
-        // ---- 1. REGRESSION LOCK: win.add-city opens AddCityDialog cleanly ---
+        // ---- 1. REGRESSION LOCK: win.add-city & Ctrl+N open AddCityDialog ---
+        const accelActions = app.get_actions_for_accel('<Primary>n');
+        check('Ctrl+N (<Primary>n) maps to win.add-city',
+            accelActions.includes('win.add-city'),
+            JSON.stringify(accelActions));
+
         window.activate_action('add-city', null);
         await ctx.waitFrames(3);
         const dlg = window.get_visible_dialog();
@@ -133,6 +163,10 @@ const result = runUiTest({
             dlg instanceof AddCityDialog,
             `visible_dialog=${dlg?.constructor?.name}`);
         if (!(dlg instanceof AddCityDialog)) return;
+
+        check('opening AddCityDialog focuses search entry',
+            isFocusInside(window, dlg.searchEntry),
+            `focus=${window.get_focus?.()?.constructor?.name}`);
 
         // Second activation does not stack a second dialog
         window.activate_action('add-city', null);
@@ -153,13 +187,39 @@ const result = runUiTest({
             && dlg.clearButton.tooltip_text === 'Clear search'
             && dlg.spinner.visible === false);
 
-        // ---- 3. Debounce, Enter, and stale reply drop -----------------------
+        // ---- 3. Debounce (350 ms), immediate Enter, and stale reply drop ----
         const geoCount0 = transport.requestsTo('geocoding-api.open-meteo.com').length;
         dlg.searchEntry.set_text('B');
-        await ctx.waitFrames(1);
-        check('1 character shows clear button and issues 0 geocoder requests',
+        await ctx.waitMs(420);
+        check('1 character shows clear button and issues 0 geocoder requests after 420 ms',
             dlg.clearButton.visible === true
-            && transport.requestsTo('geocoding-api.open-meteo.com').length === geoCount0);
+            && transport.requestsTo('geocoding-api.open-meteo.com').length === geoCount0,
+            `reqs=${transport.requestsTo('geocoding-api.open-meteo.com').length}/${geoCount0}`);
+
+        // 2 characters without Enter -> 0 requests before 350 ms, then 1 request after debounce
+        dlg.searchEntry.set_text('be');
+        await ctx.waitMs(150);
+        const geoBeforeDebounce = transport.requestsTo('geocoding-api.open-meteo.com').length;
+        await ctx.waitFor(
+            () => transport.requestsTo('geocoding-api.open-meteo.com').length === geoCount0 + 1
+                && dlg.resultsList.visible,
+            { timeoutMs: 3000, label: '350ms debounced search' });
+        check('2+ chars fires exactly 1 geocoder request after 350 ms debounce',
+            geoBeforeDebounce === geoCount0
+            && transport.requestsTo('geocoding-api.open-meteo.com').length === geoCount0 + 1,
+            `before=${geoBeforeDebounce} after=${transport.requestsTo('geocoding-api.open-meteo.com').length}`);
+
+        // Typing 'ber' + immediate Enter searches at once and cancels pending debounce
+        const geoBeforeEnter = transport.requestsTo('geocoding-api.open-meteo.com').length;
+        dlg.searchEntry.set_text('ber');
+        dlg.searchEntry.emit('entry-activated');
+        await ctx.waitFor(
+            () => transport.requestsTo('geocoding-api.open-meteo.com').length === geoBeforeEnter + 1,
+            { timeoutMs: 3000, label: 'immediate Enter search' });
+        await ctx.waitMs(420);
+        check('Enter searches immediately and cancels pending debounce (still 1 request)',
+            transport.requestsTo('geocoding-api.open-meteo.com').length === geoBeforeEnter + 1,
+            `reqs=${transport.requestsTo('geocoding-api.open-meteo.com').length}/${geoBeforeEnter + 1}`);
 
         // Start a held query ("slow") via immediate Enter, then supersede with "berlin"
         dlg.searchEntry.set_text('slow');
@@ -198,7 +258,7 @@ const result = runUiTest({
             && dlg.resultsList.visible === false
             && dlg.hintLabel.label.includes('Type at least two letters'));
 
-        // ---- 4. Saved city duplicate guard (Added pill + insensitive) -------
+        // ---- 4. Saved city duplicate guard via cityKey (exact & near coords) -
         dlg.searchEntry.set_text('san');
         dlg.searchEntry.emit('entry-activated');
         await ctx.waitFor(
@@ -207,22 +267,33 @@ const result = runUiTest({
         await ctx.waitFrames(2);
 
         const sanRows = ctx.findWidgets(w => w instanceof Adw.ActionRow, dlg.resultsList);
-        const sfRow = sanRows.find(r => r.title.startsWith('San Francisco'));
+        const sfRow = sanRows.find(r => r.title === 'San Francisco · US');
+        const sfNearRow = sanRows.find(r => r.title === 'San Francisco Civic · US');
         const berlinRow = sanRows.find(r => r.title.startsWith('Berlin'));
         const sfPill = sfRow ? ctx.findFirst(w => w.get_css_classes().includes('added-pill'), sfRow) : null;
         const sfPillLbl = sfPill ? ctx.findFirst(w => w instanceof Gtk.Label, sfPill) : null;
-        check('saved city row is insensitive with Added pill; unsaved city row is active',
+        const nearPill = sfNearRow ? ctx.findFirst(w => w.get_css_classes().includes('added-pill'), sfNearRow) : null;
+        const nearPillLbl = nearPill ? ctx.findFirst(w => w instanceof Gtk.Label, nearPill) : null;
+
+        const countBeforeDupActivate = bus.config.cities.length;
+        sfRow?.emit('activated');
+        await ctx.waitFrames(1);
+        check('saved city (exact & near-identical cityKey) is insensitive with Added pill; unsaved is active',
             Boolean(sfRow)
             && sfRow.get_sensitive() === false
             && sfRow.get_activatable() === false
-            && Boolean(sfPill)
             && sfPillLbl?.label === 'Added'
+            && Boolean(sfNearRow)
+            && sfNearRow.get_sensitive() === false
+            && sfNearRow.get_activatable() === false
+            && nearPillLbl?.label === 'Added'
+            && bus.config.cities.length === countBeforeDupActivate
             && Boolean(berlinRow)
             && berlinRow.get_sensitive() === true
             && berlinRow.get_activatable() === true,
-            `sfSens=${sfRow?.get_sensitive()} pill=${sfPillLbl?.label} berlinSens=${berlinRow?.get_sensitive()}`);
+            `sfSens=${sfRow?.get_sensitive()} nearSens=${sfNearRow?.get_sensitive()} pills=${sfPillLbl?.label}/${nearPillLbl?.label}`);
 
-        // ---- 5. No-results and search-failed states -------------------------
+        // ---- 5. No-results, HTTP 503, and network error states --------------
         dlg.searchEntry.set_text('zzzz');
         dlg.searchEntry.emit('entry-activated');
         await ctx.waitFor(
@@ -236,10 +307,22 @@ const result = runUiTest({
         dlg.searchEntry.emit('entry-activated');
         await ctx.waitFor(
             () => dlg.hintLabel.label.startsWith('Search failed:'),
-            { timeoutMs: 3000, label: 'search failed hint' });
-        check('failing geocoder shows sanitized host-only message and stops spinner',
+            { timeoutMs: 3000, label: 'search failed 503 hint' });
+        check('HTTP 503 geocoder shows sanitized host-only message and stops spinner',
             dlg.hintLabel.label.includes('geocoding-api.open-meteo.com')
             && !dlg.hintLabel.label.includes('errq')
+            && dlg.spinner.visible === false,
+            dlg.hintLabel.label);
+
+        dlg.searchEntry.set_text('neterr');
+        dlg.searchEntry.emit('entry-activated');
+        await ctx.waitFor(
+            () => dlg.hintLabel.label.includes('network error'),
+            { timeoutMs: 3000, label: 'search failed network hint' });
+        check('network-error geocoder shows host-only message, stops spinner, keeps dialog usable',
+            dlg.hintLabel.label.startsWith('Search failed:')
+            && dlg.hintLabel.label.includes('geocoding-api.open-meteo.com')
+            && !dlg.hintLabel.label.includes('neterr')
             && dlg.spinner.visible === false,
             dlg.hintLabel.label);
 
@@ -248,7 +331,7 @@ const result = runUiTest({
         dlg.searchEntry.set_text('san');
         dlg.searchEntry.emit('entry-activated');
         await ctx.waitFor(
-            () => ctx.findWidgets(w => w instanceof Adw.ActionRow, dlg.resultsList).length === 2,
+            () => ctx.findWidgets(w => w instanceof Adw.ActionRow, dlg.resultsList).length === 3,
             { timeoutMs: 3000, label: 'san results again' });
         const pickRow = ctx.findWidgets(w => w instanceof Adw.ActionRow, dlg.resultsList)
             .find(r => r.title.startsWith('Berlin'));
@@ -256,10 +339,13 @@ const result = runUiTest({
         await ctx.waitFrames(3);
 
         const addedBerlin = bus.config.cities.find(c => c.name === 'Berlin');
-        check('picking search result adds city with geocoder timezone, shows toast, and closes',
+        bus.config.flushSync();
+        const diskCfg = ctx.readConfigFile();
+        check('picking search result adds city with geocoder timezone, persists, shows toast, and closes',
             bus.config.cities.length === countBeforePick + 1
             && addedBerlin?.timezone === 'Europe/Berlin'
             && bus.config.activeCityId === addedBerlin?.id
+            && diskCfg?.cities?.some(c => c.name === 'Berlin' && c.timezone === 'Europe/Berlin')
             && window.hasToast('add-city')
             && window.get_visible_dialog() === null,
             `count=${bus.config.cities.length} tz=${addedBerlin?.timezone} dlg=${window.get_visible_dialog()}`);
@@ -286,18 +372,57 @@ const result = runUiTest({
             && !coordDlg.lonEntry.get_css_classes().includes('error')
             && coordDlg.coordErrorLabel.visible === false);
 
-        // Submit invalid coords -> error on BOTH rows, alert visible, dialog stays open
+        // Submit invalid coords -> error on BOTH rows, alert visible, focus on lat, stays open
         coordDlg.manualAddButton.emit('clicked');
         await ctx.waitFrames(2);
-        check('REGRESSION LOCK: lat 999 and lon abc put error on both rows and keep dialog open',
+        check('REGRESSION LOCK: lat 999 and lon abc put error on both rows, focus lat, and keep dialog open',
             coordDlg.latEntry.get_css_classes().includes('error')
             && coordDlg.lonEntry.get_css_classes().includes('error')
             && coordDlg.coordErrorLabel.visible === true
             && coordDlg.coordErrorLabel.get_accessible_role() === Gtk.AccessibleRole.ALERT
             && coordDlg.coordErrorLabel.label.includes('Enter valid latitude')
+            && isFocusInside(window, coordDlg.latEntry)
             && window.get_visible_dialog() === coordDlg
             && pickCalls === 0,
-            `latErr=${coordDlg.latEntry.get_css_classes().includes('error')} lonErr=${coordDlg.lonEntry.get_css_classes().includes('error')} vis=${coordDlg.coordErrorLabel.visible}`);
+            `latErr=${coordDlg.latEntry.get_css_classes().includes('error')} lonErr=${coordDlg.lonEntry.get_css_classes().includes('error')} latFocus=${isFocusInside(window, coordDlg.latEntry)}`);
+
+        // Out-of-range lat only (90.0001 / 0) -> error only on latEntry
+        coordDlg.latEntry.set_text('90.0001');
+        coordDlg.lonEntry.set_text('0');
+        coordDlg.manualAddButton.emit('clicked');
+        await ctx.waitFrames(1);
+        check('lat 90.0001 / lon 0 puts error only on latEntry',
+            coordDlg.latEntry.get_css_classes().includes('error')
+            && !coordDlg.lonEntry.get_css_classes().includes('error')
+            && pickCalls === 0);
+
+        // Out-of-range lon only (0 / 180.0001) -> error only on lonEntry and focuses lonEntry
+        coordDlg.latEntry.set_text('0');
+        coordDlg.lonEntry.set_text('180.0001');
+        coordDlg.manualAddButton.emit('clicked');
+        await ctx.waitFrames(2);
+        check('lat 0 / lon 180.0001 puts error only on lonEntry and focuses lonEntry',
+            !coordDlg.latEntry.get_css_classes().includes('error')
+            && coordDlg.lonEntry.get_css_classes().includes('error')
+            && isFocusInside(window, coordDlg.lonEntry)
+            && pickCalls === 0);
+
+        // Empty fields & non-decimal hex literal rejected
+        coordDlg.latEntry.set_text('');
+        coordDlg.lonEntry.set_text('');
+        coordDlg.manualAddButton.emit('clicked');
+        await ctx.waitFrames(1);
+        const emptyBothErr = coordDlg.latEntry.get_css_classes().includes('error')
+            && coordDlg.lonEntry.get_css_classes().includes('error');
+        coordDlg.latEntry.set_text('0x10');
+        coordDlg.lonEntry.set_text('0');
+        coordDlg.manualAddButton.emit('clicked');
+        await ctx.waitFrames(1);
+        check('empty fields and hex literals (0x10) are rejected',
+            emptyBothErr
+            && coordDlg.latEntry.get_css_classes().includes('error')
+            && !coordDlg.lonEntry.get_css_classes().includes('error')
+            && pickCalls === 0);
 
         // Valid submit clears error, calls onPick once with default label, and closes
         coordDlg.nameEntry.set_text('');
@@ -312,11 +437,35 @@ const result = runUiTest({
             && pickCalls === 1
             && manualPicked?.latitude === 27.7172
             && manualPicked?.longitude === 85.324
-            && Boolean(manualPicked?.name)
+            && manualPicked?.name === '27.72°N 85.32°E'
             && window.get_visible_dialog() === null,
             JSON.stringify({ pickCalls, manualPicked }));
 
-        // ---- 8. Narrow 390px layout & close mid-debounce timer cleanup ------
+        // Boundaries (-90/-180, 90/180) and decimal comma + Unicode minus (12,5 / −45,25) accepted
+        const boundaryCases = [
+            { lat: '-90', lon: '-180', expLat: -90, expLon: -180 },
+            { lat: '90', lon: '180', expLat: 90, expLon: 180 },
+            { lat: '12,5', lon: '−45,25', expLat: 12.5, expLon: -45.25 },
+        ];
+        let allBoundariesOk = true;
+        for (const bc of boundaryCases) {
+            let picked = null;
+            const d = new AddCityDialog(bus, loc => { picked = loc; });
+            d.present(window);
+            await ctx.waitFrames(2);
+            d.manualExpander.set_expanded(true);
+            d.latEntry.set_text(bc.lat);
+            d.lonEntry.set_text(bc.lon);
+            d.manualAddButton.emit('clicked');
+            await ctx.waitFrames(2);
+            if (!picked || picked.latitude !== bc.expLat || picked.longitude !== bc.expLon
+                || window.get_visible_dialog() !== null)
+                allBoundariesOk = false;
+        }
+        check('coordinate boundaries (-90/-180, 90/180) and decimal comma / Unicode minus are accepted',
+            allBoundariesOk);
+
+        // ---- 8. Narrow 390px layout & close cancellation + soak -------------
         await ctx.resize(390, 844, { settleMs: 140 });
         const narrowDlg = window.offerAddCity();
         await ctx.waitFrames(3);
@@ -343,6 +492,51 @@ const result = runUiTest({
             timersAfterClose < timersWithDebounce
             && transport.requestsTo('geocoding-api.open-meteo.com').length === geoBeforeClose,
             `timers=${timersWithDebounce}->${timersAfterClose} reqs=${transport.requestsTo('geocoding-api.open-meteo.com').length}/${geoBeforeClose}`);
+
+        // Close while search is in-flight -> releasing held reply after close is ignored cleanly
+        const inflightDlg = window.offerAddCity();
+        await ctx.waitFrames(2);
+        inflightDlg.searchEntry.set_text('slow');
+        inflightDlg.searchEntry.emit('entry-activated');
+        await ctx.waitFrames(2);
+        const wasSpinning = inflightDlg.spinner.visible === true && transport.heldCount() >= 1;
+        inflightDlg.close();
+        await ctx.waitFrames(2);
+        transport.release('name=slow');
+        await ctx.waitFrames(3);
+        check('closing dialog during in-flight search hides spinner and ignores late reply',
+            wasSpinning
+            && inflightDlg.spinner.visible === false
+            && inflightDlg.resultsList.visible === false
+            && window.get_visible_dialog() === null,
+            `wasSpinning=${wasSpinning} spinner=${inflightDlg.spinner.visible} resultsVis=${inflightDlg.resultsList.visible}`);
+
+        // Multi-cycle open/type/close soak: every cycle cancels its debounce timer, 0 stray requests
+        const geoBeforeSoak = transport.requestsTo('geocoding-api.open-meteo.com').length;
+        let soakTimersBalanced = true;
+        let soakDetail = '';
+        for (let i = 0; i < 5; i++) {
+            const sd = window.offerAddCity();
+            await ctx.waitFrames(2);
+            const tBefore = clock.pendingTimers();
+            sd.searchEntry.set_text('be');
+            const tWithDebounce = clock.pendingTimers();
+            sd.force_close();
+            const tAfterClose = clock.pendingTimers();
+            await ctx.waitFrames(2);
+            if (tWithDebounce !== tBefore + 1 || tAfterClose !== tBefore
+                || window.get_visible_dialog() !== null) {
+                soakTimersBalanced = false;
+                soakDetail = `cycle=${i} timers=${tBefore}->${tWithDebounce}->${tAfterClose}`;
+                break;
+            }
+        }
+        await ctx.waitMs(420);
+        check('open/type/close 5-cycle soak leaks 0 timers, 0 dialogs, and 0 stray requests',
+            soakTimersBalanced
+            && window.get_visible_dialog() === null
+            && transport.requestsTo('geocoding-api.open-meteo.com').length === geoBeforeSoak,
+            `${soakDetail} reqs=${transport.requestsTo('geocoding-api.open-meteo.com').length}/${geoBeforeSoak}`);
     },
 });
 
