@@ -203,11 +203,11 @@ snow, hail, storm.
 | `src/application.js` | `Adw.Application`, CSS loading, theme/clock/font watchers, bus wiring |
 | `src/window.js` | responsive `Adw.NavigationSplitView` (600sp breakpoint), window sky, `Adw.ToastOverlay`, plates, actions |
 | `src/sidebar.js` | city list, pinned My Location row, filter bar, Organize mode (drag + Alt+Up/Down + immediate remove) |
-| `src/citypage.js` | hero, advisories, 8-day planner + preview swap, KPI tiles, `AstroCard`, attribution footer |
+| `src/citypage.js` | hero, advisories, 8-day planner + preview swap, KPI tiles, solar arc & moon tiles, attribution footer |
 | `src/hourlyzone.js` | Chart / Rich / Gauge switcher, hover/drag/keyboard crosshair readout, narrow 44 px steppers |
 | `src/hourly-pills.js` | Rich and Gauge hourly pill Cairo renderers |
 | `src/chart.js` | `paintChart()` renderer and `HourlyChart` widget |
-| `src/astro.js` | solar arc + moon phase `AstroCard` widget |
+| `src/astro.js` | solar arc (`makeSolarArcTile`) and moon phase (`makeMoonTile`) tiles |
 | `src/glyph.js` | GTK wrappers around the cloned painter/sky, shared frame ticker (`0` ticks when animations off) |
 | `src/ink.js` | adaptive ink verdicts (`judgeInk`, `contrastSafe`, `lineInk`) |
 | `src/fontname.js` | resolves desktop UI font from `org.gnome.desktop.interface font-name` (fallback `Cantarell`) |
@@ -218,12 +218,12 @@ snow, hail, storm.
 | `src/undo.js` | 5 s single-slot Undo buffer for Organize city removal |
 | `src/coordinator.js` | `Forecasts`: warm-cache paint, serial multi-city refresh cycle (0.6 s stagger, 60 s retry), provider invalidation |
 | `src/store.js` | `Config`: Config v2 JSON store (migrates v1 → v2, atomic writes, corrupt backup, `window` geometry) |
-| `src/cache.js` | `CacheStore`: `cache.json` v1 (6 h forecast TTL, permanent `nwsPoints` cache, `myLocation`, in-memory `path: null` mode) |
-| `src/location.js` | `MyLocation`: GeoClue → IP fallback (`ipinfo.io` / `ipapi.co`) → BigDataCloud reverse geocode |
+| `src/cache.js` | `CacheStore`: `cache.json` v1 (48 h forecast TTL, NWS point verdicts 7 d in / 30 d out, `myLocation`, in-memory `path: null` mode) |
+| `src/location.js` | `LocationService`: GeoClue → IP fallback (`ipinfo.io` / `ipapi.co`) → BigDataCloud reverse geocode |
 | `src/providers/*` | `contract.js`, `index.js`, `open-meteo.js` (8 NWP models), `met-norway.js`, `noaa-nws.js` (non-US fallback) |
 | `src/alerts.js` | NWS, MET Alerts, Environment Canada (ECCC), and MeteoAlarm CAP advisory parsers |
 | `src/geocode.js` | Open-Meteo city search client |
-| `src/wmo.js`, `src/almanac.js`, `src/timezone.js`, `src/format.js` | WMO 4677 → scene mapping, NOAA solar almanac, city-local time slicing, unit/time formatters |
+| `src/wmo.js`, `src/almanac.js`, `src/timezone.js`, `src/format.js` | WMO 4677 → scene mapping, UTC-instant NOAA solar almanac, IANA city-local time (`GLib.TimeZone`), unit/time formatters |
 | `src/http.js`, `src/clock.js`, `src/bus.js`, `src/i18n.js`, `src/startup.js` | test-injectable transport/clock seams, typed event bus, gettext wrapper, startup latency marks |
 | `src/weather.js` | backwards-compatible facade re-exporting provider, alert, geocode, WMO, and format helpers |
 
@@ -252,18 +252,23 @@ The EGO zip ships schema XML only. `extension/install.sh` compiles the schema
 for checkout installs; the shell never compiles it at login.
 
 **App — JSON config v2** at `~/.config/weatherglass/config.json` (auto-migrates
-v1 → v2, atomic writes, backs up corrupt JSON): `version: 2`, `cities[]`
-(`id`, `name`, `admin1`, `country`, `countryCode`, `latitude`, `longitude`,
-`timezone`), `activeCityId`, `units`, `hourFormat`, `refreshMinutes`,
-`provider`, `omModel`, `windyThreshold`, `autoLocation`, `backdropStyle`,
+v1 → v2 with a one-time `.v1.bak`, atomic writes, backs up corrupt JSON):
+`version: 2`, `cities[]` (`id`, `name`, `admin1`, `country`, `countryCode`,
+`latitude`, `longitude`, `timezone`), `activeCityId`, `autoLocation`, `units`,
+`hourFormat`, `refreshMinutes`, `windyThresholdKmh`, `backdropStyle`,
 `animateSky`, `animateIcons`, `skyFloor`, `skyFloorScene`, `hourlyView`,
-`conditionStrip`, `textEmboss`, `advisories`, and `window` (`width`, `height`,
-`maximized`).
+`conditionStrip`, `textEmphasis`, `textEmboss`, `provider`, `omModel`, and
+`window` (`width`, `height`, `maximized`).
 
 **App — JSON forecast cache v1** at `~/.cache/weatherglass/cache.json`: stores
-serialized `{ entries, nwsPoints, myLocation }` (6 h forecast TTL for warm
-first paint; permanent `nwsPoints` grid lookup cache; `CacheStore({ path: null })`
-runs purely in memory for tests). The extension does not cache forecasts on disk.
+serialized `{ entries, nwsPoints, myLocation }` (48 h forecast TTL for warm
+first paint, recomputing IANA offsets across DST and pruning expired alerts/past
+days on hydration; `nwsPoints` grid coverage verdicts cached 7 d in-coverage /
+30 d out-of-coverage; `CacheStore({ path: null })` runs purely in memory for
+tests). City-local clocks are computed from `clock.now()` plus the city's IANA
+zone via `GLib.TimeZone` (`app/src/timezone.js`), while solar geometry always
+takes UTC instants (`app/src/almanac.js`). The extension does not cache
+forecasts on disk.
 
 ## External APIs
 

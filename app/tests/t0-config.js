@@ -141,12 +141,12 @@ try {
             animate: false,
         }, null, 2));
         const cfg = new Config(new Bus(), { path: cfgPath });
-        check('lock: v1 sky=false survives reload',
-            cfg.sky === false && cfg.backdropStyle === 'accent',
-            `sky=${cfg.sky} backdropStyle=${cfg.backdropStyle}`);
-        check('lock: v1 animate=false survives reload',
-            cfg.animate === false && cfg.animateSky === false && cfg.animateIcons === false,
-            `animate=${cfg.animate} animateSky=${cfg.animateSky} animateIcons=${cfg.animateIcons}`);
+        check('lock: v1 sky=false survives reload as backdropStyle=accent',
+            cfg.backdropStyle === 'accent',
+            `backdropStyle=${cfg.backdropStyle}`);
+        check('lock: v1 animate=false survives reload as animateSky=false & animateIcons=false',
+            cfg.animateSky === false && cfg.animateIcons === false,
+            `animateSky=${cfg.animateSky} animateIcons=${cfg.animateIcons}`);
     }
 
     // Lock 2: corrupt config overwritten without byte-for-byte backup
@@ -838,19 +838,10 @@ try {
         cfg.set('windyThresholdKmh', -5);
         check('set(windyThresholdKmh, -5) clamps to 0', cfg.windyThresholdKmh === 0);
 
-        // Deprecated wrappers
-        cfg.setSky(false);
-        check('deprecated setSky(false) -> backdropStyle=accent, sky=false',
-            cfg.backdropStyle === 'accent' && cfg.sky === false);
-        cfg.setSky(true);
-        check('deprecated setSky(true) -> backdropStyle=animated, sky=true',
-            cfg.backdropStyle === 'animated' && cfg.sky === true);
-        cfg.setAnimate(false);
-        check('deprecated setAnimate(false) -> both animateSky and animateIcons false',
-            cfg.animateSky === false && cfg.animateIcons === false && cfg.animate === false);
-        cfg.setAnimate(true);
-        check('deprecated setAnimate(true) -> both animateSky and animateIcons true',
-            cfg.animateSky === true && cfg.animateIcons === true && cfg.animate === true);
+        // Deprecated v1 wrappers removed in integration
+        check('deprecated v1 Config shims (sky/animate/setSky/setAnimate) are removed',
+            !('sky' in cfg) && !('animate' in cfg)
+            && typeof cfg.setSky === 'undefined' && typeof cfg.setAnimate === 'undefined');
 
         // setUnits / setRefreshMinutes / refreshChoices
         cfg.setUnits('imperial');

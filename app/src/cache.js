@@ -194,7 +194,6 @@ export function hydrateEntry(entry, { nowMs = clock.now(), city = null } = {}) {
         current: { ...data.current, isDay },
         daily,
         alerts,
-        cityClockOffsetMs: tz.utcOffsetSec * 1000,
     };
 }
 

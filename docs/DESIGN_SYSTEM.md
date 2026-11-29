@@ -271,7 +271,7 @@ Each figure is the **worst ground**. Emboss `text-shadow` is excluded, because W
 |---|---|
 | 0 · sky | Ink on the sky, plus the emboss text-shadow (`--wg-emboss`) |
 | 1 · glass | Alpha slab plus a 1 px hairline, `rgba(255,255,255,.12–.18)` |
-| 2 · plate | Furniture plate, `.34` rest → `.52` hover → `.65` pressed |
+| 2 · plate | Furniture plate, `.34` rest (extension) / `.38` rest (app 1.0, DEC-1) → `.52` hover → `.65` pressed |
 | 3 · drag | `0 6px 16px rgba(0,0,0,.45)`. Drag ghost only. |
 | overlay | Platform (Shell popup, `Adw.Dialog`). No custom shadows. |
 
@@ -299,10 +299,10 @@ Code paths are relative to the repo root.
 | 2 | **Text Input (Entry Row)** (`text-input`) | `core` | `app/src/addcity.js`, `extension/prefs.js`, `app/data/style.css` | `entryrow, entryrow.error, button.addcity-clear` |
 | 3 | **Textarea** (`textarea`) | `not_applicable` | — (recommended: Gtk.TextView wrapped in a .card inside an Adw.PreferencesGroup) | — |
 | 4 | **Select (Combo Row)** (`select`) | `core` | `extension/prefs.js`, `app/src/prefs.js` | `row.combo` |
-| 5 | **Switch / Toggle (Checkbox & Radio)** (`toggle-controls`) | `partial` | `extension/prefs.js`, `app/src/prefs.js`, `app/src/citypage.js` | `row.switch, button.day-tile:checked, button.metric-tab:checked, button.ground-scene-tile:checked` |
+| 5 | **Switch / Toggle (Checkbox & Radio)** (`toggle-controls`) | `partial` | `extension/prefs.js`, `app/src/prefs.js`, `app/src/citypage.js` | `row.switch, button.day-tile:checked, button.metric-tab:checked, button.scene-thumb:checked` |
 | 6 | **Badge / Chip / Severity Dot** (`badge`) | `core` | `app/src/citypage.js`, `app/src/addcity.js`, `app/data/style.css`, `extension/menu.js`, `extension/stylesheet.css` | `.now-badge, .added-pill, .aw-day-dot, .adv-dot-s1\|s2\|s3, .aw-adv-link` |
-| 7 | **Card / KPI Tile / Forecast Tile** (`card`) | `core` | `extension/menu.js`, `extension/stylesheet.css`, `app/src/citypage.js`, `app/src/astro.js`, `app/data/style.css` | `.aw-content, .card, .stat-tile, .current-strip, .aw-day / button.day-tile, .astro-card` |
-| 8 | **Data Display (Chart, Tile Grid, City List)** (`data-table`) | `adapted` | `extension/chart.js`, `app/src/chart.js`, `app/src/hourlyzone.js`, `app/src/hourly-pills.js`, `app/src/citypage.js`, `app/src/sidebar.js`, `extension/menu.js` | `.hourly-chart, .chart-zone, .hour-pill, .aw-days-grid, .current-grid, .navigation-sidebar row` |
+| 7 | **Card / KPI Tile / Forecast Tile** (`card`) | `core` | `extension/menu.js`, `extension/stylesheet.css`, `app/src/citypage.js`, `app/src/astro.js`, `app/data/style.css` | `.aw-content, .card, .stat-tile, .current-strip, .aw-day / button.day-tile, .solar-arc, .moon-tile` |
+| 8 | **Data Display (Chart, Tile Grid, City List)** (`data-table`) | `adapted` | `extension/chart.js`, `app/src/chart.js`, `app/src/hourlyzone.js`, `app/src/hourly-pills.js`, `app/src/citypage.js`, `app/src/sidebar.js`, `extension/menu.js` | `.hourly-chart, .chart-zone, .hourly-pills, .aw-days-grid, .current-grid, .navigation-sidebar row` |
 | 9 | **Tabs / Segmented Pills** (`tabs`) | `core` | `extension/menu.js`, `extension/stylesheet.css`, `app/src/citypage.js`, `app/data/style.css`, `extension/prefs.js`, `app/src/prefs.js` | `.aw-tabs .aw-tab.aw-tab-active, .metric-tabs .metric-tab:checked` |
 | 10 | **Dialogs (Standard / Destructive / Form)** (`modal-dialog`) | `core` | `app/src/addcity.js`, `app/src/prefs.js`, `app/src/shortcuts.js`, `app/src/window.js` | `dialog, .destructive-action` |
 | 11 | **Drawer / Dropdown Sheet / Disclosure** (`drawer-sheet`) | `adapted` | `extension/extension.js`, `extension/menu.js`, `app/src/citypage.js`, `app/src/addcity.js` | `.aw-menu, .details-toggle, row.expander` |
@@ -314,7 +314,7 @@ Code paths are relative to the repo root.
 | 17 | **Error & Recovery States** (`error-state`) | `core` | `app/src/citypage.js`, `app/data/style.css`, `extension/menu.js`, `extension/sky.js` | `.warning-banner, .aw-placeholder, entryrow.error` |
 | 18 | **Loading (Spinner + Loading Sky)** (`loading-skeleton`) | `core` | `app/src/citypage.js`, `app/src/addcity.js`, `extension/menu.js`, `extension/extension.js` | `.aw-placeholder, .aw-placeholder-text, Adw.Spinner` |
 
-App 1.0 also promotes 9 domain components into `docs/design-system.json`: `prefs-dialog`, `ground-scene-picker`, `hourly-pills`, `chart-crosshair`, `my-location-row`, `astro-card`, `organize-controls`, `undo-toast`, and `narrow-plate-header`.
+App 1.0 also promotes 9 domain components into `docs/design-system.json`: `chart-crosshair-readout`, `solar-arc-tile`, `moon-phase-tile`, `glass-back-plate`, `undo-toast`, `organize-reorder-controls`, `sidebar-filter`, `added-pill`, and `scene-picker`.
 
 ### 6.1 Anatomy and rules per primitive
 
@@ -343,7 +343,7 @@ App 1.0 also promotes 9 domain components into `docs/design-system.json`: `prefs
 - ❌ A dot is never the only severity signal.
 
 **7 · Card / KPI / tile.**
-- Shell card `.aw-content` (330 px, r18, full-bleed). App `.sky-on card` (glass `.52` + hairline). `.stat-tile` KPI with an uppercase overline and a 15 px/600 value. Day tile: transparent → `.28` hover → `.45` selected + hairline + full ink.
+- Shell card `.aw-content` (330 px, r18, full-bleed). App `.sky-on card` (glass `.64` + hairline + `.78` caption). `.stat-tile` KPI with an uppercase overline and a 15 px/600 value. Day tile: transparent → `.28` hover → `.45` selected + hairline + full ink.
 - ❌ Don't add a card background behind the chart.
 
 **8 · Data display** (in place of a table).

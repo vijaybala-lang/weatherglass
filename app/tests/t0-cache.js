@@ -346,7 +346,6 @@ try {
             ...sfBase,
             fetchedAtWallMs: beforeSpring,
             tz: { iana: 'America/Los_Angeles', utcOffsetSec: -28800, source: 'config' },
-            cityClockOffsetMs: -28800_000,
             daily: [
                 { ...sfBase.daily[0], date: '2026-03-07' },
                 { ...sfBase.daily[1], date: '2026-03-08' },
@@ -363,7 +362,7 @@ try {
         check('spring-forward DST inside cache window recomputes offset (-25200) and right clock (11:00 PDT)',
             hSpring !== null
             && hSpring.tz.utcOffsetSec === -25200
-            && hSpring.cityClockOffsetMs === -25200_000
+            && !('cityClockOffsetMs' in hSpring)
             && cityNowIso(hSpring.tz, afterSpring) === '2026-03-08T11:00'
             && cityToday(hSpring.tz, afterSpring) === '2026-03-08'
             && hSpring.daily[0].date === '2026-03-08'
@@ -379,7 +378,6 @@ try {
             ...sfBase,
             fetchedAtWallMs: beforeFall,
             tz: { iana: 'America/Los_Angeles', utcOffsetSec: -25200, source: 'config' },
-            cityClockOffsetMs: -25200_000,
             daily: [
                 { ...sfBase.daily[0], date: '2026-10-31' },
                 { ...sfBase.daily[1], date: '2026-11-01' },
@@ -391,7 +389,7 @@ try {
         check('fall-back DST inside cache window recomputes offset (-28800) and right clock (10:00 PST)',
             hFall !== null
             && hFall.tz.utcOffsetSec === -28800
-            && hFall.cityClockOffsetMs === -28800_000
+            && !('cityClockOffsetMs' in hFall)
             && cityNowIso(hFall.tz, afterFall) === '2026-11-01T10:00'
             && hFall.daily[0].date === '2026-11-01',
             JSON.stringify({ off: hFall?.tz?.utcOffsetSec, now: hFall ? cityNowIso(hFall.tz, afterFall) : null }));

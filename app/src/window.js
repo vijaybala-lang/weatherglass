@@ -101,9 +101,6 @@ class MainWindow extends Adw.ApplicationWindow {
     #pages = new Map();
     #toasts = new Map();
     #unitsAct = null;
-    #intervalAct = null;
-    #animateAct = null;
-    #skyAct = null;
     #backAct = null;
     #windowMappedMarked = false;
     #firstContentMarked = false;
@@ -628,40 +625,6 @@ class MainWindow extends Adw.ApplicationWindow {
         });
         this.add_action(this.#unitsAct);
 
-        // Deprecated v1 actions kept until integration removes shims (t1-idle.js).
-        this.#intervalAct = new Gio.SimpleAction({
-            name: 'interval',
-            parameter_type: new GLib.VariantType('s'),
-            state: new GLib.Variant('s', String(cfg.refreshMinutes)),
-        });
-        this.#intervalAct.connect('change-state', (a, v) => {
-            cfg.setRefreshMinutes(parseInt(v.get_string()[0], 10));
-            a.state = v;
-        });
-        this.add_action(this.#intervalAct);
-
-        this.#animateAct = new Gio.SimpleAction({
-            name: 'animate',
-            state: new GLib.Variant('b', cfg.animateSky || cfg.animateIcons),
-        });
-        this.#animateAct.connect('activate', a => {
-            const on = !a.state.get_boolean();
-            cfg.setAnimate(on);
-            a.state = new GLib.Variant('b', on);
-        });
-        this.add_action(this.#animateAct);
-
-        this.#skyAct = new Gio.SimpleAction({
-            name: 'sky',
-            state: new GLib.Variant('b', cfg.backdropStyle !== 'accent'),
-        });
-        this.#skyAct.connect('activate', a => {
-            const on = !a.state.get_boolean();
-            cfg.set('backdropStyle', on ? 'animated' : 'accent');
-            a.state = new GLib.Variant('b', on);
-        });
-        this.add_action(this.#skyAct);
-
         const selectCityAct = new Gio.SimpleAction({
             name: 'select-city',
             parameter_type: new GLib.VariantType('i'),
@@ -705,18 +668,6 @@ class MainWindow extends Adw.ApplicationWindow {
         const cfg = this.#bus.config;
         if (kind === 'units' && this.#unitsAct)
             this.#unitsAct.state = new GLib.Variant('s', cfg.units);
-        if ((kind === 'refreshMinutes' || kind === 'refresh') && this.#intervalAct)
-            this.#intervalAct.state = new GLib.Variant('s', String(cfg.refreshMinutes));
-        if ((kind === 'animateSky' || kind === 'animateIcons' || kind === 'animate') && this.#animateAct) {
-            const on = cfg.animateSky || cfg.animateIcons;
-            if (this.#animateAct.state.get_boolean() !== on)
-                this.#animateAct.state = new GLib.Variant('b', on);
-        }
-        if ((kind === 'backdropStyle' || kind === 'sky') && this.#skyAct) {
-            const on = cfg.backdropStyle !== 'accent';
-            if (this.#skyAct.state.get_boolean() !== on)
-                this.#skyAct.state = new GLib.Variant('b', on);
-        }
     }
 
     #showToast(opts) {

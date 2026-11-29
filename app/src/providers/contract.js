@@ -94,7 +94,6 @@ export const FORECAST_SCHEMA = 2;
  * @property {ForecastHourly} hourly
  * @property {object[]} alerts
  * @property {'ok'|'none'|'failed'} alertsCoverage
- * @property {number} [cityClockOffsetMs]
  */
 
 export const ATTRIBUTION = Object.freeze({

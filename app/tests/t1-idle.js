@@ -107,30 +107,11 @@ const result = runUiTest({
             activeProbe.paints > 0,
             `paints=${activeProbe.paints}`);
 
-        // ---- Lock 3b: win.animate action emits once & stops/resumes cleanly -
-        const animateAct = window.lookup_action('animate');
-        check('win.animate action exists', Boolean(animateAct));
-        if (animateAct) {
-            cfgEvents.length = 0;
-            animateAct.activate(null); // on -> off
-            check('win.animate toggle off emits exactly 1 config-changed',
-                cfgEvents.length === 1,
-                JSON.stringify(cfgEvents));
-            await ctx.waitMs(250);
-            check('win.animate toggle off drops live ticks and heart subscribers to 0',
-                liveTickCount() === 0 && heartSubscriberCount() === 0,
-                `liveTicks=${liveTickCount()} heart=${heartSubscriberCount()}`);
-
-            cfgEvents.length = 0;
-            animateAct.activate(null); // off -> on (without remap)
-            check('win.animate toggle on emits exactly 1 config-changed',
-                cfgEvents.length === 1,
-                JSON.stringify(cfgEvents));
-            await ctx.waitMs(250);
-            check('win.animate toggle on restores live ticks and heart subscribers without remap',
-                remapCount === 0 && liveTickCount() > 0 && heartSubscriberCount() > 0,
-                `remaps=${remapCount} liveTicks=${liveTickCount()} heart=${heartSubscriberCount()}`);
-        }
+        // ---- Deprecated v1 actions (win.animate / win.sky / win.interval) removed ---
+        check('deprecated v1 actions (animate/sky/interval) are removed from MainWindow',
+            window.lookup_action('animate') === null
+            && window.lookup_action('sky') === null
+            && window.lookup_action('interval') === null);
 
         // ---- Individual off toggles each emit once & return to zero --------
         cfgEvents.length = 0;

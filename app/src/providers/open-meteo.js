@@ -339,8 +339,6 @@ export const openMeteoAdapter = {
             hourly,
             alerts: [],
             alertsCoverage: 'none',
-            // Deprecated compatibility snapshot for legacy callers; removed by integration.
-            cityClockOffsetMs: tz.utcOffsetSec * 1000,
         };
     },
 };

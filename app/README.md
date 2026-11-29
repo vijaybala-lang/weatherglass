@@ -19,17 +19,18 @@ desktop already provides: `gjs`, GTK 4, libadwaita ≥ 1.6, libsoup 3.
   keyboard-reorder (`Alt+Up` / `Alt+Down`), and remove immediately with a 5 s
   **Undo** toast (`Adw.ToastOverlay`).
 - **Three keyless providers & 8 Open-Meteo NWP models** — choose **Open-Meteo**
-  (Best Match, ECMWF IFS, GFS, ICON, Météo-France, JMA, GEM, UKMO), **MET Norway**
+  (Best match, ECMWF IFS, ECMWF IFS 0.25°, DWD ICON, NOAA GFS, GEM global, JMA,
+  UK Met Office), **MET Norway**
   (CC BY-SA 4.0), or **NOAA National Weather Service** (US locations, with
   automatic Open-Meteo fallback and honest attribution for non-US cities).
   Weather advisories are pulled from NWS, MET Alerts, Environment Canada (ECCC),
   and MeteoAlarm.
 - **Procedural animated icons & sky backdrop** *(byte-synced with the extension)* —
-  zero bitmap weather assets. Supports all three backdrop styles (**Animated**,
-  **Solid**, **Use system theme**), 6 ground-scene thumbnails (Auto, City,
-  Countryside, Mountains, Coast, None), independent **Animate sky** and
-  **Animate icons** switches (zero idle repaints when both are off), and
-  toggleable text emboss.
+  zero bitmap weather assets. Supports all three backdrop styles (**Animated sky**,
+  **Solid wash**, **System theme**), 6 ground-scene thumbnails (Auto, Pastoral
+  hills, Cape Cod beach, Mountain chalet, Koi pond, Lotus pond), independent
+  **Animate sky** and **Animate icons** switches (zero idle repaints when both
+  are off), and toggleable text emboss.
 - **Adaptive ink & WCAG AA furniture** — open-sky text, tabs, and chart ink are
   judged as families against the composited ground (gradient + sun/moon disc +
   glass), while sky cards, sidebar, plates, and advisory slabs meet WCAG AA
@@ -38,15 +39,17 @@ desktop already provides: `gjs`, GTK 4, libadwaita ≥ 1.6, libsoup 3.
   Precipitation / Wind curves with a hover, drag, and keyboard (`Left`/`Right`/
   `Home`/`End`) crosshair readout pill, plus Rich and Gauge hourly pill strips
   with narrow 44 px steppers.
-- **8-day planner & Astronomy card** — selecting a day swaps the details section
+- **8-day planner & solar/moon tiles** — selecting a day swaps the details section
   to `<Day>'s details`, collapses current conditions to a `Now in <City>` strip,
-  and re-skins the window sky; the Astronomy card paints a live solar arc and
-  phase-accurate moon disc.
+  and re-skins the window sky; the Daylight and Moon tiles paint a live solar arc
+  and phase-accurate moon disc.
 - **Preferences (`Ctrl+,`) & responsive narrow layout** — 3-page
   `Adw.PreferencesDialog` (General, Appearance, Data + Clear cache),
   `Adw.Breakpoint` collapse at `max-width: 600sp` with 44 px Back/Menu/Close
   plates (`Alt+Left` pops back), full RTL mirroring, and a canonical keyboard
-  shortcuts dialog (`Ctrl+?`).
+  shortcuts dialog (`Ctrl+?` — covering `Ctrl+N`, `Ctrl+R`/`F5`, `Ctrl+,`,
+  `Ctrl+F`, `Ctrl+Shift+O`, `Ctrl+1..9`, `Alt+Left`, `Alt+Up`/`Down`, `Escape`,
+  and chart `Left`/`Right`/`Home`/`End`).
 - **Warm cache & graceful degradation** — `~/.cache/weatherglass/cache.json`
   paints recent forecasts immediately while refreshing in the background; failed
   refreshes keep last-good data under a stale banner, and cold failures show a
@@ -83,29 +86,29 @@ v1, atomic writes, corrupt-file backup + recovery toast):
       "latitude": 12.9716, "longitude": 77.5946, "timezone": "Asia/Kolkata" }
   ],
   "activeCityId": "…",
-  "units": "metric",
-  "hourFormat": "system",
-  "refreshMinutes": 15,
-  "provider": "open-meteo",
-  "omModel": "best_match",
-  "windyThreshold": 30,
   "autoLocation": false,
+  "units": "metric",
+  "hourFormat": "auto",
+  "refreshMinutes": 15,
+  "windyThresholdKmh": 30,
   "backdropStyle": "animated",
   "animateSky": true,
   "animateIcons": true,
-  "skyFloor": true,
+  "skyFloor": false,
   "skyFloorScene": "auto",
   "hourlyView": "chart",
-  "conditionStrip": true,
+  "conditionStrip": "icons",
+  "textEmphasis": "normal",
   "textEmboss": true,
-  "advisories": true,
+  "provider": "open-meteo",
+  "omModel": "best_match",
   "window": { "width": 1040, "height": 740, "maximized": false }
 }
 ```
 
-Forecast cache v1 lives at `~/.cache/weatherglass/cache.json` (6 h forecast TTL,
-cached NOAA NWS gridpoints, and last My Location fix; clearable in Preferences →
-Data).
+Forecast cache v1 lives at `~/.cache/weatherglass/cache.json` (48 h forecast
+TTL, cached NOAA NWS point verdicts with 7 d in-coverage / 30 d out-of-coverage
+lifetimes, and last My Location fix; clearable in Preferences → Data).
 
 ## Architecture
 
@@ -119,7 +122,7 @@ src/
 ├── hourlyzone.js    Chart / Rich / Gauge switcher, crosshair readout, narrow steppers
 ├── hourly-pills.js  Rich & Gauge hourly pill Cairo renderers
 ├── chart.js         pure paintChart() renderer + HourlyChart widget
-├── astro.js         solar arc + moon phase AstroCard
+├── astro.js         solar arc and moon phase tiles
 ├── glyph.js         GTK wrappers for byte-synced painter/sky + frame ticker
 ├── painter.js, moon.js, sky.js   byte-synced design brain from extension/
 ├── ink.js, fontname.js, tokens.js adaptive ink, desktop UI font, tokens
@@ -130,7 +133,7 @@ src/
 ├── coordinator.js   warm-cache paint + serialized multi-city refresh cycles
 ├── store.js         Config v2 JSON store (migrates v1, atomic writes)
 ├── cache.js         CacheStore v1 (forecasts, nwsPoints, myLocation)
-├── location.js      MyLocation (GeoClue → IP fallback → reverse geocode)
+├── location.js      LocationService (GeoClue → IP fallback → reverse geocode)
 ├── providers/       contract, index, open-meteo (8 models), met-norway, noaa-nws
 ├── alerts.js, geocode.js, wmo.js, almanac.js, timezone.js, format.js, weather.js
 └── http.js, clock.js, bus.js, i18n.js, startup.js
@@ -151,8 +154,8 @@ gjs -m app/tools/extract-pot.js --check # verify app/po/weatherglass.pot freshne
 python3 scripts/check-design-parity.py  # cross-product parity gate
 ```
 
-For a manual live-network smoke test against real endpoints, run
-`gjs -m app/tests/t1-live-canary.js`.
+For a report-only live-network canary against real endpoints, run
+`bash scripts/qa/app-t1.sh --live t1-live-canary.js`.
 
 ## Credits
 

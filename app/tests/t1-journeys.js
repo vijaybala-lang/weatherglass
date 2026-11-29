@@ -9,7 +9,12 @@
 //    0 repeat /points on cycle 2, HTTP 429 on US -> stale banner (no Open-Meteo fallback).
 // 4. AC-10: Every SHORTCUTS row verified (scope app via get_actions_for_accel,
 //    scope local via widget action activation & effect), Shortcuts dialog lists
-//    every row, pseudo-locale layout width check (390 & 1040), and RTL mirroring.
+//    every row, pseudo-locale layout width check (390 & 1040), and full RTL
+//    mirroring (split view, hero, chart axis, hourly pills & steppers, plates).
+// 5. Cross-feature E2E (AC-2/3/4/6/9/12): Add City (search, add, duplicate pill),
+//    Preferences (My Location @me auto-fetch, provider switch MET Norway ->
+//    Open-Meteo ecmwf_ifs), Sidebar (filter, Organize, keyboard reorder, remove
+//    + Undo), window breakpoints (390/600/1040/1440), and light/dark screenshots.
 
 import GLib from 'gi://GLib?version=2.0';
 import Gtk from 'gi://Gtk?version=4.0';
@@ -29,12 +34,16 @@ import { fmt } from '../src/i18n.js';
 import { CityPage } from '../src/citypage.js';
 import { HourlyZone } from '../src/hourlyzone.js';
 import { SidebarView } from '../src/sidebar.js';
+import { AddCityDialog } from '../src/addcity.js';
+import { MY_LOCATION_ID, IPINFO_API, REVERSE_GEOCODE_API } from '../src/location.js';
+import { chartGeometry, hourAtX } from '../src/chart.js';
 import { fmtTemp } from '../src/format.js';
 import { daySlice, cityWallMs } from '../src/timezone.js';
 
 const HERE = GLib.filename_from_uri(import.meta.url)[0].replace(/[^/]+$/, '');
 const DEF_FIX = `${HERE}fixtures/default`;
 const PROV_FIX = `${HERE}fixtures/providers`;
+const LOC_FIX = `${HERE}fixtures/location`;
 const dec = new TextDecoder();
 
 function readJson(path) {
@@ -493,7 +502,7 @@ const r5 = runUiTest({
         scDlg?.close();
         await ctx.waitFrames(2);
 
-        // 4. RTL mirroring (split view, close plate, narrow back plate)
+        // 4. RTL mirroring (split view, hero, chart axis, pills & steppers, plates)
         Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL);
         try {
             await ctx.resize(1040, 740, { settleMs: 140 });
@@ -502,11 +511,46 @@ const r5 = runUiTest({
             const sidebarRect = widgetRectInRoot(sidebar, window);
             const page = ctx.findFirst(w => w instanceof CityPage && w.get_mapped());
             const pageRect = widgetRectInRoot(page, window);
+            const heroTempLbl = ctx.findFirst(w => w.get_css_classes().includes('hero-temp'), page);
+            const heroClockLbl = ctx.findFirst(w => w.get_css_classes().includes('hero-clock'), page);
+            const tempRect = widgetRectInRoot(heroTempLbl, window);
+            const clockRect = widgetRectInRoot(heroClockLbl, window);
             check('AC-10 RTL: split view mirrors (sidebar right of page) and close plate sits top-left',
                 Boolean(closeRect) && Boolean(sidebarRect) && Boolean(pageRect)
                 && closeRect.x < window.get_width() / 2
                 && sidebarRect.x > pageRect.x,
                 JSON.stringify({ winW: window.get_width(), closeX: closeRect?.x, sideX: sidebarRect?.x, pageX: pageRect?.x }));
+
+            check('AC-10 RTL: hero mirrors (temperature right of clock)',
+                Boolean(tempRect) && Boolean(clockRect)
+                && tempRect.x > clockRect.x,
+                JSON.stringify({ tempRect, clockRect }));
+
+            // Chart axis mirroring in RTL: earlier hours sit on the right, later on the left.
+            const activeData = ctx.bus.forecasts.getState('city-blr')?.data;
+            const rtlSlice = daySlice(activeData.hourly, activeData.daily, 0, cityWallMs(activeData));
+            const rtlGeom = chartGeometry(600, 170, rtlSlice.time.length, { rtl: true });
+            const idxLeft = hourAtX(rtlGeom.plotLeft + 2, 600, rtlSlice, true);
+            const idxRight = hourAtX(rtlGeom.plotRight - 2, 600, rtlSlice, true);
+            check('AC-10 RTL: chart axis mirrors (xOf(0) > xOf(last) and left x maps to later hour)',
+                rtlGeom.xOf(0) > rtlGeom.xOf(rtlSlice.time.length - 1)
+                && idxLeft > idxRight,
+                JSON.stringify({ x0: rtlGeom.xOf(0), xEnd: rtlGeom.xOf(rtlSlice.time.length - 1), idxLeft, idxRight }));
+
+            // Hourly pills & steppers mirror in RTL (prev/Earlier on right, next/Later on left).
+            ctx.bus.config.set('hourlyView', 'rich-pills');
+            await ctx.waitFrames(3);
+            const navBtns = ctx.findWidgets(w => w.get_css_classes().includes('hour-nav') && w.get_mapped(), page);
+            const earlierBtn = navBtns.find(b => b.get_icon_name?.() === 'go-previous-symbolic');
+            const laterBtn = navBtns.find(b => b.get_icon_name?.() === 'go-next-symbolic');
+            const earlierRect = widgetRectInRoot(earlierBtn, window);
+            const laterRect = widgetRectInRoot(laterBtn, window);
+            check('AC-10 RTL: hourly pills steppers mirror (Earlier right of Later)',
+                Boolean(earlierRect) && Boolean(laterRect)
+                && earlierRect.x > laterRect.x,
+                JSON.stringify({ earlierRect, laterRect }));
+            ctx.bus.config.set('hourlyView', 'chart');
+            await ctx.waitFrames(2);
 
             await ctx.resize(390, 844, { settleMs: 140 });
             const split = ctx.findFirst(w => w instanceof Adw.NavigationSplitView);
@@ -519,6 +563,7 @@ const r5 = runUiTest({
                 JSON.stringify({ winW: window.get_width(), backRect }));
         } finally {
             Gtk.Widget.set_default_direction(Gtk.TextDirection.LTR);
+            ctx.bus.config.set('hourlyView', 'chart');
             await ctx.resize(1040, 740, { settleMs: 120 });
         }
 
@@ -549,5 +594,317 @@ const r5 = runUiTest({
     },
 });
 check('Journey 5 completed cleanly', r5.error === null && !r5.timedOut, r5.error ? String(r5.error) : '');
+
+// ============================================================================
+// JOURNEY 6 (Cross-Feature E2E): Add City, Preferences, My Location (@me),
+//           provider/model switch, sidebar management, breakpoints, screenshots
+// ============================================================================
+section('Journey 6 (Cross-Feature E2E): Add City, Prefs, @me, Provider/Model, Sidebar, Breakpoints, Matrix');
+
+const BERLIN_GEO_JSON = {
+    results: [
+        {
+            id: 2950159,
+            name: 'Berlin',
+            latitude: 52.52437,
+            longitude: 13.41053,
+            country_code: 'DE',
+            country: 'Germany',
+            admin1: 'State of Berlin',
+            timezone: 'Europe/Berlin',
+        },
+    ],
+};
+const BERLIN_FORECAST = readJson(`${DEF_FIX}/london.json`);
+BERLIN_FORECAST.timezone = 'Europe/Berlin';
+BERLIN_FORECAST.utc_offset_seconds = 3600;
+
+let holdMetFirst = false;
+const e2eRoutes = [
+    {
+        match: url => url.includes('geocoding-api.open-meteo.com/v1/search') && url.includes('berlin'),
+        json: BERLIN_GEO_JSON,
+    },
+    {
+        match: url => url.includes('api.open-meteo.com/v1/forecast') && url.includes('latitude=52.52'),
+        json: BERLIN_FORECAST,
+    },
+    {
+        match: url => holdMetFirst && url.includes('api.met.no/weatherapi/locationforecast'),
+        file: `${PROV_FIX}/met-norway/tokyo.json`,
+        hold: true,
+    },
+    {
+        match: 'api.met.no/weatherapi/locationforecast',
+        file: `${PROV_FIX}/met-norway/tokyo.json`,
+    },
+    { match: IPINFO_API, file: `${LOC_FIX}/ipinfo-sf.json` },
+    { match: REVERSE_GEOCODE_API, file: `${LOC_FIX}/reverse-geocode-sf.json` },
+    ...defaultFixtureRoutes(),
+];
+
+const r6 = runUiTest({
+    nowMs: DEFAULT_PINNED_NOW_MS,
+    routes: e2eRoutes,
+    config: {
+        version: 2,
+        cities: [CITIES[0], CITIES[2], CITIES[3]], // Bengaluru, London, Tokyo (SF not saved so @me is distinct)
+        activeCityId: 'city-blr',
+        autoLocation: false,
+        provider: 'open-meteo',
+        omModel: 'best_match',
+        animateSky: false,
+        animateIcons: false,
+    },
+    cache: { version: CACHE_VERSION, entries: {}, nwsPoints: {}, myLocation: null },
+    scenario: async ctx => {
+        const { window, bus, transport } = ctx;
+        await ctx.waitForMapped();
+        await ctx.waitForForecasts();
+        await ctx.waitFrames(3);
+
+        const sidebar = ctx.findFirst(w => w instanceof SidebarView);
+        const split = ctx.findFirst(w => w instanceof Adw.NavigationSplitView);
+
+        // ---- 1. Add City via AddCityDialog + duplicate guard ----------------
+        window.activate_action('add-city', null);
+        await ctx.waitFrames(3);
+        const addDlg = window.get_visible_dialog();
+        check('E2E Add City: win.add-city presents AddCityDialog',
+            addDlg instanceof AddCityDialog,
+            `dlg=${addDlg?.constructor?.name}`);
+        if (addDlg instanceof AddCityDialog) {
+            addDlg.searchEntry.set_text('berlin');
+            addDlg.searchEntry.emit('entry-activated');
+            await ctx.waitFor(
+                () => addDlg.resultsList.visible
+                    && ctx.findWidgets(w => w instanceof Adw.ActionRow, addDlg.resultsList).length > 0,
+                { timeoutMs: 5000, label: 'AddCity Berlin search results' });
+            const berlinRow = ctx.findFirst(w => w instanceof Adw.ActionRow, addDlg.resultsList);
+            berlinRow.activate();
+            await ctx.waitForForecasts();
+            await ctx.waitFrames(3);
+        }
+
+        const berlinCity = bus.config.cities.find(c => c.name === 'Berlin');
+        check('E2E Add City: Berlin added, activated, and forecast loaded',
+            Boolean(berlinCity)
+            && bus.config.activeCityId === berlinCity?.id
+            && Boolean(bus.forecasts.getState(berlinCity.id)?.data)
+            && Boolean(sidebar.rowFor(berlinCity.id)),
+            JSON.stringify({ id: berlinCity?.id, active: bus.config.activeCityId }));
+
+        // Re-open AddCityDialog and verify duplicate guard marks Berlin as Added
+        window.activate_action('add-city', null);
+        await ctx.waitFrames(3);
+        const addDlg2 = window.get_visible_dialog();
+        let dupMarked = false;
+        if (addDlg2 instanceof AddCityDialog) {
+            addDlg2.searchEntry.set_text('berlin');
+            addDlg2.searchEntry.emit('entry-activated');
+            await ctx.waitFor(
+                () => addDlg2.resultsList.visible
+                    && ctx.findWidgets(w => w instanceof Adw.ActionRow, addDlg2.resultsList).length > 0,
+                { timeoutMs: 5000, label: 'AddCity duplicate check' });
+            const dupRow = ctx.findFirst(w => w instanceof Adw.ActionRow, addDlg2.resultsList);
+            const addedPill = ctx.findFirst(w => w.get_css_classes().includes('added-pill'), dupRow);
+            dupMarked = Boolean(dupRow && !dupRow.get_sensitive() && addedPill);
+            addDlg2.force_close();
+            await ctx.waitFrames(2);
+        }
+        check('E2E Add City: duplicate search marks Berlin with insensitive Added pill', dupMarked);
+
+        // ---- 2. Preferences: My Location (@me) + Provider/Model switch ------
+        window.activate_action('preferences', null);
+        await ctx.waitFrames(3);
+        const prefsDlg = window.get_visible_dialog();
+        const pc = prefsDlg?.controls;
+        check('E2E Prefs: win.preferences opens Adw.PreferencesDialog',
+            prefsDlg instanceof Adw.PreferencesDialog && Boolean(pc));
+
+        if (pc) {
+            // Enable My Location -> resolves via IP + reverse geocode and auto-fetches @me
+            pc.autoLocRow.active = true;
+            await ctx.waitFor(() => {
+                const st = bus.forecasts.getState(MY_LOCATION_ID);
+                return bus.location.state.status === 'ready' && Boolean(st?.data) && !st.fetching;
+            }, { timeoutMs: 12_000, label: '@me auto-location & forecast' });
+            await ctx.waitFrames(3);
+
+            const meRow = sidebar.rowFor(MY_LOCATION_ID);
+            check('E2E My Location: enabling in Prefs pins @me and fetches forecast automatically',
+                bus.config.autoLocation === true
+                && bus.location.city()?.id === MY_LOCATION_ID
+                && Boolean(meRow)
+                && meRow.tempText !== '—',
+                JSON.stringify({ status: bus.location.state.status, temp: meRow?.tempText }));
+
+            // Switch provider to MET Norway with first response held -> loading state then MET footer
+            holdMetFirst = true;
+            pc.providerRow.selected = 1; // met-norway
+            await ctx.waitFor(() => transport.heldCount() > 0, { timeoutMs: 5000, label: 'held MET Norway fetch' });
+            await ctx.waitFrames(2);
+            const activePg = ctx.findFirst(w => w instanceof CityPage && w.city.id === bus.config.activeCityId);
+            const wentLoading = activePg?.skyView().scene === 'loading';
+            holdMetFirst = false;
+            transport.release();
+            await ctx.waitForForecasts();
+            await ctx.waitFrames(3);
+            const metFooter = ctx.findFirst(w => w.get_css_classes().includes('attribution-footer'), activePg);
+            check('E2E Provider switch: switching to MET Norway enters loading and renders MET footer',
+                wentLoading && metFooter?.label === 'Forecast by MET Norway (CC BY-SA 4.0)',
+                JSON.stringify({ wentLoading, footer: metFooter?.label }));
+
+            // Switch back to Open-Meteo with ecmwf_ifs model
+            const omModelReqsBefore = transport.requestsTo(u => u.includes('models=ecmwf_ifs')).length;
+            pc.providerRow.selected = 0; // open-meteo
+            await ctx.waitForForecasts();
+            pc.omModelRow.selected = 1; // ecmwf_ifs
+            await ctx.waitForForecasts();
+            await ctx.waitFrames(2);
+            const omModelReqsAfter = transport.requestsTo(u => u.includes('models=ecmwf_ifs')).length;
+            const omFooter = ctx.findFirst(w => w.get_css_classes().includes('attribution-footer'), activePg);
+            check('E2E Model switch: selecting ecmwf_ifs fetches model and renders Open-Meteo footer',
+                bus.config.provider === 'open-meteo'
+                && bus.config.omModel === 'ecmwf_ifs'
+                && omModelReqsAfter > omModelReqsBefore
+                && omFooter?.label?.includes('Open-Meteo.com'),
+                JSON.stringify({ reqs: omModelReqsAfter - omModelReqsBefore, footer: omFooter?.label }));
+
+            prefsDlg.force_close();
+            await ctx.waitFrames(2);
+        }
+
+        // ---- 3. Sidebar: Filter, Organize, Keyboard Reorder, Remove + Undo --
+        window.activate_action('filter', null);
+        await ctx.waitFrames(2);
+        const searchEntry = ctx.findFirst(w => w instanceof Gtk.SearchEntry, sidebar);
+        searchEntry?.set_text('Ber');
+        await ctx.waitFrames(2);
+        const berlinVis = sidebar.rowFor(berlinCity.id)?.get_mapped() === true;
+        const blrHidden = sidebar.rowFor('city-blr')?.get_mapped() === false;
+        check('E2E Sidebar filter: typing "Ber" shows Berlin and hides Bengaluru',
+            sidebar.filterText === 'Ber' && berlinVis && blrHidden,
+            `filter=${sidebar.filterText} berlinVis=${berlinVis} blrHidden=${blrHidden}`);
+        searchEntry?.set_text('');
+        window.activate_action('filter', null);
+        await ctx.waitFrames(2);
+
+        // Organize + keyboard move up/down + remove + Undo
+        window.activate_action('organize', null);
+        await ctx.waitFrames(2);
+        bus.config.setActiveCity(berlinCity.id);
+        await ctx.waitFrames(2);
+        const idxBefore = bus.config.cities.findIndex(c => c.id === berlinCity.id);
+        window.activate_action('move-city-up', null);
+        await ctx.waitFrames(2);
+        const idxUp = bus.config.cities.findIndex(c => c.id === berlinCity.id);
+        window.activate_action('move-city-down', null);
+        await ctx.waitFrames(2);
+        const idxDown = bus.config.cities.findIndex(c => c.id === berlinCity.id);
+        check('E2E Sidebar organize: move-city-up/down reorders saved city cleanly',
+            sidebar.organizing === true && idxUp === idxBefore - 1 && idxDown === idxBefore,
+            JSON.stringify({ idxBefore, idxUp, idxDown }));
+
+        const removeBtn = ctx.findFirst(
+            w => w.get_css_classes().includes('city-remove-pill'),
+            sidebar.rowFor(berlinCity.id));
+        removeBtn?.emit('clicked');
+        await ctx.waitFrames(2);
+        const removedOk = !bus.config.cityById(berlinCity.id) && bus.undo.pending;
+        bus.undo.undo();
+        await ctx.waitFrames(2);
+        const restoredIdx = bus.config.cities.findIndex(c => c.id === berlinCity.id);
+        const restoredHasData = Boolean(bus.forecasts.getState(berlinCity.id)?.data);
+        check('E2E Sidebar remove + Undo: restores Berlin at original index with cached forecast',
+            removedOk && restoredIdx === idxBefore && restoredHasData,
+            JSON.stringify({ removedOk, restoredIdx, idxBefore, restoredHasData }));
+
+        window.activate_action('organize-exit', null);
+        await ctx.waitFrames(2);
+
+        // ---- 4. Window Breakpoints + Light/Dark Screenshot Matrix (AC-6/12) -
+        const styleMgr = Adw.StyleManager.get_default();
+        const fullMatrix = GLib.getenv('WG_JOURNEY_SHOTS') === '1';
+        const bpChecks = [];
+        const shotPaths = [];
+
+        const takeShot = name => {
+            const res = ctx.screenshot(name);
+            const exists = res.ok && GLib.file_test(name, GLib.FileTest.EXISTS);
+            if (exists) shotPaths.push(name);
+            return exists;
+        };
+
+        const bpSpec = [
+            [390, 844, true, 'narrow'],
+            [600, 844, true, 'narrow'],
+            [1040, 740, false, 'medium'],
+            [1440, 900, false, 'wide'],
+        ];
+        try {
+            for (const [schemeName, scheme] of [
+                ['dark', Adw.ColorScheme.FORCE_DARK],
+                ['light', Adw.ColorScheme.FORCE_LIGHT],
+            ]) {
+                styleMgr.set_color_scheme(scheme);
+                for (const [w, h, wantCollapsed, wantTier] of bpSpec) {
+                    await ctx.resize(w, h, { settleMs: 140 });
+                    if (wantCollapsed && split) split.set_show_content(true);
+                    await ctx.waitFrames(2);
+                    if (schemeName === 'dark') {
+                        const ok = split.collapsed === wantCollapsed && bus.layout.tier === wantTier;
+                        bpChecks.push(`${w}:${ok ? 'ok' : `c=${split.collapsed}/t=${bus.layout.tier}`}`);
+                    }
+                    takeShot(`journey-forecast-${w}-${schemeName}.png`);
+                    if (fullMatrix || w === 1040) {
+                        // Day preview screen
+                        const pg = ctx.findFirst(el => el instanceof CityPage && el.city.id === bus.config.activeCityId);
+                        const tiles = ctx.findWidgets(el => el.get_css_classes().includes('day-tile'), pg);
+                        tiles[2]?.set_active(true);
+                        await ctx.waitFrames(2);
+                        takeShot(`journey-day-advisories-${w}-${schemeName}.png`);
+                        tiles[0]?.set_active(true);
+                        await ctx.waitFrames(1);
+
+                        // Organize screen
+                        if (wantCollapsed && split) split.set_show_content(false);
+                        window.activate_action('organize', null);
+                        await ctx.waitFrames(2);
+                        takeShot(`journey-organize-${w}-${schemeName}.png`);
+                        window.activate_action('organize-exit', null);
+                        await ctx.waitFrames(1);
+
+                        // Add City dialog screen
+                        window.activate_action('add-city', null);
+                        await ctx.waitFrames(2);
+                        takeShot(`journey-add-city-${w}-${schemeName}.png`);
+                        window.get_visible_dialog()?.force_close();
+                        await ctx.waitFrames(1);
+
+                        // Preferences dialog screen
+                        window.activate_action('preferences', null);
+                        await ctx.waitFrames(2);
+                        takeShot(`journey-preferences-${w}-${schemeName}.png`);
+                        window.get_visible_dialog()?.force_close();
+                        await ctx.waitFrames(1);
+                    }
+                }
+            }
+        } finally {
+            styleMgr.set_color_scheme(Adw.ColorScheme.DEFAULT);
+            await ctx.resize(1040, 740, { settleMs: 120 });
+        }
+
+        check('AC-6 breakpoints: 390/600 collapse (narrow), 1040 medium split, 1440 wide split',
+            bpChecks.length === 4 && bpChecks.every(s => s.endsWith(':ok')),
+            bpChecks.join(', '));
+        const expectedMinShots = fullMatrix ? 40 : 16;
+        check('AC-6/AC-12 screenshot matrix: PNGs captured across widths and light/dark themes',
+            shotPaths.length >= expectedMinShots,
+            `captured=${shotPaths.length} expected>=${expectedMinShots}`);
+    },
+});
+check('Journey 6 completed cleanly', r6.error === null && !r6.timedOut, r6.error ? String(r6.error) : '');
 
 finish('T1 JOURNEYS');

@@ -3,11 +3,9 @@
 // outside clock.js, glyph.js (frame heart), and the three parity-locked clones
 // (painter.js, moon.js, sky.js).
 //
-// Legacy f7f1e2f baseline files owned by downstream waves (citypage.js, window.js,
-// addcity.js) are skipped ONLY while byte-identical to their f7f1e2f blob (the
-// moment a downstream workstream touches one, enforcement turns on automatically).
-// store.js is skipped ONLY before it imports ./clock.js (Wave 0 config_schema has
-// depends_on: []). Pass --strict or --files <paths...> to enforce with zero grace.
+// All hand-written app/src modules are enforced unconditionally (zero
+// unmigrated f7f1e2f exemptions remain after Wave 3 integration). Pass
+// --files <paths...> to check a targeted subset.
 
 import GLib from 'gi://GLib?version=2.0';
 import Gio from 'gi://Gio?version=2.0';
@@ -25,11 +23,8 @@ const PERMANENT_EXEMPT = new Set([
     'app/src/sky.js',
 ]);
 
-// Exact SHA-256 of untouched f7f1e2f files owned by later workstreams.
-const UNMIGRATED_F7F1E2F_HASHES = {
-    'app/src/citypage.js': '0006e1d5aa8d8484f53abb38b2716084b6fc0b089c066a60d8789e6457004372',
-    'app/src/window.js': 'cb4dafef436ac07d95b1fab078e3108babf229955ecaa7dd9e9b0a829b0e51fa',
-};
+// All f7f1e2f baseline files have been migrated (zero exemptions remain).
+const UNMIGRATED_F7F1E2F_HASHES = {};
 
 function walkJsFiles(dirPath, out = []) {
     const dir = Gio.File.new_for_path(dirPath);
@@ -212,18 +207,10 @@ for (const absPath of targetFiles) {
     }
     const text = new TextDecoder().decode(bytes);
 
-    if (!strict && !explicitFiles) {
-        if (UNMIGRATED_F7F1E2F_HASHES[rp]) {
-            const sha = GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, bytes);
-            if (sha === UNMIGRATED_F7F1E2F_HASHES[rp]) {
-                printerr(`SKIP  ${rp} (untouched f7f1e2f baseline; enforced once edited)`);
-                continue;
-            }
-        }
-        // Wave 0 config_schema runs in parallel with foundation (depends_on: []),
-        // so store.js cannot import ./clock.js until integration.
-        if (rp === 'app/src/store.js' && !/from\s+['"]\.\/clock\.js['"]/.test(text)) {
-            printerr(`SKIP  ${rp} (pre-clock Wave 0 store.js; enforced once wired to clock.js)`);
+    if (!strict && !explicitFiles && UNMIGRATED_F7F1E2F_HASHES[rp]) {
+        const sha = GLib.compute_checksum_for_bytes(GLib.ChecksumType.SHA256, bytes);
+        if (sha === UNMIGRATED_F7F1E2F_HASHES[rp]) {
+            printerr(`SKIP  ${rp} (untouched f7f1e2f baseline; enforced once edited)`);
             continue;
         }
     }
@@ -233,5 +220,8 @@ for (const absPath of targetFiles) {
     check(`seams-lint: ${rp}`, hits.length === 0, hits.join(', '));
 }
 
+check('seams-lint has zero unmigrated f7f1e2f exemptions',
+    Object.keys(UNMIGRATED_F7F1E2F_HASHES).length === 0,
+    JSON.stringify(Object.keys(UNMIGRATED_F7F1E2F_HASHES)));
 check('seams-lint checked non-exempt app/src modules', checkedCount > 0, `checked=${checkedCount}`);
 finish('SEAMS LINT');

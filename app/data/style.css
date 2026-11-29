@@ -233,6 +233,11 @@ button.organize-active {
   margin-left: -2px;
 }
 
+.city-organize-handle:dir(rtl) {
+  margin-left: 0;
+  margin-right: -2px;
+}
+
 button.city-remove-pill {
   background: #c01c28;
   color: #ffffff;
@@ -253,6 +258,11 @@ button.city-remove-pill:active { background: #8b1725; }
   padding: 2px 14px;
   margin-left: 14px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.city-drag-ghost:dir(rtl) {
+  margin-left: 0;
+  margin-right: 14px;
 }
 
 .city-drag-ghost label {
@@ -355,6 +365,11 @@ row.entry.error .title {
   background: rgba(8, 12, 18, 0.66);
   color: #e8edf1;
   border-right: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.sky-window .sidebar-shell:dir(rtl) {
+  border-right: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 .sky-window .sidebar-toolbar {

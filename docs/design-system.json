@@ -326,7 +326,7 @@
     ],
     "typography": {
       "family": "inherited GNOME UI font: \"Adwaita Sans\" (GNOME 48+) / Cantarell (45-47); specimen stack \"Adwaita Sans\", Cantarell, \"Noto Sans\", system-ui, sans-serif",
-      "canvas_family": "Cantarell (hard-coded in extension/chart.js:136 and app/src/chart.js:52)",
+      "canvas_family": "Cantarell (hard-coded in extension/chart.js:136); standalone app resolves org.gnome.desktop.interface font-name via app/src/fontname.js (fallback Cantarell)",
       "numerals": "font-feature-settings: \"tnum\" on every figure (temps, clock, ranges)",
       "scale_app_px": {
         "display-temp": "56px / 200 / tnum (.hero-temp)",
@@ -374,7 +374,7 @@
     "elevation": {
       "0-sky": "flat ink on sky + emboss text-shadow",
       "1-glass": "alpha slab + 1px hairline (rgba(255,255,255,.12-.18))",
-      "2-plate": "glass plate .34/.52/.65 (furniture)",
+      "2-plate": "glass plate .34/.52/.65 (extension); .38/.52/.65 (app 1.0, DEC-1)",
       "3-drag": "0 6px 16px rgba(0, 0, 0, 0.45) (drag ghost only)",
       "overlay": "platform (Shell popup / Adw.Dialog) — never custom box-shadows"
     },
@@ -981,7 +981,7 @@
       "code_path": "extension/menu.js",
       "code_import": "new Gtk.Box({ css_classes: ['card', 'stat-tile'] })",
       "mobile_behavior": "Shell card is the narrow surface (330px). Stat tiles min-width 130px reflow in Gtk.FlowBox.",
-      "a11y_notes": "Over the sky: dark glass + white ink + emboss (doctrine). KPI title is uppercase 10.5px at .55 opacity: decorative label, the value carries meaning.",
+      "a11y_notes": "Over the sky: dark glass (.64) + white ink + emboss (doctrine). KPI title is uppercase 10.5px using the .78 colour token over sky cards (no widget opacity) and Adwaita dim-label when sky is off.",
       "code_paths": [
         "extension/menu.js",
         "extension/stylesheet.css",
@@ -1160,7 +1160,7 @@
       "css_class": ".sky-window .sidebar-shell, .navigation-sidebar row, .aw-panel-box",
       "code_path": "app/src/window.js",
       "code_import": "new Adw.NavigationSplitView({ sidebar, content })",
-      "mobile_behavior": "See mobile-nav (proposed breakpoint).",
+      "mobile_behavior": "See mobile-nav (collapsed split view at max-width: 600sp).",
       "a11y_notes": "Rows: glyph + name + local clock + temperature; full row is the hit target. Organize mode exposed via the menu button's organize-active state.",
       "code_paths": [
         "app/src/window.js",

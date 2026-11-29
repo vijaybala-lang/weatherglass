@@ -57,7 +57,7 @@ export function wallNaiveStamp(wallMs) {
 
 /** City wall milliseconds at UTC instant `utcMs` (read through UTC getters).
  *  Accepts an IANA string, a `{ iana, utcOffsetSec }` tz record, or a forecast
- *  object carrying `tz` (or legacy `cityClockOffsetMs`). */
+ *  object carrying `tz`. */
 export function cityWallMs(tzOrData, utcMs = clock.now()) {
     if (typeof tzOrData === 'string') {
         const off = zoneOffsetSec(tzOrData, utcMs);
@@ -70,8 +70,6 @@ export function cityWallMs(tzOrData, utcMs = clock.now()) {
     }
     if (Number.isFinite(tz?.utcOffsetSec))
         return utcMs + tz.utcOffsetSec * 1000;
-    if (Number.isFinite(tzOrData?.cityClockOffsetMs))
-        return utcMs + tzOrData.cityClockOffsetMs;
     return utcMs;
 }
 

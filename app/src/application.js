@@ -93,12 +93,11 @@ class WeatherGlassApp extends Adw.Application {
 
         // Reactive wiring on config & env changes
         this.bus.on('config-changed', kind => {
-            if (kind === 'refreshMinutes' || kind === 'refresh')
+            if (kind === 'refreshMinutes')
                 this.bus.forecasts.startPeriodic();
             if (kind === 'hourFormat')
                 this.#updateEnv(true);
-            if (kind === 'animateIcons' || kind === 'animateSky'
-                || kind === 'backdropStyle' || kind === 'animate' || kind === 'sky')
+            if (kind === 'animateIcons' || kind === 'animateSky' || kind === 'backdropStyle')
                 syncAnimations();
         });
         this.bus.on('env-changed', () => {

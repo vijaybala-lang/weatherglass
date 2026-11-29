@@ -377,7 +377,7 @@ section('Provider contract, default fixtures & schema-2 normalization');
         check(`fetchCityForecast(${city.name}) valid schema 2`,
             res.data.schema === FORECAST_SCHEMA && errs.length === 0
             && res.timezone === res.data.tz.iana
-            && res.data.cityClockOffsetMs === res.data.tz.utcOffsetSec * 1000,
+            && !('cityClockOffsetMs' in res.data),
             errs.slice(0, 3).join('; '));
     }
 

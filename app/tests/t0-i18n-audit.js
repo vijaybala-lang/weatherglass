@@ -5,8 +5,7 @@
 //   gjs -m app/tests/t0-i18n-audit.js --strict
 //     -> ENFORCING mode across all of app/src/ (exempts clones and i18n.js).
 //   gjs -m app/tests/t0-i18n-audit.js
-//     -> Wave 0/1/2 REPORT-ONLY mode across all of app/src/ (integration flips
-//        DEFAULT_ENFORCE to true once every UI file is localized).
+//     -> ENFORCING mode across all of app/src/ by default (exempts clones and i18n.js).
 
 import GLib from 'gi://GLib?version=2.0';
 import Gio from 'gi://Gio?version=2.0';

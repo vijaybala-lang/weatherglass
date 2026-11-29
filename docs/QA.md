@@ -72,12 +72,12 @@ golden lock does run, a fatal probe report or zero expanded slugs is a failure.
 | Scope | Command | Notes |
 |---|---|---|
 | Full headless T0 gate | `bash scripts/qa/app-t0.sh` | runs all 22 hermetic headless suites (isolated `HOME` / `XDG_*`, zero network) |
-| Full live-GTK4 T1 gate | `bash scripts/qa/app-t1.sh` | runs all offline live-GTK4 suites under isolated `xvfb-run` + `dbus-run-session` (`ui-integration.js`, `t1-addcity.js`, `t1-citypage.js`, `t1-hourly.js`, `t1-idle.js`, `t1-journeys.js`, `t1-prefs.js`, `t1-shell.js`, `t1-sidebar.js`) |
+| Full live-GTK4 T1 gate | `bash scripts/qa/app-t1.sh` | runs all 10 offline live-GTK4 suites under isolated `xvfb-run` + `dbus-run-session` (`ui-integration.js`, `t1-addcity.js`, `t1-citypage.js`, `t1-hourly.js`, `t1-idle.js`, `t1-journeys.js`, `t1-location-startup.js`, `t1-prefs.js`, `t1-shell.js`, `t1-sidebar.js`) |
 | Single T1 suite | `bash scripts/qa/app-t1.sh t1-prefs.js` | runs one named T1 suite in its own sandbox |
 | Unit & lock suites (`t0-*`) | `gjs -m app/tests/t0-<name>.js` | `alerts`, `almanac`, `astro`, `cache`, `chart`, `city-time`, `config`, `contrast`, `coordinator`, `fontname`, `i18n-audit`, `location`, `nws-classifier`, `providers`, `seams-lint`, `seams`, `timezone`, `undo` |
 | Headless smoke & tokens | `gjs -m app/tests/smoke.js`, `gjs -m app/tests/design-tokens.js`, `gjs -m app/tests/chart-render.js` | included in `scripts/qa/app-t0.sh` |
 | i18n POT freshness | `gjs -m app/tools/extract-pot.js --check` | verifies `app/po/weatherglass.pot` matches `app/po/POTFILES.in` |
-| Manual live network canary | `gjs -m app/tests/t1-live-canary.js` | **manual only** (excluded from `app-t1.sh`); hits live Open-Meteo, MET Norway, NOAA NWS |
+| Live network canary (report-only) | `bash scripts/qa/app-t1.sh --live t1-live-canary.js` | **report-only** (excluded from default `app-t1.sh`); boots against live providers |
 | Sky renders & paint cost | `gjs -m app/tests/sky-preview.js`, `gjs -m app/tests/perf-sky.js` | visual review (`app/tests/out/sky-*.png`) and CPU paint throughput |
 
 ### Cross-product
@@ -184,8 +184,10 @@ images and manifests that `tools/certify-pixels.py` grades.
 2. Add a city by debounced search (duplicate marked *Added* and insensitive) or
    submit-only lat/lon entry (`t1-addcity.js`); filter, Organize reorder (drag
    and `Alt+Up`/`Alt+Down`), and remove with 5 s Undo toast (`t1-sidebar.js`).
-3. My Location pinned row resolves via GeoClue → IP fallback → reverse geocode
-   and stays pinned above saved cities (`t0-location.js`, `t1-sidebar.js`).
+3. My Location pinned row resolves via GeoClue → IP fallback → reverse geocode,
+   hydrates warm on startup, fetches automatically when enabled, and stays
+   pinned above saved cities (`t0-location.js`, `t1-location-startup.js`,
+   `t1-sidebar.js`, `t1-journeys.js`).
 4. Sidebar rows show glyph, temperature, and city-local clock; switching cities
    or selecting a day tile re-targets the hourly zone, details, and window sky
    (`t1-citypage.js`).
@@ -194,7 +196,7 @@ images and manifests that `tools/certify-pixels.py` grades.
 6. Preferences dialog (`Ctrl+,`) applies provider (Open-Meteo + 8 models, MET
    Norway, NOAA NWS with non-US fallback), units, hour format, backdrop style,
    6 ground-scene thumbnails, independent sky/icon animation switches (0 idle
-   repaints when both off), text emboss, advisories, and Clear cache live and
+   repaints when both off), text emphasis/emboss, and Clear cache live and
    persists across restarts (`t1-prefs.js`, `t1-idle.js`, `t1-journeys.js`).
 7. Responsive narrow layout (`max-width: 600sp`) collapses to a list/detail
    stack with 44 px Back/Menu/Close plates, RTL mirroring, and 30 % pseudo-locale

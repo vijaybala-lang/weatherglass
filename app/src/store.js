@@ -5,7 +5,8 @@
 
 import GLib from 'gi://GLib?version=2.0';
 import Gio from 'gi://Gio?version=2.0';
-import { logw, logerr } from './weather.js';
+import { logw, logerr } from './bus.js';
+import { clock } from './clock.js';
 
 const APP_DIR = 'weatherglass';
 const FILE_NAME = 'config.json';
@@ -92,7 +93,7 @@ const textEncoder = new TextEncoder();
 const textDecoderStrict = new TextDecoder('utf-8', { fatal: true });
 
 function defaultNow() {
-    return Math.floor(GLib.get_real_time() / 1000);
+    return clock.now();
 }
 
 function defaultUuid() {
@@ -406,23 +407,6 @@ export class Config {
     get window() { return { ...this.#cfg.window }; }
     get loadNotice() { return this.#loadNotice ? { ...this.#loadNotice } : null; }
     get saveError() { return this.#saveError; }
-
-    // --- Deprecated v1 compatibility wrappers (removed in integration) -------
-    get sky() { return this.#cfg.backdropStyle !== 'accent'; }
-    get animate() { return this.#cfg.animateSky || this.#cfg.animateIcons; }
-
-    setSky(on) {
-        return this.set('backdropStyle', on ? 'animated' : 'accent');
-    }
-
-    setAnimate(on) {
-        on = !!on;
-        if (this.#cfg.animateSky === on && this.#cfg.animateIcons === on) return false;
-        this.#cfg.animateSky = on;
-        this.#cfg.animateIcons = on;
-        this.#markChanged('animate');
-        return true;
-    }
 
     // --- Generic key accessors -----------------------------------------------
     get(key) {
