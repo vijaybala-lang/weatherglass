@@ -131,6 +131,7 @@
 .aw-adv-head {
     padding: 7px 9px;
     min-height: 0;
+    border-radius: 12px;
 }
 
 .aw-adv-head-row {
@@ -689,4 +690,12 @@
 .aw-theme .aw-aqi-head:focus,
 .aw-theme .aw-adv-link:focus {
     box-shadow: inset 0 0 0 2px #99c1f1;
+}
+
+/* St skips painting inset box-shadow when a widget has a fully transparent
+ * background and no border (same workaround gnome-shell uses on .check-box:focus).
+ * Applied only to the transparent slab heads so .aw-adv-link keeps its plate. */
+.aw-adv-head:focus,
+.aw-aqi-head:focus {
+    background-color: rgba(0, 0, 0, 0.01);
 }

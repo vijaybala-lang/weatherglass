@@ -452,11 +452,26 @@ await testAsync('runtime prefs B-4: submit honors AirNow 50-mi rural NA fallback
     await h.controller.runSubmit();
 
     eq(h.ui.statusState, 'verified', 'rural Montana 50-mi fallback must verify without P-16 warning: ');
+    eq(h.ui.statusView.title, 'Key verified and saved');
+    eq(h.ui.statusView.subtitle, 'Stored in your keyring · tested just now');
     eq(h.controller.hasStoredKey, true);
     eq(h.ui.entryText, AQI_KEY_MASK);
     eq(h.rev, 1);
     eq(h.backend.items.get('airnow'), CANARY_KEYS.airnow);
     eq(calls.length, 3);
+    ok(calls[1].url.includes('distance=25') && calls[2].url.includes('distance=50'),
+        'PREF-03: rural NA probe must try distance=25 then fall back to distance=50');
+
+    // PREF-03: Test Again on rural Montana also uses the 50-mi fallback and surfaces P-15
+    reset();
+    route(c => c.url.includes('latitude=38.8951'), { status: 200, body: AN_SEA_2P });
+    route(c => c.url.includes('latitude=47.0527') && c.url.includes('distance=25'), { status: 200, body: AN_EMPTY });
+    route(c => c.url.includes('latitude=47.0527') && c.url.includes('distance=50'), { status: 200, body: AN_SEA_2P });
+    await h.controller.runTestAgain();
+    eq(h.ui.statusState, 'verified');
+    eq(h.ui.statusView.title, 'Key verified and saved');
+    eq(calls.length, 3);
+    ok(calls[1].url.includes('distance=25') && calls[2].url.includes('distance=50'));
 
     // Tokyo (outside NA box): d=25 returns [] -> no-station naming Tokyo and OpenAQ
     reset();
@@ -465,8 +480,9 @@ await testAsync('runtime prefs B-4: submit honors AirNow 50-mi rural NA fallback
     h.setCoords({ latitude: 35.6762, longitude: 139.6503 }, 'Tokyo');
     await h.controller.runTestAgain();
     eq(h.ui.statusState, 'no-station');
+    eq(h.ui.statusView.title, 'Key verified, but no station nearby');
     ok(h.ui.statusView.subtitle.includes('Tokyo') && h.ui.statusView.subtitle.includes('OpenAQ'));
-    eq(h.rev, 2);
+    eq(h.rev, 3);
     eq(calls.length, 2);
 
     // Auto-location ON: skips coverage probe entirely -> verified in 1 request
@@ -545,6 +561,8 @@ await testAsync('runtime prefs B-2: Test Again -> 401/403 keeps stored key, keep
     route(/www\.airnowapi\.org/, { status: 401, body: 'Unauthorized' });
     await h.controller.runTestAgain();
     eq(h.ui.statusState, 'invalid');
+    eq(h.ui.statusView.title, 'Invalid or inactive API key');
+    ok(h.ui.statusView.subtitle.includes('AirNow') && h.ui.statusView.subtitle.includes('not saved'));
     eq(h.ui.entryError, true);
     eq(h.rev, 0, 'G-6: revoked Test Again must not bump aqi-credentials-rev: ');
     eq(h.backend.items.get('airnow'), CANARY_KEYS.airnow, 'G-6: stored key must be kept: ');
@@ -554,7 +572,25 @@ await testAsync('runtime prefs B-2: Test Again -> 401/403 keeps stored key, keep
     eq(h.ui.removeSensitive, true, 'B-2: Remove Key must be sensitive and clickable: ');
     eq(h.ui.applyVisible, false);
 
-    // User removes the revoked key via Remove Key -> Confirm Remove without reopening Preferences
+    // PREF-07: Resubmitting a replacement key that gets 403 keeps stored key and keeps Remove Key visible
+    reset();
+    route(/www\.airnowapi\.org/, { status: 403, body: 'Forbidden' });
+    h.typeText('BAD_REPLACEMENT_KEY_403');
+    eq(h.ui.entryError, false);
+    eq(h.ui.applyVisible, true);
+    await h.controller.runSubmit();
+    eq(h.ui.statusState, 'invalid');
+    eq(h.ui.statusView.title, 'Invalid or inactive API key');
+    ok(h.ui.statusView.subtitle.includes('AirNow') && h.ui.statusView.subtitle.includes('not saved'));
+    eq(h.ui.entryError, true);
+    eq(h.rev, 0, 'PREF-07: rejected 403 resubmit must not bump aqi-credentials-rev: ');
+    eq(h.backend.items.get('airnow'), CANARY_KEYS.airnow, 'PREF-07: stored key must survive 403 resubmit: ');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.testVisible, false);
+    eq(h.ui.removeVisible, true, 'PREF-07: Remove Key must stay visible after resubmit -> 403: ');
+    eq(h.ui.removeSensitive, true, 'PREF-07: Remove Key must stay sensitive after resubmit -> 403: ');
+
+    // User removes the stored key via Remove Key -> Confirm Remove without reopening Preferences
     h.controller.requestRemove();
     eq(h.ui.confirmVisible, true);
     h.controller.cancelRemove();
@@ -593,6 +629,18 @@ await testAsync('runtime prefs B-2: Test Again and Remove Key hitting keyring er
     await h.controller.runTestAgain();
     eq(h.ui.statusState, 'verified');
     eq(h.rev, 1);
+
+    // Keyring store fails while replacing an existing stored key -> keyring state, BOTH buttons stay visible
+    h.backend.state.storeFails = true;
+    h.typeText('REPLACEMENT_VALID_KEY');
+    await h.controller.runSubmit();
+    eq(h.ui.statusState, 'keyring');
+    eq(h.controller.hasStoredKey, true);
+    eq(h.ui.testVisible, true, 'PREF-07: Test Again must stay visible after failed replacement store: ');
+    eq(h.ui.removeVisible, true, 'PREF-07: Remove Key must stay visible after failed replacement store: ');
+    eq(h.ui.removeSensitive, true);
+    eq(h.backend.items.get('openaq'), CANARY_KEYS.openaq);
+    h.backend.state.storeFails = false;
 
     // Keyring clear fails on Remove Key -> keyring state, BOTH buttons stay visible!
     h.backend.state.clearFails = true;

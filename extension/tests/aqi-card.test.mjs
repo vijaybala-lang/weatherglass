@@ -258,6 +258,25 @@ test('AQI slab literal, six contrast-tuned fills, .62 rings, emboss pin, and foc
         ok(ruleMatching(sel, focusRe), `${sel} must use inset 0 0 0 2px #99c1f1`);
 });
 
+test('VIS-05: slab head :focus rules paint inset focus ring in St without altering unfocused heads or .aw-adv-link', () => {
+    for (const sel of ['.aw-adv-head', '.aw-aqi-head']) {
+        ok(ruleMatching(sel, /border-radius:\s*12px\b/),
+            `${sel} must declare border-radius: 12px so focus ring corners match the 12px slab`);
+        ok(!ruleMatching(sel, /background-color:/),
+            `unfocused ${sel} must keep no background-color so unfocused cards stay pixel-identical`);
+    }
+
+    const paintTriggerRe = /background-color:\s*rgba\(\s*0,\s*0,\s*0,\s*0\.01\s*\)/;
+    for (const sel of ['.aw-adv-head:focus', '.aw-aqi-head:focus'])
+        ok(ruleMatching(sel, paintTriggerRe),
+            `${sel} must set non-zero alpha background-color so St paints the inset box-shadow`);
+
+    ok(!ruleMatching('.aw-adv-link:focus', paintTriggerRe),
+        '.aw-adv-link:focus must not overwrite its own background-color plate with 0.01');
+    ok(ruleMatching('.aw-adv-link', /background-color:\s*rgba\(\s*255,\s*255,\s*255,\s*0\.10\s*\)/),
+        '.aw-adv-link must keep its rgba(255, 255, 255, 0.10) plate');
+});
+
 test('stylesheet.css forbids removed v3 AQI selectors and CSS variables', () => {
     const cssClean = stripCssComments(cssRaw);
     ok(!/\.aw-aqi-c\d\b/.test(cssClean),
