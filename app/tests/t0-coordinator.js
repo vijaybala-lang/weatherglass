@@ -19,7 +19,9 @@ import {
 } from '../src/http.js';
 import { Bus } from '../src/bus.js';
 import { Config, cityKey } from '../src/store.js';
-import { MY_LOCATION_ID } from '../src/location.js';
+import {
+    MY_LOCATION_ID, LocationService, IPINFO_API, REVERSE_GEOCODE_API,
+} from '../src/location.js';
 import { ProviderError } from '../src/providers/contract.js';
 import { fetchCityForecast, classifyNwsPointsFailure } from '../src/providers/index.js';
 import { openMeteoAdapter } from '../src/providers/open-meteo.js';
@@ -955,6 +957,290 @@ try {
             bus.cache.get(MY_LOCATION_ID) === null);
 
         coord.destroy();
+        tc.clearAll();
+        resetTransport();
+        resetClock();
+    }
+
+    // -----------------------------------------------------------------------
+    section('My Location (@me): immediate fetch on enable/cold-start, relocation, mid-fetch drop, and jitter');
+
+    {
+        const t0 = MANIFEST.pinnedNowMs;
+        const tc = new TestClock(t0, { timers: 'virtual' });
+        setClock(tc);
+
+        const locDir = `${HERE}fixtures/location`;
+        const sjRaw = JSON.parse(JSON.stringify(rawSf));
+        sjRaw.latitude = 37.3382;
+        sjRaw.longitude = -121.8863;
+        sjRaw.current.temperature_2m = 24.6;
+
+        const sfRaw = JSON.parse(JSON.stringify(rawSf));
+        sfRaw.current.temperature_2m = 16.4;
+
+        // 1. Enable My Location from empty state (autoLocation: false -> true):
+        //    location-changed(ready) must kick an immediate @me forecast fetch
+        //    without any manual kick() or periodic timer.
+        const ftEnable = new FixtureTransport({
+            clock: tc,
+            routes: [
+                { match: IPINFO_API, file: `${locDir}/ipinfo-sf.json` },
+                { match: 'api.open-meteo.com/v1/forecast', json: sfRaw },
+                ...defaultFixtureRoutes(),
+            ],
+        });
+        setTransport(ftEnable);
+
+        const dir1 = mkTempDir('me-enable');
+        const bus1 = new Bus();
+        bus1.config = new Config(bus1, {
+            path: makeConfigFile(dir1, { version: 2, cities: [], activeCityId: '', autoLocation: false }),
+            now: () => tc.now(),
+        });
+        bus1.cache = new CacheStore({ path: GLib.build_filenamev([dir1, 'cache.json']) });
+        bus1.location = new LocationService(bus1, { geoclue: null });
+        const coord1 = new Forecasts(bus1);
+
+        const meUpdated = [];
+        bus1.on('forecast-updated', (id, data) => {
+            if (id === MY_LOCATION_ID) meUpdated.push(data.current.temp);
+        });
+
+        bus1.config.set('autoLocation', true);
+        await tc.advanceAsync(500);
+        await coord1.settled();
+
+        check('enabling autoLocation immediately fetches @me forecast on location-changed(ready)',
+            bus1.location.state.status === 'ready'
+            && coord1.getState(MY_LOCATION_ID).data !== null
+            && coord1.getState(MY_LOCATION_ID).source === 'network'
+            && coord1.getState(MY_LOCATION_ID).data.current.temp === 16.4
+            && meUpdated.length === 1 && meUpdated[0] === 16.4
+            && ftEnable.requestsTo('api.open-meteo.com/v1/forecast').length === 1,
+            JSON.stringify({
+                loc: bus1.location.state.status,
+                st: coord1.getState(MY_LOCATION_ID).source,
+                temp: coord1.getState(MY_LOCATION_ID).data?.current?.temp,
+                reqs: ftEnable.requestsTo('api.open-meteo.com/v1/forecast').length,
+            }));
+
+        coord1.destroy();
+        bus1.location.destroy();
+        bus1.cache.flushSync();
+        bus1.config.flushSync();
+
+        // 2. Cold start with autoLocation: true where GeoClue resolves AFTER initial kick(),
+        //    followed by minor GPS jitter (<= 0.05 deg, no refetch) and relocation (> 0.05 deg, immediate fetch).
+        const tokyoCity = {
+            id: 'tokyo', name: 'Tokyo', latitude: 35.6895, longitude: 139.6917,
+            timezone: 'Asia/Tokyo', countryCode: 'JP',
+        };
+        const ftCold = new FixtureTransport({
+            clock: tc,
+            routes: [
+                { match: url => url.includes(REVERSE_GEOCODE_API) && url.includes('latitude=37.77'), file: `${locDir}/reverse-geocode-sf.json` },
+                { match: url => url.includes(REVERSE_GEOCODE_API) && url.includes('latitude=37.78'), file: `${locDir}/reverse-geocode-sf.json` },
+                { match: url => url.includes(REVERSE_GEOCODE_API) && url.includes('latitude=37.33'), file: `${locDir}/reverse-geocode-sj.json` },
+                { match: url => url.includes('api.open-meteo.com/v1/forecast') && url.includes('latitude=37.3382'), json: sjRaw },
+                { match: url => url.includes('api.open-meteo.com/v1/forecast') && url.includes('latitude=37.7749'), json: sfRaw },
+                ...defaultFixtureRoutes(),
+            ],
+        });
+        setTransport(ftCold);
+
+        let resolveGeo = null;
+        let nextCoords = null;
+        const geoclue = {
+            locate() {
+                if (nextCoords) return Promise.resolve({ ...nextCoords });
+                return new Promise(resolve => { resolveGeo = resolve; });
+            },
+        };
+
+        const dir2 = mkTempDir('me-cold-relocate');
+        const bus2 = new Bus();
+        bus2.config = new Config(bus2, {
+            path: makeConfigFile(dir2, {
+                version: 2, cities: [tokyoCity], activeCityId: 'tokyo', autoLocation: true,
+            }),
+            now: () => tc.now(),
+        });
+        bus2.cache = new CacheStore({ path: GLib.build_filenamev([dir2, 'cache.json']) });
+        bus2.location = new LocationService(bus2, { geoclue });
+        const coord2 = new Forecasts(bus2);
+
+        // Simulate app boot: location.start() runs async while forecasts.kick() runs immediately
+        const locStartP = bus2.location.start();
+        const initKickP = coord2.kick('tokyo');
+        await tc.advanceAsync(500);
+        await initKickP;
+        check('before cold GeoClue resolves, saved city fetched and @me still absent',
+            coord2.getState('tokyo').data !== null
+            && coord2.getState(MY_LOCATION_ID).data === null
+            && ftCold.requestsTo('latitude=35.6895').length === 1);
+
+        // GeoClue resolves SF -> @me must fetch immediately without force-refetching fresh Tokyo
+        resolveGeo({ latitude: 37.7749, longitude: -122.4194 });
+        await locStartP;
+        await tc.advanceAsync(500);
+        await coord2.settled();
+        const omSfReqs = ftCold.requestsTo('api.open-meteo.com/v1/forecast')
+            .filter(r => r.url.includes('latitude=37.7749')).length;
+        const omTokyoReqs = ftCold.requestsTo('api.open-meteo.com/v1/forecast')
+            .filter(r => r.url.includes('latitude=35.6895')).length;
+        check('cold-start @me resolution triggers immediate forecast fetch without refetching fresh Tokyo',
+            coord2.getState(MY_LOCATION_ID).data?.current?.temp === 16.4
+            && coord2.getState(MY_LOCATION_ID).source === 'network'
+            && omSfReqs === 1
+            && omTokyoReqs === 1,
+            `sfReqs=${omSfReqs} tokyoReqs=${omTokyoReqs}`);
+
+        // Minor GPS jitter (0.01 deg <= 0.05 deg) keeps existing @me forecast and issues 0 new fetches
+        const reqsBeforeJitter = ftCold.requestsTo('api.open-meteo.com/v1/forecast').length;
+        nextCoords = { latitude: 37.7849, longitude: -122.4194 };
+        await bus2.location.refresh({ force: true });
+        await tc.advanceAsync(500);
+        await coord2.settled();
+        check('minor GPS jitter (<= 0.05 deg) preserves @me forecast and issues zero redundant fetches',
+            coord2.getState(MY_LOCATION_ID).data?.current?.temp === 16.4
+            && ftCold.requestsTo('api.open-meteo.com/v1/forecast').length === reqsBeforeJitter);
+
+        // Significant relocation (> 0.05 deg) to San Jose evicts SF state and fetches San Jose immediately
+        nextCoords = { latitude: 37.3382, longitude: -121.8863 };
+        await bus2.location.refresh({ force: true });
+        await tc.advanceAsync(500);
+        await coord2.settled();
+        const omSjReqs = ftCold.requestsTo('api.open-meteo.com/v1/forecast')
+            .filter(r => r.url.includes('latitude=37.3382')).length;
+        const omTokyoAfterMove = ftCold.requestsTo('api.open-meteo.com/v1/forecast')
+            .filter(r => r.url.includes('latitude=35.6895')).length;
+        check('relocation > 0.05 deg immediately fetches new @me coordinates without refetching Tokyo',
+            coord2.getState(MY_LOCATION_ID).data?.current?.temp === 24.6
+            && Math.abs(coord2.getState(MY_LOCATION_ID).data.latitude - 37.3382) < 0.01
+            && omSjReqs === 1
+            && omTokyoAfterMove === 1,
+            `temp=${coord2.getState(MY_LOCATION_ID).data?.current?.temp} sjReqs=${omSjReqs}`);
+
+        coord2.destroy();
+        bus2.location.destroy();
+        bus2.cache.flushSync();
+        bus2.config.flushSync();
+
+        // 3. Relocation > 0.05 deg while an old @me fetch is in flight drops the stale response
+        //    and immediately fetches the new coordinates.
+        const staleSfRaw = JSON.parse(JSON.stringify(rawSf));
+        staleSfRaw.current.temperature_2m = 12.3;
+        const ftMidMove = new FixtureTransport({
+            clock: tc,
+            routes: [
+                { match: url => url.includes(REVERSE_GEOCODE_API) && url.includes('latitude=37.77'), file: `${locDir}/reverse-geocode-sf.json` },
+                { match: url => url.includes(REVERSE_GEOCODE_API) && url.includes('latitude=37.33'), file: `${locDir}/reverse-geocode-sj.json` },
+                { match: url => url.includes('api.open-meteo.com/v1/forecast') && url.includes('latitude=37.7749'), json: staleSfRaw, hold: true, times: 1 },
+                { match: url => url.includes('api.open-meteo.com/v1/forecast') && url.includes('latitude=37.3382'), json: sjRaw },
+                ...defaultFixtureRoutes(),
+            ],
+        });
+        setTransport(ftMidMove);
+
+        let midCoords = { latitude: 37.7749, longitude: -122.4194 };
+        const dir3 = mkTempDir('me-mid-relocate');
+        const bus3 = new Bus();
+        bus3.config = new Config(bus3, {
+            path: makeConfigFile(dir3, { version: 2, cities: [], activeCityId: '', autoLocation: true }),
+            now: () => tc.now(),
+        });
+        bus3.cache = new CacheStore({ path: GLib.build_filenamev([dir3, 'cache.json']) });
+        bus3.location = new LocationService(bus3, {
+            geoclue: { locate: () => Promise.resolve({ ...midCoords }) },
+        });
+        const coord3 = new Forecasts(bus3);
+
+        await bus3.location.start();
+        await tc.advanceAsync(50);
+        check('initial @me SF fetch is held in flight before relocation',
+            ftMidMove.heldCount() === 1 && coord3.isFetching(MY_LOCATION_ID) === true);
+
+        // Relocate to San Jose while SF fetch is held, then release stale SF response
+        midCoords = { latitude: 37.3382, longitude: -121.8863 };
+        await bus3.location.refresh({ force: true });
+        ftMidMove.release();
+        await tc.advanceAsync(1000);
+        await coord3.settled();
+
+        check('relocating @me mid-fetch drops stale SF result (12.3) and serves San Jose (24.6)',
+            coord3.getState(MY_LOCATION_ID).data?.current?.temp === 24.6
+            && Math.abs(coord3.getState(MY_LOCATION_ID).data.latitude - 37.3382) < 0.01
+            && bus3.cache.get(MY_LOCATION_ID)?.data?.current?.temp === 24.6,
+            `temp=${coord3.getState(MY_LOCATION_ID).data?.current?.temp}`);
+
+        // 4. Non-moved @me with usable cache hydrates immediately while background refresh is held
+        const ftHydrate = new FixtureTransport({
+            clock: tc,
+            routes: [
+                { match: url => url.includes('api.open-meteo.com/v1/forecast'), json: sfRaw, hold: true },
+                ...defaultFixtureRoutes({ hold: true }),
+            ],
+        });
+        setTransport(ftHydrate);
+
+        const dir4 = mkTempDir('me-hydrate-on-ready');
+        const bus4 = new Bus();
+        bus4.config = new Config(bus4, {
+            path: makeConfigFile(dir4, { version: 2, cities: [], activeCityId: '', autoLocation: true }),
+            now: () => tc.now(),
+        });
+        bus4.cache = new CacheStore({ path: GLib.build_filenamev([dir4, 'cache.json']) });
+        const sfCachedData = openMeteoAdapter.parse(sfRaw, {
+            latitude: 37.7749, longitude: -122.4194,
+            tz: { iana: 'America/Los_Angeles', source: 'ip' }, nowMs: tc.now() - 300_000,
+        });
+        bus4.cache.put(MY_LOCATION_ID, {
+            requestedProvider: 'open-meteo', requestedOmModel: 'best_match',
+            servedProvider: 'open-meteo', servedOmModel: 'best_match',
+            providerFallback: false, modelFallback: false, nwsOutOfCoverage: false,
+            cityKey: cityKey(37.7749, -122.4194),
+            fetchedAtWallMs: tc.now() - 300_000,
+            data: sfCachedData,
+        });
+        const sfFix = {
+            latitude: 37.7749, longitude: -122.4194,
+            name: 'San Francisco', countryCode: 'US', timezone: 'America/Los_Angeles', source: 'ip',
+        };
+        bus4.location = {
+            city: () => ({ id: MY_LOCATION_ID, pinned: true, ...sfFix }),
+        };
+        const coord4 = new Forecasts(bus4);
+        const hydrateNotifs = [];
+        bus4.on('forecast-updated', (id, d) => { if (id === MY_LOCATION_ID) hydrateNotifs.push(d); });
+
+        bus4.emit('location-changed', { status: 'ready', fix: sfFix, error: null });
+        await tc.advanceAsync(50);
+
+        check('non-moved @me location-changed hydrates usable cache immediately and starts background refresh',
+            coord4.getState(MY_LOCATION_ID).source === 'cache'
+            && coord4.getState(MY_LOCATION_ID).data !== null
+            && hydrateNotifs.length === 1
+            && ftHydrate.heldCount() >= 1
+            && ftHydrate.resolvedCount() === 0,
+            `src=${coord4.getState(MY_LOCATION_ID).source} notifs=${hydrateNotifs.length} held=${ftHydrate.heldCount()} resolved=${ftHydrate.resolvedCount()}`);
+
+        ftHydrate.release();
+        await tc.advanceAsync(50);
+        ftHydrate.release();
+        await tc.advanceAsync(500);
+        await coord4.settled();
+        check('held background refresh after @me cache hydration upgrades to source:network',
+            coord4.getState(MY_LOCATION_ID).source === 'network' && hydrateNotifs.length === 2);
+
+        coord3.destroy();
+        bus3.location.destroy();
+        bus3.cache.flushSync();
+        bus3.config.flushSync();
+        coord4.destroy();
+        bus4.cache.flushSync();
+        bus4.config.flushSync();
+
         tc.clearAll();
         resetTransport();
         resetClock();

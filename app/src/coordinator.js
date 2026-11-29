@@ -81,7 +81,13 @@ export class Forecasts {
                 fetching: false,
             };
         }
-        return { ...hit };
+        return {
+            data: hit.data,
+            error: hit.error,
+            at: hit.at,
+            source: hit.source,
+            fetching: hit.fetching,
+        };
     }
 
     isFetching(cityId) {
@@ -247,11 +253,35 @@ export class Forecasts {
         }
         if (locState?.status === 'ready' && locState.fix) {
             const cur = this.#state.get(MY_LOCATION_ID);
-            if (cur?.data) {
-                const dLat = Math.abs(cur.data.latitude - locState.fix.latitude);
-                const dLon = Math.abs(cur.data.longitude - locState.fix.longitude);
-                if (dLat > MY_LOCATION_MAX_DELTA_DEG || dLon > MY_LOCATION_MAX_DELTA_DEG)
+            const prevCoords = cur?.data ?? cur?.coords ?? null;
+            let moved = false;
+            if (prevCoords) {
+                const dLat = Math.abs(prevCoords.latitude - locState.fix.latitude);
+                const dLon = Math.abs(prevCoords.longitude - locState.fix.longitude);
+                if (dLat > MY_LOCATION_MAX_DELTA_DEG || dLon > MY_LOCATION_MAX_DELTA_DEG) {
                     this.#state.delete(MY_LOCATION_ID);
+                    moved = true;
+                }
+            }
+
+            const me = this.#myLocationCity();
+            if (!me) return;
+
+            const after = this.#state.get(MY_LOCATION_ID);
+            if (!after?.data) {
+                if (!moved && this.#hydrateCityFromCache(me, {
+                    nowMs: clock.now(),
+                    provider: this.#bus.config?.provider ?? 'open-meteo',
+                    omModel: this.#bus.config?.omModel ?? 'best_match',
+                })) {
+                    const hydrated = this.#state.get(MY_LOCATION_ID)?.data;
+                    if (hydrated)
+                        this.#bus.emit('forecast-updated', MY_LOCATION_ID, hydrated);
+                }
+                if (!after?.fetching || moved) {
+                    void this.kick(MY_LOCATION_ID).catch(err =>
+                        logw(`my-location fetch kick failed: ${err?.message ?? err}`));
+                }
             }
         }
     }
@@ -496,7 +526,10 @@ export class Forecasts {
                         needStagger = false;
                     }
 
-                    this.#state.set(city.id, { ...state, fetching: true });
+                    const nextState = { ...state, fetching: true };
+                    if (city.id === MY_LOCATION_ID)
+                        nextState.coords = { latitude: city.latitude, longitude: city.longitude };
+                    this.#state.set(city.id, nextState);
                     this.#bus.emit('forecast-status', city.id, true);
 
                     const res = await this.#fetchOne(city, gen);
@@ -551,6 +584,20 @@ export class Forecasts {
             this.#bus.emit('forecast-status', city.id, false);
     }
 
+    #isStaleCityFetch(city, gen) {
+        if (gen !== this.#generation || !this.#hasCity(city.id))
+            return true;
+        if (city.id === MY_LOCATION_ID) {
+            const curMe = this.#myLocationCity();
+            if (!curMe
+                || Math.abs(curMe.latitude - city.latitude) > MY_LOCATION_MAX_DELTA_DEG
+                || Math.abs(curMe.longitude - city.longitude) > MY_LOCATION_MAX_DELTA_DEG) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     async #fetchOne(city, gen) {
         const provider = this.#bus.config?.provider ?? 'open-meteo';
         const omModel = this.#bus.config?.omModel ?? 'best_match';
@@ -569,8 +616,9 @@ export class Forecasts {
                 nwsPoint,
             });
 
-            // Drop stale results from before invalidateAll() or for a removed city.
-            if (gen !== this.#generation || !this.#hasCity(city.id))
+            // Drop stale results from before invalidateAll(), for a removed city,
+            // or for a relocated @me fix (> 0.05 deg).
+            if (this.#isStaleCityFetch(city, gen))
                 return { ok: false, stale: true };
 
             const data = res.data;
@@ -636,7 +684,7 @@ export class Forecasts {
             this.#bus.emit('forecast-status', city.id, false);
             return { ok: true, stale: false };
         } catch (err) {
-            if (gen !== this.#generation || !this.#hasCity(city.id))
+            if (this.#isStaleCityFetch(city, gen))
                 return { ok: false, stale: true };
 
             // Drop a cached 'in' NWS point record if a gridpoint answered 404.

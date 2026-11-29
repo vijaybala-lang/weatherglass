@@ -388,8 +388,10 @@ if window_size:
     cfg["window"]["width"] = w
     cfg["window"]["height"] = h
 
-# Ensure activeCityId matches an existing city when cities is non-empty.
-if cfg["cities"]:
+# Ensure activeCityId matches an existing city (or '@me' when autoLocation is enabled).
+if cfg["activeCityId"] == "@me" and cfg["autoLocation"]:
+    pass
+elif cfg["cities"]:
     ids = [c.get("id") for c in cfg["cities"]]
     if cfg["activeCityId"] not in ids:
         cfg["activeCityId"] = ids[0]

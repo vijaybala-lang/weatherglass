@@ -4,6 +4,7 @@
 // (blob 1ecc5b529a657e76db7be5fc72e586a5d88e526e).
 
 import GLib from 'gi://GLib?version=2.0';
+import Gio from 'gi://Gio?version=2.0';
 import { httpGetJson } from './http.js';
 import { clock } from './clock.js';
 import { logw } from './bus.js';
@@ -132,57 +133,113 @@ function coordsFromCacheEntry(entry) {
     return null;
 }
 
+/** Run one GeoClue2 Simple probe against an injected or imported `Geoclue`
+ *  namespace, honoring `timeoutMs` (via S2 `clock`) and `cancellable`, and
+ *  always cancelling `init_async` and disconnecting `notify::location` on
+ *  settle, timeout, or abort. */
+export function locateWithGeoclue(Geoclue, { desktopId, timeoutMs, cancellable = null } = {}) {
+    if (cancellable?.is_cancelled?.())
+        return Promise.reject(new Error('location probe cancelled'));
+
+    const simple = new Geoclue.Simple({
+        desktopId,
+        accuracyLevel: Geoclue.AccuracyLevel.EXACT,
+    });
+    const innerCancellable = new Gio.Cancellable();
+
+    return new Promise((resolve, reject) => {
+        let sigId = 0;
+        let timerId = 0;
+        let cancelId = 0;
+        let inCancelCb = false;
+        let done = false;
+
+        const finish = fn => {
+            if (done) return;
+            done = true;
+            if (timerId) {
+                clock.clearTimeout(timerId);
+                timerId = 0;
+            }
+            if (sigId) {
+                try { simple.disconnect(sigId); } catch {}
+                sigId = 0;
+            }
+            if (cancelId) {
+                const id = cancelId;
+                cancelId = 0;
+                if (!inCancelCb) {
+                    try { cancellable?.disconnect?.(id); } catch {}
+                }
+            }
+            fn();
+        };
+
+        if (cancellable && typeof cancellable.connect === 'function') {
+            cancelId = cancellable.connect(() => {
+                inCancelCb = true;
+                try {
+                    if (!innerCancellable.is_cancelled())
+                        innerCancellable.cancel();
+                    finish(() => reject(new Error('location probe cancelled')));
+                } finally {
+                    inCancelCb = false;
+                }
+            });
+            if (done) return;
+        }
+
+        if (Number.isFinite(timeoutMs) && timeoutMs >= 0) {
+            timerId = clock.setTimeout(timeoutMs, () => {
+                timerId = 0;
+                if (!innerCancellable.is_cancelled())
+                    innerCancellable.cancel();
+                finish(() => reject(new Error(`no fix within ${timeoutMs}ms`)));
+            });
+        }
+
+        simple.init_async(GLib.PRIORITY_DEFAULT, innerCancellable, (client, res) => {
+            let location = null;
+            try {
+                client.init_finish(res);
+                if (done) return;
+                location = client.get_location();
+            } catch (err) {
+                finish(() => reject(new Error(`access denied (${err.message})`)));
+                return;
+            }
+            const take = loc => {
+                if (!loc || !isValidLatLon(loc.latitude, loc.longitude)) {
+                    finish(() => reject(new Error('invalid GeoClue location')));
+                    return;
+                }
+                finish(() => resolve({
+                    latitude: loc.latitude,
+                    longitude: loc.longitude,
+                }));
+            };
+            if (location) {
+                take(location);
+            } else {
+                sigId = client.connect('notify::location', c => {
+                    const next = c.get_location();
+                    if (next) take(next);
+                });
+            }
+        });
+    });
+}
+
 /** Default production GeoClue2 bridge. Dynamically imports gi://Geoclue so
  *  tests and headless environments without the typelib never fail at import time. */
 export const defaultGeoclue = {
-    async locate({ desktopId, timeoutMs }) {
-        void timeoutMs;
+    async locate({ desktopId, timeoutMs, cancellable = null }) {
+        if (cancellable?.is_cancelled?.())
+            throw new Error('location probe cancelled');
         const { default: Geoclue } = await import('gi://Geoclue');
-        const simple = new Geoclue.Simple({
-            desktopId,
-            accuracyLevel: Geoclue.AccuracyLevel.EXACT,
-        });
-        return new Promise((resolve, reject) => {
-            let sigId = 0;
-            let done = false;
-            const finish = fn => {
-                if (done) return;
-                done = true;
-                if (sigId) {
-                    try { simple.disconnect(sigId); } catch {}
-                    sigId = 0;
-                }
-                fn();
-            };
-            simple.init_async(GLib.PRIORITY_DEFAULT, null, (client, res) => {
-                let location = null;
-                try {
-                    client.init_finish(res);
-                    location = client.get_location();
-                } catch (err) {
-                    finish(() => reject(new Error(`access denied (${err.message})`)));
-                    return;
-                }
-                const take = loc => {
-                    if (!loc || !isValidLatLon(loc.latitude, loc.longitude)) {
-                        finish(() => reject(new Error('invalid GeoClue location')));
-                        return;
-                    }
-                    finish(() => resolve({
-                        latitude: loc.latitude,
-                        longitude: loc.longitude,
-                    }));
-                };
-                if (location) {
-                    take(location);
-                } else {
-                    sigId = client.connect('notify::location', c => {
-                        const next = c.get_location();
-                        if (next) take(next);
-                    });
-                }
-            });
-        });
+        if (cancellable?.is_cancelled?.())
+            throw new Error('location probe cancelled');
+        return locateWithGeoclue(Geoclue, { desktopId, timeoutMs, cancellable });
     },
 };
 
@@ -276,6 +333,21 @@ export class LocationService {
             this.#emitChanged();
     }
 
+    /** Synchronously load a cached fix into state before UI construction without
+     *  emitting events or starting GeoClue/IP probes (design-doc.md §§2.3, 4.8).
+     *  Returns true iff a cached fix is loaded and available via city(). */
+    hydrateFromCache() {
+        if (!this.#isEnabled())
+            return false;
+        if (this.#state.status === 'ready' && this.#state.fix)
+            return true;
+        const cached = sanitizeCachedFix(this.#bus?.cache?.getMyLocation?.());
+        if (!cached)
+            return false;
+        this.#state = { status: 'ready', fix: cached, error: null };
+        return true;
+    }
+
     start() {
         if (!this.#isEnabled())
             return Promise.resolve(this.state);
@@ -285,10 +357,14 @@ export class LocationService {
         this.#started = true;
 
         // Warm start: publish cached fix immediately as 'ready', then refresh.
-        const cached = sanitizeCachedFix(this.#bus?.cache?.getMyLocation?.());
-        if (cached) {
-            this.#state = { status: 'ready', fix: cached, error: null };
-            this.#emitChanged();
+        // If hydrateFromCache() already loaded the cached fix before UI boot,
+        // skip the redundant emit while still refreshing in the background.
+        if (this.#state.status !== 'ready' || !this.#state.fix) {
+            const cached = sanitizeCachedFix(this.#bus?.cache?.getMyLocation?.());
+            if (cached) {
+                this.#state = { status: 'ready', fix: cached, error: null };
+                this.#emitChanged();
+            }
         }
 
         return this.refresh({ force: false });
@@ -376,6 +452,7 @@ export class LocationService {
             return Promise.reject(new Error('GeoClue unavailable'));
 
         const timeoutMs = Math.max(0, Math.round(this.#timeoutSec * 1000));
+        const cancellable = new Gio.Cancellable();
         return new Promise((resolve, reject) => {
             let settled = false;
             let timerId = 0;
@@ -394,6 +471,8 @@ export class LocationService {
                 if (settled) return;
                 settled = true;
                 cleanup();
+                if (!ok && !cancellable.is_cancelled())
+                    cancellable.cancel();
                 if (ok) resolve(val);
                 else reject(val);
             };
@@ -413,6 +492,7 @@ export class LocationService {
                 locatePromise = Promise.resolve(this.#geoclue.locate({
                     desktopId: this.#desktopId,
                     timeoutMs,
+                    cancellable,
                 }));
             } catch (err) {
                 finish(false, err instanceof Error ? err : new Error(String(err)));

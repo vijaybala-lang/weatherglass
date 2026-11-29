@@ -372,6 +372,12 @@ ENV_CMD=(
     "WG_WINDOW_HEIGHT=$WIN_H"
     "WG_THEME=$THEME"
 )
+if [ "$SIZE_EXPLICIT" -eq 1 ] || [ ! -f "$SEEDED_CFG" ]; then
+    ENV_CMD+=(
+        "WEATHERGLASS_WIDTH=$WIN_W"
+        "WEATHERGLASS_HEIGHT=$WIN_H"
+    )
+fi
 for kv in "${EXTRA_ENV[@]}"; do
     ENV_CMD+=("$kv")
 done

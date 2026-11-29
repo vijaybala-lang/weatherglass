@@ -68,8 +68,9 @@ class WeatherGlassApp extends Adw.Application {
         this.bus.cache = new CacheStore();
         this.bus.cache.load();
 
-        // 5. LocationService
+        // 5. LocationService + synchronous cache hydration (before forecasts & window)
         this.bus.location = new LocationService(this.bus);
+        this.bus.location.hydrateFromCache();
 
         // 6. Forecasts + hydrateFromCache (before window construction)
         this.bus.forecasts = new Forecasts(this.bus);

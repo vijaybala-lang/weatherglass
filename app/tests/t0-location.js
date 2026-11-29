@@ -23,6 +23,7 @@ import {
     IPAPI_API,
     REVERSE_GEOCODE_API,
     LocationService,
+    locateWithGeoclue,
     fixFromIp,
     cityFromReverseGeocode,
     geoRetryDelaySec,
@@ -38,9 +39,15 @@ const MANIFEST = JSON.parse(
     new TextDecoder().decode(GLib.file_get_contents(`${LOC_FIXTURES}/MANIFEST.json`)[1]));
 const PINNED_NOW_MS = MANIFEST.pinnedNowMs;
 
+// Isolate XDG_CONFIG_HOME and XDG_CACHE_HOME immediately so standalone invocations
+// can never read or mutate the host user's ~/.config or ~/.cache.
+const rootTmp = GLib.dir_make_tmp('wg-t0-loc-root-XXXXXX');
+GLib.setenv('XDG_CONFIG_HOME', GLib.build_filenamev([rootTmp, 'xdg-cfg']), true);
+GLib.setenv('XDG_CACHE_HOME', GLib.build_filenamev([rootTmp, 'xdg-cache']), true);
+
 function mkTempConfigPath(tag) {
     const dir = GLib.build_filenamev([
-        GLib.get_tmp_dir(),
+        rootTmp,
         `wg-t0-loc-${tag}-${GLib.uuid_string_random()}`,
     ]);
     GLib.mkdir_with_parents(dir, 0o700);
@@ -84,6 +91,7 @@ async function flushMicrotasks(turns = 16) {
         await Promise.resolve();
 }
 
+try {
 // ---------------------------------------------------------------------------
 section('Ported pure helpers: fixFromIp, cityFromReverseGeocode, geoRetryDelaySec, fixMoved');
 
@@ -894,6 +902,239 @@ section('Contract: IP timezone handoff to fetchCityForecast (MET Norway +05:45)'
     loc.destroy();
 }
 
-resetTransport();
-resetClock();
+// ---------------------------------------------------------------------------
+section('Synchronous hydrateFromCache() for warm startup ordering (B8)');
+
+{
+    // 1. autoLocation: false -> hydrateFromCache() returns false and keeps state off
+    const hOff = makeHarness({ autoLocation: false });
+    hOff.bus.cache.setMyLocation({
+        latitude: 37.7749, longitude: -122.4194,
+        name: 'San Francisco', countryCode: 'US',
+        timezone: 'America/Los_Angeles', source: 'ip',
+    });
+    const locOff = new LocationService(hOff.bus, { geoclue: null });
+    check('hydrateFromCache() returns false when autoLocation is disabled',
+        locOff.hydrateFromCache() === false
+        && locOff.state.status === 'off'
+        && locOff.city() === null
+        && hOff.events.length === 0);
+    locOff.destroy();
+
+    // 2. autoLocation: true with empty cache -> returns false and stays off until start()
+    const hEmpty = makeHarness({ autoLocation: true });
+    const locEmpty = new LocationService(hEmpty.bus, { geoclue: null });
+    check('hydrateFromCache() returns false when cache has no myLocation',
+        locEmpty.hydrateFromCache() === false
+        && locEmpty.state.status === 'off'
+        && locEmpty.city() === null
+        && hEmpty.events.length === 0);
+    locEmpty.destroy();
+
+    // 3. autoLocation: true with cached fix -> hydrates synchronously with 0 events & 0 probes,
+    //    and subsequent start() refreshes in background without emitting a duplicate cached event.
+    const { tc, ft, bus, events } = makeHarness({
+        autoLocation: true,
+        routes: [
+            { match: REVERSE_GEOCODE_API, file: 'reverse-geocode-sj.json' },
+        ],
+    });
+    bus.cache.setMyLocation({
+        latitude: 37.7749, longitude: -122.4194,
+        name: 'San Francisco', countryCode: 'US',
+        timezone: 'America/Los_Angeles', source: 'ip',
+    });
+    let geoCalls = 0;
+    let resolveGeo = null;
+    const geoclue = {
+        locate() {
+            geoCalls++;
+            return new Promise(resolve => { resolveGeo = resolve; });
+        },
+    };
+    const loc = new LocationService(bus, { geoclue });
+    const hydrated = loc.hydrateFromCache();
+
+    check('hydrateFromCache() synchronously populates ready state and city() with 0 events and 0 probes',
+        hydrated === true
+        && loc.state.status === 'ready'
+        && loc.city()?.id === MY_LOCATION_ID
+        && loc.city()?.name === 'San Francisco'
+        && events.length === 0
+        && geoCalls === 0
+        && ft.log.length === 0
+        && tc.pendingTimers() === 0);
+
+    // start() kicks background refresh without re-emitting the already-hydrated fix
+    const startP = loc.start();
+    await flushMicrotasks();
+    check('start() after hydrateFromCache() skips duplicate emit while probing in background',
+        events.length === 0
+        && loc.state.status === 'ready'
+        && loc.city()?.name === 'San Francisco'
+        && geoCalls === 1);
+
+    resolveGeo({ latitude: 37.3382, longitude: -121.8863 });
+    await startP;
+    check('background refresh after hydrateFromCache() emits updated fix once resolved',
+        events.length === 1
+        && events[0].status === 'ready'
+        && events[0].fix.name === 'San Jose'
+        && loc.city()?.name === 'San Jose'
+        && tc.pendingTimers() === 0);
+
+    loc.destroy();
+}
+
+// ---------------------------------------------------------------------------
+section('GeoClue timeoutMs, Gio.Cancellable, and notify::location cleanup (N1)');
+
+{
+    const tc = new TestClock(PINNED_NOW_MS, { timers: 'virtual' });
+    setClock(tc);
+
+    function makeFakeGeoclueModule() {
+        const instances = [];
+        class FakeSimple {
+            constructor(opts) {
+                this.opts = opts;
+                this.initCancellable = null;
+                this.initCallback = null;
+                this.location = null;
+                this.nextSigId = 1;
+                this.handlers = new Map();
+                this.connectCount = 0;
+                this.disconnectCount = 0;
+                instances.push(this);
+            }
+            init_async(_prio, cancellable, cb) {
+                this.initCancellable = cancellable;
+                this.initCallback = cb;
+            }
+            init_finish(res) {
+                if (res?.error) throw res.error;
+            }
+            get_location() {
+                return this.location;
+            }
+            connect(sig, cb) {
+                this.connectCount++;
+                const id = this.nextSigId++;
+                this.handlers.set(id, { sig, cb });
+                return id;
+            }
+            disconnect(id) {
+                if (this.handlers.delete(id))
+                    this.disconnectCount++;
+            }
+            emitLocation(loc) {
+                this.location = loc;
+                for (const { sig, cb } of [...this.handlers.values()]) {
+                    if (sig === 'notify::location')
+                        cb(this);
+                }
+            }
+        }
+        return {
+            instances,
+            Geoclue: {
+                AccuracyLevel: { EXACT: 8 },
+                Simple: FakeSimple,
+            },
+        };
+    }
+
+    // 1. Timeout during init_async cancels inner cancellable & ignores late init_async completion
+    {
+        const fake = makeFakeGeoclueModule();
+        let caught = null;
+        const p = locateWithGeoclue(fake.Geoclue, { desktopId: DEFAULT_DESKTOP_ID, timeoutMs: 5000 })
+            .catch(err => { caught = err; });
+        const inst = fake.instances[0];
+        check('locateWithGeoclue passes a Gio.Cancellable to init_async and arms 1 timer',
+            inst.initCancellable instanceof Gio.Cancellable
+            && !inst.initCancellable.is_cancelled()
+            && tc.pendingTimers() === 1);
+
+        await tc.advanceAsync(5000);
+        await p;
+        // Simulate late init_async callback arriving after timeout
+        inst.initCallback(inst, {});
+        check('timeout during init_async cancels cancellable, rejects, drains timers, and ignores late callback',
+            caught instanceof Error && /no fix within 5000ms/.test(caught.message)
+            && inst.initCancellable.is_cancelled()
+            && inst.connectCount === 0
+            && inst.handlers.size === 0
+            && tc.pendingTimers() === 0);
+    }
+
+    // 2. Timeout while waiting on notify::location disconnects signal cleanly
+    {
+        const fake = makeFakeGeoclueModule();
+        let caught = null;
+        const p = locateWithGeoclue(fake.Geoclue, { desktopId: DEFAULT_DESKTOP_ID, timeoutMs: 5000 })
+            .catch(err => { caught = err; });
+        const inst = fake.instances[0];
+        inst.initCallback(inst, {}); // no location yet -> connects notify::location
+        check('waiting for notify::location connects exactly 1 signal handler',
+            inst.connectCount === 1 && inst.handlers.size === 1);
+
+        await tc.advanceAsync(5000);
+        await p;
+        check('timeout while waiting on notify::location disconnects signal handler and drains timers',
+            caught instanceof Error && /no fix within 5000ms/.test(caught.message)
+            && inst.handlers.size === 0
+            && inst.disconnectCount === 1
+            && tc.pendingTimers() === 0);
+    }
+
+    // 3. External cancellable (LocationService mid-flight abort) disconnects notify::location immediately
+    {
+        const fake = makeFakeGeoclueModule();
+        const { tc: tc2, bus } = makeHarness({ autoLocation: true });
+        const loc = new LocationService(bus, {
+            geoclue: {
+                locate: opts => locateWithGeoclue(fake.Geoclue, opts),
+            },
+        });
+        const startP = loc.start();
+        await flushMicrotasks();
+        const inst = fake.instances[0];
+        inst.initCallback(inst, {}); // connected notify::location
+        check('LocationService + locateWithGeoclue waiting on notify::location has active handler',
+            inst.handlers.size === 1);
+
+        loc.stop();
+        await startP;
+        await flushMicrotasks();
+        check('LocationService.stop() cancels probe, disconnects notify::location, and drains all timers',
+            inst.initCancellable.is_cancelled()
+            && inst.handlers.size === 0
+            && inst.disconnectCount === 1
+            && tc2.pendingTimers() === 0);
+        loc.destroy();
+    }
+
+    // 4. Delayed notify::location resolution disconnects handler and clears timeout
+    {
+        const tc3 = new TestClock(PINNED_NOW_MS, { timers: 'virtual' });
+        setClock(tc3);
+        const fake = makeFakeGeoclueModule();
+        const p = locateWithGeoclue(fake.Geoclue, { desktopId: DEFAULT_DESKTOP_ID, timeoutMs: 5000 });
+        const inst = fake.instances[0];
+        inst.initCallback(inst, {});
+        inst.emitLocation({ latitude: 37.7749, longitude: -122.4194 });
+        const coords = await p;
+        check('notify::location delivery resolves coords, disconnects signal, and clears timer',
+            coords.latitude === 37.7749 && coords.longitude === -122.4194
+            && inst.handlers.size === 0 && inst.disconnectCount === 1
+            && tc3.pendingTimers() === 0);
+    }
+}
+} finally {
+    resetTransport();
+    resetClock();
+    rmrf(rootTmp);
+}
+
 finish('LOCATION');

@@ -4,6 +4,7 @@
 // stubs (cache/location), mechanical coordinator, and weather.js facade parity.
 
 import GLib from 'gi://GLib?version=2.0';
+import Gio from 'gi://Gio?version=2.0';
 import { section, check, finish } from './lib/harness.js';
 import { FixtureTransport, defaultFixtureRoutes } from './lib/fixture-transport.js';
 import { TestClock } from './lib/fake-clock.js';
@@ -39,6 +40,32 @@ const FIXTURES_DIR = `${HERE}fixtures/default`;
 const MANIFEST = JSON.parse(
     new TextDecoder().decode(GLib.file_get_contents(`${FIXTURES_DIR}/MANIFEST.json`)[1]));
 
+// Isolate XDG_CONFIG_HOME and XDG_CACHE_HOME immediately so standalone invocations
+// can never read or mutate the host user's ~/.config or ~/.cache.
+const rootTmp = GLib.dir_make_tmp('wg-t0-seams-XXXXXX');
+const xdgCacheTmp = GLib.build_filenamev([rootTmp, 'xdg-cache']);
+GLib.setenv('XDG_CONFIG_HOME', GLib.build_filenamev([rootTmp, 'xdg-cfg']), true);
+GLib.setenv('XDG_CACHE_HOME', xdgCacheTmp, true);
+
+function rmrf(path) {
+    try {
+        const f = Gio.File.new_for_path(path);
+        if (!f.query_exists(null)) return;
+        const info = f.query_info('standard::type', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+        if (info.get_file_type() === Gio.FileType.DIRECTORY) {
+            const en = f.enumerate_children('standard::name', Gio.FileQueryInfoFlags.NOFOLLOW_SYMLINKS, null);
+            let child;
+            while ((child = en.next_file(null)) !== null)
+                rmrf(GLib.build_filenamev([path, child.get_name()]));
+            en.close(null);
+        }
+        f.delete(null);
+    } catch {
+        // best effort temp cleanup
+    }
+}
+
+try {
 // ---------------------------------------------------------------------------
 section('S1: http.js & FixtureTransport');
 
@@ -437,6 +464,9 @@ section('Provider contract, default fixtures & schema-2 normalization');
     cache.clear();
     check('CacheStore clear() empties entries while keeping myLocation',
         cache.get('c4') === null && cache.getMyLocation()?.latitude === 1);
+    check('CacheStore({ path: null }) stays strictly in-memory without touching XDG_CACHE_HOME',
+        cache.path === null && cache.pendingWrite === false
+        && !GLib.file_test(GLib.build_filenamev([xdgCacheTmp, 'weatherglass', 'cache.json']), GLib.FileTest.EXISTS));
 
     const bus = new Bus();
     const loc = new LocationService(bus);
@@ -480,6 +510,11 @@ section('Provider contract, default fixtures & schema-2 normalization');
 
     resetTransport();
     resetClock();
+}
+} finally {
+    resetTransport();
+    resetClock();
+    rmrf(rootTmp);
 }
 
 finish('SEAMS');
