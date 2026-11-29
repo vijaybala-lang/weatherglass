@@ -8,7 +8,7 @@ import {
     aqiCategoryIndex, aqiCoordBucket, aqiSubIndex, normalizeConcentration,
     parseAirNow, classifyAirNowBody,
     rankOpenAqStations, joinOpenAqLatest, buildOpenAqReading,
-    withFreshness, redactSecrets,
+    withFreshness, redactSecrets, cleanText, AQI_FUTURE_SKEW_MS, AQI_MAX_VALUE,
 } from '../aqi.js';
 import {
     PINNED_NOW_MS, CANARY_KEYS, LOCATIONS, FIXTURES,
@@ -718,6 +718,133 @@ test('B-1 exact 24 h boundary expires consistently across parsers and withFreshn
     eq(aqiCoordBucket(NaN, -122.4), null);
     eq(aqiCoordBucket(37.77, undefined), null);
     eq(aqiCoordBucket(null, null), null);
+});
+
+/* -- Security review F-3 / F-4 locks ------------------------------------ */
+
+const HOUR = 3600 * 1000;
+const clone = v => JSON.parse(JSON.stringify(v));  // GJS has no structuredClone
+const UNSAFE_CHARS_RE = /[\u0000-\u001f\u007f-\u009f؜‎‏‪-‮⁦-⁩]/;
+const LONE_SURROGATE_RE = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+// The measured F-3 probe: 5,007 chars with a right-to-left override and a newline.
+const HOSTILE = `‮Evil${'A'.repeat(5000)}\nline2`;
+
+function assertCleanLabel(text, label) {
+    ok(typeof text === 'string', `${label}: not a string`);
+    ok(Array.from(text).length <= 80, `${label}: ${Array.from(text).length} code points`);
+    ok(!UNSAFE_CHARS_RE.test(text), `${label}: control or bidi character survived`);
+    ok(!LONE_SURROGATE_RE.test(text), `${label}: split surrogate pair`);
+}
+
+function berlinStation(mutate = () => {}) {
+    const raw = clone(OQ_LOC_BERLIN);
+    raw.results.forEach(mutate);
+    return rankOpenAqStations(raw, {nowMs: PINNED_NOW_MS, latitude: LOCATIONS.berlin.lat,
+        longitude: LOCATIONS.berlin.lon}).find(st => st.id === 1004);
+}
+
+test('F-3 cleanText: one line, no control/bidi characters, at most 80 code points, never splits a pair', () => {
+    const out = cleanText(HOSTILE);
+    assertCleanLabel(out, 'hostile');
+    ok(out.startsWith('EvilAAA'), `unexpected head ${out.slice(0, 10)}`);
+    ok(out.endsWith('…'), 'a cut must end in an ellipsis');
+
+    const emoji = cleanText(`${'a'.repeat(78)}\u{1F600}${'b'.repeat(10)}`);
+    assertCleanLabel(emoji, 'emoji at the cut');
+    eq(emoji, `${'a'.repeat(78)}\u{1F600}…`);
+
+    eq(cleanText('Berlin Mitte'), 'Berlin Mitte');
+    eq(cleanText('  Kent\tValley \r\n North  '), 'Kent Valley North');
+    eq(cleanText('⁧שלום⁩'), 'שלום');
+    eq(cleanText('x'.repeat(80)), 'x'.repeat(80));
+    eq(cleanText(null), '');
+    eq(cleanText(42), '');
+});
+
+test('F-3 OpenAQ station, provider and license text and AirNow ReportingArea reach the reading cleaned', () => {
+    const station = berlinStation(loc => {
+        loc.name = HOSTILE;
+        loc.provider = {id: 1, name: HOSTILE};
+        loc.licenses = [{id: 1, name: `\u0085${HOSTILE}`}];
+    });
+    ok(station, 'station 1004 must still rank');
+    for (const field of ['name', 'upstreamProvider', 'licenseName'])
+        assertCleanLabel(station[field], `station.${field}`);
+
+    const reading = buildOpenAqReading(station,
+        joinOpenAqLatest(OQ_LATEST_1004, station, {nowMs: PINNED_NOW_MS}));
+    ok(reading, 'reading must build');
+    for (const field of ['stationName', 'upstreamProvider', 'licenseName'])
+        assertCleanLabel(reading[field], `reading.${field}`);
+
+    // buildOpenAqReading cleans on its own too (stations can come from a cache).
+    const direct = buildOpenAqReading({...station, name: HOSTILE, licenseName: '‮\n'},
+        joinOpenAqLatest(OQ_LATEST_1004, station, {nowMs: PINNED_NOW_MS}));
+    assertCleanLabel(direct.stationName, 'direct stationName');
+    eq(direct.licenseName, null, 'a license that cleans to nothing is null');
+
+    const airnow = clone(AN_SEA_2P).map(r => ({...r, ReportingArea: HOSTILE}));
+    assertCleanLabel(parseAirNow(airnow, {nowMs: PINNED_NOW_MS}).stationName, 'AirNow ReportingArea');
+});
+
+test('F-4 future-dated readings are dropped beyond 1 h of clock skew and never stay fresh', () => {
+    eq(AQI_FUTURE_SKEW_MS, HOUR);
+
+    // AirNow: a PM2.5 row dated two days ahead must not win over today's O3 row.
+    const an = clone(AN_SEA_2P);
+    an[1].DateObserved = '2026-11-29';
+    const anReading = parseAirNow(an, {nowMs: PINNED_NOW_MS});
+    eq(anReading.dominantPollutant, 'O3');
+    eq(anReading.aqi, 31);
+    eq(anReading.pollutants.length, 1);
+
+    // OpenAQ: +2 h is dropped, +30 min (clock skew) is kept.
+    const station = berlinStation();
+    const latest = clone(OQ_LATEST_1004);
+    latest.results[0].datetime.utc = new Date(PINNED_NOW_MS + 2 * HOUR).toISOString();
+    latest.results[1].datetime.utc = new Date(PINNED_NOW_MS + HOUR / 2).toISOString();
+    const joined = joinOpenAqLatest(latest, station, {nowMs: PINNED_NOW_MS});
+    const sids = Object.keys(station.sensors).map(Number);
+    eq(joined.length, OQ_LATEST_1004.results.filter(r => sids.includes(r.sensorsId)).length - 1,
+        'only the +2 h row is dropped');
+    ok(joined.some(r => r.observedMs === PINNED_NOW_MS + HOUR / 2), '+30 min row kept');
+
+    // withFreshness: the measured case, dated two days ahead, read 40 h after fetch.
+    const base = parseAirNow(AN_SEA_2P, {nowMs: PINNED_NOW_MS});
+    const ahead = {...base, observedEpochMs: PINNED_NOW_MS + 48 * HOUR};
+    eq(withFreshness(ahead, PINNED_NOW_MS), null, 'two days ahead at fetch');
+    eq(withFreshness(ahead, PINNED_NOW_MS + 40 * HOUR), null, 'still 8 h ahead 40 h later');
+    const skewed = withFreshness({...base, observedEpochMs: PINNED_NOW_MS + HOUR / 2}, PINNED_NOW_MS);
+    ok(skewed && skewed.isStale === false, '+30 min skew is accepted as fresh');
+});
+
+test('F-4 AQI above AQI_MAX_VALUE is rejected for AirNow and computed OpenAQ readings', () => {
+    eq(AQI_MAX_VALUE, 2000);
+    const an = clone(AN_SEA_2P);
+    for (const bad of [1e300, 2001]) {
+        an[1].AQI = bad;
+        const r = parseAirNow(an, {nowMs: PINNED_NOW_MS});
+        eq(r.aqi, 31, `AQI ${bad} must be skipped:`);
+        eq(r.pollutants.some(p => p.aqi > AQI_MAX_VALUE), false);
+    }
+    an[1].AQI = 2000;
+    eq(parseAirNow(an, {nowMs: PINNED_NOW_MS}).aqi, 2000, 'the bound itself is kept');
+
+    // OpenAQ: lookupRows extrapolates past 500, so a broken PM2.5 feed must not
+    // become an absurd Hazardous reading; the other pollutants still build one.
+    const station = berlinStation();
+    const pmSid = Number(Object.keys(station.sensors).find(sid => station.sensors[sid].code === 'PM2.5'));
+    ok(Number.isSafeInteger(pmSid), 'station 1004 has a PM2.5 sensor');
+    const latest = clone(OQ_LATEST_1004);
+    const pmRow = latest.results.find(r => r.sensorsId === pmSid);
+    pmRow.value = 1e6;
+    const reading = buildOpenAqReading(station, joinOpenAqLatest(latest, station, {nowMs: PINNED_NOW_MS}));
+    ok(reading, 'other pollutants still build a reading');
+    ok(reading.aqi <= AQI_MAX_VALUE, `aqi ${reading.aqi}`);
+    eq(reading.pollutants.some(p => p.code === 'PM2.5'), false, 'PM2.5 row dropped');
+
+    const pmOnly = {...latest, results: [pmRow]};
+    eq(buildOpenAqReading(station, joinOpenAqLatest(pmOnly, station, {nowMs: PINNED_NOW_MS})), null);
 });
 
 report('aqi');

@@ -312,12 +312,12 @@ only in Preferences (**Data -> Air quality**).
 | Trigger | `AqiClient` status | Card behavior | Next attempt |
 |---|---|---|---|
 | `aqi-provider = 'none'` | `off` | Row removed immediately (`0 px`) | None (zero Secret/HTTP calls) |
-| Key missing in keyring | `no-key` | Hidden | Next 30 min cycle or `aqi-credentials-rev` bump |
+| Key missing in keyring, or malformed (not 1–256 printable ASCII characters without spaces after trimming, e.g. a key with a line break written outside Preferences) | `no-key` (Preferences: `invalid`) | Hidden; nothing is sent | Next 30 min cycle or `aqi-credentials-rev` bump |
 | Keyring locked / absent | `keyring-locked` / `keyring-unavailable` | Hidden | Each cycle (non-interactive; no prompt, no log spam) |
 | HTTP 401 or 403 (or AirNow auth body) | `auth-failed` | Hidden; cache and last-good cleared | Paused until `aqi-credentials-rev` or provider changes |
-| HTTP 429 (or AirNow rate-limit body) | `rate-limited` (or `retained` if `< 3 h` last-good) | Last-good if `< 3 h` old, else hidden | `Retry-After` / `x-ratelimit-reset`, else 30 min then 60 min (never bypassed by manual refresh) |
-| Empty response / no station / all readings `> 24 h` | `no-coverage` | Hidden | 30 min negative cache (or 5 min on manual refresh) |
-| Timeout (10 s), network, 5xx, bad JSON | `error` (or `retained` if `< 3 h` last-good) | Last-good if `< 3 h` old, else hidden | 30 min (or 5 min on manual refresh) |
+| HTTP 429 (or AirNow rate-limit body) | `rate-limited` (or `retained` if `< 3 h` last-good) | Last-good if `< 3 h` old, else hidden | `Retry-After` / `x-ratelimit-reset` capped at 6 h, else 30 min then 60 min (never bypassed by manual refresh) |
+| Empty response / no station / all readings `> 24 h` old, dated more than 1 h ahead, or above AQI 2000 | `no-coverage` | Hidden | 30 min negative cache (or 5 min on manual refresh) |
+| Timeout (10 s), network, 5xx, 3xx redirect, bad JSON | `error` (or `retained` if `< 3 h` last-good) | Last-good if `< 3 h` old, else hidden | 30 min (or 5 min on manual refresh) |
 | Reading 3–24 h old | `ok` (`isStale: true`) | Shown with `{hours} h ago` badge | 30 min |
 | Older fetch resolves after newer fetch / `invalidate` / `destroy` | `superseded` | Dropped without mutating state | — |
 
@@ -329,6 +329,16 @@ only in Preferences (**Data -> Air quality**).
   URL, request headers, or key.
 - `weather.js` passes malformed URLs through `redactUrl()` (scrubbing
   `API_KEY=...` to `API_KEY=REDACTED`), and `aqi.js` exports `redactSecrets()`.
+- Every AQI request sets `Soup.MessageFlags.NO_REDIRECT` (`getText`'s
+  `noRedirect` option), so a 3xx from the provider surfaces as `HttpError`
+  instead of carrying `X-API-Key` or `API_KEY=` to another origin.
+- `getText` refuses any header value containing CR, LF or NUL before calling
+  libsoup, with the fixed message `bad header value: <name>`. libsoup would
+  otherwise print the whole rejected value (the key) in a warning.
+- Station, provider, license and AirNow reporting-area names pass through
+  `aqi.js` `cleanText()`: control and bidi characters removed, whitespace
+  collapsed, at most 80 code points (an ellipsis marks a cut). They are
+  always rendered as plain text, never markup.
 - `extension.js` emits at most one `log()` line on status transitions:
   `Weatherglass: air quality <status>`. AQI code never calls `logError()`.
 
@@ -399,8 +409,8 @@ These bans are enforced by source locks in `tests/aqi-secret.test.mjs` and
 | Seam | Target | How tests hook it |
 |---|---|---|
 | **TC-1** | Shell-free module load | `aqi.js`, `aqi-client.js`, `aqi-view.js`, `aqi-secret.js` import no Shell/GTK libraries and load under plain `gjs -m` (`tools/imports-check.mjs`). |
-| **TC-2** | Pure math & parsers | `aqi.js` exports `aqiSubIndex`, `normalizeConcentration`, `parseAirNow`, `classifyAirNowBody`, `rankOpenAqStations`, `joinOpenAqLatest`, `buildOpenAqReading`, `withFreshness`, `redactSecrets`. |
-| **TC-3** | HTTP seam | All AQI requests go through `weather.js`'s `getText()` using only `Soup.Session.send_and_read_async`, `msg.get_status()`, and `msg.get_response_headers().get_one()`. Unit tests import `tests/soup-mock.mjs` before the module under test; unrouted URLs fail. |
+| **TC-2** | Pure math & parsers | `aqi.js` exports `aqiSubIndex`, `normalizeConcentration`, `parseAirNow`, `classifyAirNowBody`, `rankOpenAqStations`, `joinOpenAqLatest`, `buildOpenAqReading`, `withFreshness`, `redactSecrets`, `cleanText`. |
+| **TC-3** | HTTP seam | All AQI requests go through `weather.js`'s `getText()` using only `Soup.Session.send_and_read_async`, `msg.add_flags(Soup.MessageFlags.NO_REDIRECT)`, `msg.get_status()`, and `msg.get_response_headers().get_one()`. Unit tests import `tests/soup-mock.mjs` before the module under test; unrouted URLs fail, and each recorded call carries the message `flags`. `tests/http-live.test.mjs` runs `getText` against real libsoup and two loopback `Soup.Server` origins. |
 | **TC-4** | Client & validator | `AqiClient` (`resolve`, `invalidate`, `destroy`) and `validateAqiKey` run against the mocked HTTP seam. |
 | **TC-5** | Injected clock | `AqiClient({ now })`, `parseAirNow` / `rankOpenAqStations` / `joinOpenAqLatest` (`{ nowMs }`), `withFreshness(aqi, nowMs)`, and `aqiCollapsedModel` / `aqiDrawerModel` (`{ nowMs }`). |
 | **TC-6** | Panel & probe harness | `ForecastPanel.setAqi(aqi, { defer })`, `flushAqi()`, `clearAqi()`, plus `card-mode.js` fixture fields `aqi`, `expand`, `units` (with runtime collapse/toggle/accordion/day-switch/containment assertions and `steps.aqi` telemetry). |
@@ -413,9 +423,10 @@ automatically by `tools/certify.sh`:
 
 | File | Coverage |
 |---|---|
-| `tests/http.test.mjs` | `getText` headers, cancellation, `redactUrl`, `HttpError` fields, backward compatibility |
-| `tests/aqi.test.mjs` | All EPA reference vectors (`S1–S4`), truncation, unit conversions, AirNow quirks, OpenAQ ranking & join, tie-breaking, freshness |
-| `tests/aqi-client.test.mjs` | All failure modes, cache/back-off/force timing with injected clock, request budget, zero traffic when off, canary-key redaction |
+| `tests/http.test.mjs` | `getText` headers, cancellation, `redactUrl`, `HttpError` fields, backward compatibility, CR/LF/NUL header refusal, `noRedirect` flag |
+| `tests/http-live.test.mjs` | Real libsoup on loopback: default getText follows a cross-origin 302 and forwards `X-API-Key` (control); `noRedirect` stops it; a wrapped key never reaches libsoup or the log. Needs `lo` up (`unshare -rn sh -c 'ip link set lo up && gjs -m tests/http-live.test.mjs'`) |
+| `tests/aqi.test.mjs` | All EPA reference vectors (`S1–S4`), truncation, unit conversions, AirNow quirks, OpenAQ ranking & join, tie-breaking, freshness, future-dated and above-2000 readings, `cleanText` on third-party names |
+| `tests/aqi-client.test.mjs` | All failure modes, cache/back-off/force timing with injected clock, request budget, zero traffic when off, canary-key redaction, malformed keys never sent, `NO_REDIRECT` on every request, 6 h back-off ceiling |
 | `tests/aqi-secret.test.mjs` | `SearchFlags` per mode, status mapping, dynamic-import failure, source locks against `*_sync` / `Service.get` / `Collection.for_alias` |
 | `tests/aqi-view.test.mjs` | All 73 copy-spec msgids (72 new + `Off`) verbatim with `TRANSLATORS` comments, raw-integer accessible names above 500, all 9 `AQI_KEY_STATES` |
 | `tests/aqi-card.test.mjs` | Unified stack order, single `_expandedKey` slot, `palette: 'dense'`, literal stylesheet tokens, parity-gated glass tokens intact |

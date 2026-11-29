@@ -63,6 +63,37 @@ export const AQI_CATEGORIES = [
 
 export const AQI_STALE_MS = 3 * 3600 * 1000;
 export const AQI_MAX_AGE_MS = 24 * 3600 * 1000;
+// Clock-skew allowance; a reading dated further ahead would never turn stale.
+export const AQI_FUTURE_SKEW_MS = 3600 * 1000;
+// Real readings top out near 1000 (wildfire smoke); above this is a broken feed.
+export const AQI_MAX_VALUE = 2000;
+const TEXT_MAX_CHARS = 80;
+
+// C0/C1 controls become spaces; bidi embeddings, overrides, isolates and marks go.
+const CONTROL_CHARS_RE = /[\u0000-\u001f\u007f-\u009f]/g;
+const BIDI_CHARS_RE = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+
+/* Third-party station, provider and license names: one line, at most
+ * TEXT_MAX_CHARS code points (an ellipsis marks a cut), '' for non-strings. */
+export function cleanText(raw) {
+    if (typeof raw !== 'string')
+        return '';
+    const flat = raw.replace(BIDI_CHARS_RE, '')
+        .replace(CONTROL_CHARS_RE, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    const chars = Array.from(flat);
+    if (chars.length <= TEXT_MAX_CHARS)
+        return flat;
+    return `${chars.slice(0, TEXT_MAX_CHARS - 1).join('').trimEnd()}\u2026`;
+}
+
+function observedInWindow(observedMs, nowMs) {
+    if (!Number.isFinite(nowMs))
+        return true;
+    const ageMs = nowMs - observedMs;
+    return ageMs < AQI_MAX_AGE_MS && ageMs >= -AQI_FUTURE_SKEW_MS;
+}
 
 export function aqiCoordBucket(latitude, longitude) {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude))
@@ -404,7 +435,7 @@ export function parseAirNow(raw, {nowMs, longitude} = {}) {
     const byCode = new Map();
     for (const record of raw) {
         const rawAqi = record?.AQI;
-        if (!Number.isFinite(rawAqi) || rawAqi < 0)
+        if (!Number.isFinite(rawAqi) || rawAqi < 0 || rawAqi > AQI_MAX_VALUE)
             continue;
         const rawParam = record?.ParameterName;
         if (typeof rawParam !== 'string')
@@ -415,14 +446,11 @@ export function parseAirNow(raw, {nowMs, longitude} = {}) {
         const code = AIRNOW_PARAM_MAP[paramKey];
 
         const time = parseAirNowTime(record, longitude);
-        if (!time)
-            continue;
-        if (Number.isFinite(nowMs) && nowMs - time.observedEpochMs >= AQI_MAX_AGE_MS)
+        if (!time || !observedInWindow(time.observedEpochMs, nowMs))
             continue;
 
         const aqi = Math.round(rawAqi);
-        const rawArea = record?.ReportingArea;
-        const stationName = typeof rawArea === 'string' ? rawArea.trim() : '';
+        const stationName = cleanText(record?.ReportingArea);
         const prev = byCode.get(code);
         if (!prev || aqi > prev.aqi ||
             (aqi === prev.aqi && time.observedEpochMs > prev.observedEpochMs)) {
@@ -538,20 +566,19 @@ export function rankOpenAqStations(raw, {nowMs, latitude, longitude} = {}) {
                 distanceM = haversineMeters(latitude, longitude, slat, slon);
         }
 
-        const rawName = loc?.name;
-        const rawProv = loc?.provider?.name;
-        const firstLic = Array.isArray(loc?.licenses) ? loc.licenses[0]?.name : null;
+        const upstreamProvider = cleanText(loc?.provider?.name);
+        const licenseName = cleanText(Array.isArray(loc?.licenses) ? loc.licenses[0]?.name : null);
 
         candidates.push({
             id,
-            name: typeof rawName === 'string' ? rawName.trim() : '',
+            name: cleanText(loc?.name),
             distanceM,
             isMonitor: loc?.isMonitor === true,
             isMobile: loc?.isMobile === true,
             lastMs,
             sensors,
-            upstreamProvider: typeof rawProv === 'string' && rawProv.trim() ? rawProv.trim() : null,
-            licenseName: typeof firstLic === 'string' && firstLic.trim() ? firstLic.trim() : null,
+            upstreamProvider: upstreamProvider || null,
+            licenseName: licenseName || null,
         });
     }
 
@@ -593,9 +620,7 @@ export function joinOpenAqLatest(raw, station, {nowMs} = {}) {
         if (typeof utcStr !== 'string')
             continue;
         const observedMs = Date.parse(utcStr);
-        if (!Number.isFinite(observedMs))
-            continue;
-        if (Number.isFinite(nowMs) && nowMs - observedMs >= AQI_MAX_AGE_MS)
+        if (!Number.isFinite(observedMs) || !observedInWindow(observedMs, nowMs))
             continue;
 
         const localStr = item?.datetime?.local;
@@ -633,7 +658,7 @@ export function buildOpenAqReading(station, readings) {
         if (!norm)
             continue;
         const aqi = aqiSubIndex(reading.code, norm.value);
-        if (aqi === null)
+        if (aqi === null || aqi > AQI_MAX_VALUE)
             continue;
 
         const prev = byCode.get(reading.code);
@@ -655,9 +680,8 @@ export function buildOpenAqReading(station, readings) {
     const entries = [...byCode.values()].sort(comparePollutants);
     const winner = entries[0];
     const categoryIndex = aqiCategoryIndex(winner.aqi);
-    const rawName = station?.name;
-    const rawProv = station?.upstreamProvider;
-    const rawLic = station?.licenseName;
+    const upstreamProvider = cleanText(station?.upstreamProvider);
+    const licenseName = cleanText(station?.licenseName);
     const distanceM = station?.distanceM;
 
     return {
@@ -673,7 +697,7 @@ export function buildOpenAqReading(station, readings) {
             value: e.display.value,
             unit: e.display.unit,
         })),
-        stationName: typeof rawName === 'string' ? rawName : '',
+        stationName: cleanText(station?.name),
         distanceKm: Number.isFinite(distanceM) ? distanceM / 1000 : null,
         observedAtIso: winner.localIso,
         observedEpochMs: winner.observedMs,
@@ -681,8 +705,8 @@ export function buildOpenAqReading(station, readings) {
         isEstimated: true,
         isPreliminary: false,
         sourceName: AQI_PROVIDERS.openaq.name,
-        upstreamProvider: typeof rawProv === 'string' && rawProv.trim() ? rawProv.trim() : null,
-        licenseName: typeof rawLic === 'string' && rawLic.trim() ? rawLic.trim() : null,
+        upstreamProvider: upstreamProvider || null,
+        licenseName: licenseName || null,
         sourceUrl: `https://explore.openaq.org/locations/${id}`,
     };
 }
@@ -690,8 +714,7 @@ export function buildOpenAqReading(station, readings) {
 export function withFreshness(aqi, nowMs) {
     if (!aqi || !Number.isFinite(aqi.observedEpochMs) || !Number.isFinite(nowMs))
         return null;
-    const ageMs = nowMs - aqi.observedEpochMs;
-    if (ageMs >= AQI_MAX_AGE_MS)
+    if (!observedInWindow(aqi.observedEpochMs, nowMs))
         return null;
-    return {...aqi, isStale: ageMs >= AQI_STALE_MS};
+    return {...aqi, isStale: nowMs - aqi.observedEpochMs >= AQI_STALE_MS};
 }

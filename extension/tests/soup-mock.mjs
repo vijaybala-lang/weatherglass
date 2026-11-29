@@ -1,13 +1,14 @@
 /* tests/soup-mock.mjs -- in-process mocked HTTP for plain-gjs unit tests.
  * Patches Soup.Session.prototype.send_and_read_async / send_and_read_finish
- * and Soup.Message.prototype.get_status / get_response_headers.
+ * and Soup.Message.prototype.get_status / get_response_headers. Messages
+ * stay real, so getText's add_flags(NO_REDIRECT) is recorded as call.flags.
  * Import this BEFORE the module under test so no request ever hits the network.
  */
 import Soup from 'gi://Soup?version=3.0';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 
-export const calls = [];          // {method, url, headers:{}, userAgent, timeout, at}
+export const calls = [];          // {method, url, headers:{}, flags, userAgent, timeout, at}
 const routes = [];                // {match: RegExp|string|fn, reply: object|fn(call)}
 const pending = new WeakMap();    // GAsyncResult stand-in -> reply
 const statusOf = new WeakMap();   // Soup.Message -> status
@@ -59,6 +60,7 @@ Soup.Session.prototype.send_and_read_async = function (msg, _prio, cancellable, 
         method: msg.get_method(),
         url,
         headers,
+        flags: msg.get_flags(),
         userAgent: this.user_agent,
         timeout: this.timeout,
         at: Date.now(),

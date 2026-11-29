@@ -6,6 +6,7 @@ import {calls, route, reset} from './soup-mock.mjs';
 import {file, test, eq, ok, report} from './harness.mjs';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
+import Soup from 'gi://Soup?version=3.0';
 import {AqiError, AQI_STALE_MS} from '../aqi.js';
 import {fetchAirNow, fetchOpenAq, validateAqiKey, AqiClient} from '../aqi-client.js';
 import {
@@ -1457,6 +1458,107 @@ test('aqi-client.js source enforces shell-free, secret-safe, non-sync invariants
         'AqiClient.destroy() must remove its deadline source inline');
     ok(/destroy\(\)\s*\{[\s\S]*?\.cancel\(\)/.test(src),
         'AqiClient.destroy() must cancel its cancellable inline');
+});
+
+/* -- (13) Security review F-1 / F-2 / F-4 locks -------------------------- */
+
+await testAsync('(13a) F-1: a keyring key with a line break or space is never sent and never logged', async () => {
+    const malformed = [];
+    for (const key of [AIRNOW_KEY, OPENAQ_KEY]) {
+        const head = key.slice(0, 20);
+        const tail = key.slice(20);
+        for (const sep of ['\n', '\r\n', ' ', '\t', '\0'])
+            malformed.push({head, tail, key: `${head}${sep}${tail}`});
+    }
+    malformed.push({head: 'x', tail: 'x', key: 'k'.repeat(257)});
+    malformed.push({head: 'QA0\u00e9', tail: 'QA0\u00e9', key: 'QA0\u00e9KEY'});
+
+    installLogCapture();
+    try {
+        for (const {head, tail, key} of malformed) {
+            for (const providerId of ['airnow', 'openaq']) {
+                const label = `${providerId} ${JSON.stringify(key).slice(0, 40)}`;
+                const client = new AqiClient({now: makeClock().now});
+                const r = await client.resolve({
+                    providerId,
+                    latitude: LOCATIONS.berlin.lat,
+                    longitude: LOCATIONS.berlin.lon,
+                    getKey: keyOk(key),
+                });
+                eq(r.status, 'no-key', `${label} resolve:`);
+                client.destroy();
+
+                const v = await validateAqiKey(providerId, key);
+                eq(v.outcome, 'invalid', `${label} validate:`);
+
+                eq(calls.length, 0, `${label} request count:`);
+                for (const [channel, line] of capturedLogs) {
+                    ok(!line.includes(head) && !line.includes(tail),
+                        `${label}: key half reached ${channel}: ${line}`);
+                }
+            }
+        }
+    } finally {
+        restoreLogCapture();
+    }
+});
+
+await testAsync('(13b) F-2: every AirNow and OpenAQ request, shell and Preferences, sets NO_REDIRECT', async () => {
+    route(/www\.airnowapi\.org/, {status: 200, body: AN_SEA_2P});
+    route(/api\.openaq\.org\/v3\/locations\?/, {status: 200, body: OQ_LOC_BERLIN});
+    route(/api\.openaq\.org\/v3\/locations\/1004\/latest/, {status: 200, body: OQ_LATEST_1004});
+
+    const client = new AqiClient({now: makeClock().now});
+    eq((await client.resolve({
+        providerId: 'airnow', latitude: LOCATIONS.seattle.lat, longitude: LOCATIONS.seattle.lon,
+        getKey: keyByProvider(),
+    })).status, 'ok');
+    eq((await client.resolve({
+        providerId: 'openaq', latitude: LOCATIONS.berlin.lat, longitude: LOCATIONS.berlin.lon,
+        getKey: keyByProvider(),
+    })).status, 'ok');
+    client.destroy();
+    await validateAqiKey('airnow', AIRNOW_KEY, {coords: LOCATIONS.seattle});
+    await validateAqiKey('openaq', OPENAQ_KEY, {coords: LOCATIONS.berlin});
+
+    ok(calls.length >= 7, `expected at least 7 requests, got ${calls.length}`);
+    for (const call of calls) {
+        ok(call.flags & Soup.MessageFlags.NO_REDIRECT,
+            `NO_REDIRECT missing on ${call.url.replace(/API_KEY=[^&]*/, 'API_KEY=REDACTED')}`);
+    }
+});
+
+await testAsync('(13c) F-4: a huge Retry-After or far-future x-ratelimit-reset backs off at most 6 h', async () => {
+    for (const headers of [
+        {'Retry-After': '900000000'},
+        {'x-ratelimit-reset': String(Math.floor(PINNED_NOW_MS / 1000) + 365 * 24 * 3600)},
+        {'Retry-After': new Date(PINNED_NOW_MS + 30 * 24 * HOUR_MS).toUTCString()},
+    ]) {
+        const label = JSON.stringify(headers);
+        reset();
+        const clock = makeClock();
+        const client = new AqiClient({now: clock.now});
+        const args = {
+            providerId: 'airnow',
+            latitude: LOCATIONS.seattle.lat,
+            longitude: LOCATIONS.seattle.lon,
+            getKey: keyOk(AIRNOW_KEY),
+        };
+        route(/www\.airnowapi\.org/, {status: 429, headers, body: 'slow down'});
+        eq((await client.resolve(args)).status, 'rate-limited', `${label} first:`);
+        eq(calls.length, 1);
+
+        clock.advance(6 * HOUR_MS - 1000);
+        eq((await client.resolve(args)).status, 'rate-limited', `${label} at 6h-1s:`);
+        eq(calls.length, 1, `${label} still backed off just under 6 h:`);
+
+        reset();
+        route(/www\.airnowapi\.org/, {status: 200, body: AN_SEA_2P});
+        clock.advance(1000);
+        eq((await client.resolve(args)).status, 'ok', `${label} at 6h:`);
+        eq(calls.length, 1, `${label} retried at the 6 h ceiling:`);
+        client.destroy();
+    }
 });
 
 /* -- (12) Steady-state budget: 12 resolves at 5 min spacing <= 3 reqs -- */

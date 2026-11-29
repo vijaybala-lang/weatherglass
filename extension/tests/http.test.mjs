@@ -6,6 +6,7 @@ import { calls, route, reset } from './soup-mock.mjs';
 import { file, test, eq, ok, report } from './harness.mjs';
 import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
+import Soup from 'gi://Soup?version=3.0';
 import { getText, HttpError, redactUrl } from '../weather.js';
 import {
     AQI_PROVIDER_IDS, AQI_PROVIDERS, AQI_POLLUTANTS, AQI_CATEGORIES,
@@ -223,6 +224,55 @@ await testAsync('delayMs replies asynchronously and cancellation aborts before i
     const err = await expectReject(getText('https://example.test/delayed-cancel', {cancellable}));
     ok(err instanceof GLib.Error);
     ok(err.matches(Gio.io_error_quark(), Gio.IOErrorEnum.CANCELLED));
+});
+
+/* -- security review F-1 / F-2 locks ----------------------------------- */
+
+// While glibLog is armed every GLib log line (libsoup warnings included) lands
+// in it, so a lock can prove a value was never echoed into the journal.
+let glibLog = null;
+GLib.log_set_writer_func((_level, fields) => {
+    const raw = fields.MESSAGE;
+    const text = raw ? new TextDecoder().decode(raw) : '';
+    if (glibLog)
+        glibLog.push(text);
+    else if (text)
+        print(text);
+    return GLib.LogWriterOutput.HANDLED;
+});
+
+// The F-1 leak split the key across two journal lines, so each half is checked.
+const KEY_HEAD = OPENAQ_CANARY.slice(0, 20);
+const KEY_TAIL = OPENAQ_CANARY.slice(20);
+
+await testAsync('F-1: a header value with CR, LF or NUL is refused before Soup sees it, by name only', async () => {
+    route(/api\.openaq\.org/, {status: 200, body: '{"results":[]}'});
+    for (const sep of ['\n', '\r', '\r\n', '\0']) {
+        const label = `sep ${JSON.stringify(sep)}:`;
+        glibLog = [];
+        let err, logged;
+        try {
+            err = await expectReject(getText('https://api.openaq.org/v3/locations?limit=1', {
+                headers: {'X-API-Key': `${KEY_HEAD}${sep}${KEY_TAIL}`},
+            }));
+        } finally {
+            logged = glibLog.join('\n');
+            glibLog = null;
+        }
+        eq(err.message, 'bad header value: X-API-Key', label);
+        eq(calls.length, 0, `${label} request count`);
+        ok(!logged.includes(KEY_HEAD) && !logged.includes(KEY_TAIL),
+            `${label} key half reached the log: ${logged}`);
+    }
+});
+
+await testAsync('F-2: noRedirect sets NO_REDIRECT on the message; the default leaves it off', async () => {
+    route(/api\.openaq\.org/, {status: 200, body: '{"results":[]}'});
+    await getText('https://api.openaq.org/v3/locations?limit=1', {noRedirect: true});
+    await getText('https://api.openaq.org/v3/locations?limit=2');
+    eq(calls.length, 2);
+    ok(calls[0].flags & Soup.MessageFlags.NO_REDIRECT, 'noRedirect: true must set NO_REDIRECT');
+    ok(!(calls[1].flags & Soup.MessageFlags.NO_REDIRECT), 'default must not set NO_REDIRECT');
 });
 
 /* -- aqi.js contract core sanity locks --------------------------------- */

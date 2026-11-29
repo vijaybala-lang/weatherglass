@@ -39,7 +39,17 @@ const FORCE_MIN_GAP_MS = 5 * 60 * 1000;
 const STATION_CACHE_TTL_MS = 6 * 3600 * 1000;
 const DEFAULT_BACKOFF_SEC = 1800;
 const SECOND_BACKOFF_SEC = 3600;
+const MAX_BACKOFF_SEC = 6 * 3600;
 const EPOCH_THRESHOLD_SEC = 1e9;
+
+// Printable ASCII, no spaces: anything else (a keyring item with a line break)
+// is never sent, because libsoup would echo the rejected header into the journal.
+const KEY_SHAPE_RE = /^[\x21-\x7e]{1,256}$/;
+
+function usableKey(raw) {
+    const key = typeof raw === 'string' ? raw.trim() : '';
+    return KEY_SHAPE_RE.test(key) ? key : null;
+}
 
 /* -- URL builders and coordinate helpers ------------------------------- */
 
@@ -107,10 +117,8 @@ function parseHeaderSeconds(raw, nowMs) {
 }
 
 function parseRetryAfterSec(retryAfter, rateLimitReset, nowMs) {
-    const fromRetry = parseHeaderSeconds(retryAfter, nowMs);
-    if (fromRetry !== null)
-        return fromRetry;
-    return parseHeaderSeconds(rateLimitReset, nowMs);
+    const sec = parseHeaderSeconds(retryAfter, nowMs) ?? parseHeaderSeconds(rateLimitReset, nowMs);
+    return sec === null ? null : Math.min(sec, MAX_BACKOFF_SEC);
 }
 
 function toAqiError(err, {bodyText = null, nowMs = Date.now()} = {}) {
@@ -140,7 +148,7 @@ function toAqiError(err, {bodyText = null, nowMs = Date.now()} = {}) {
 async function fetchJsonText(url, {headers = null, timeout = DEFAULT_TIMEOUT_SEC, cancellable = null, nowMs = Date.now()} = {}) {
     let text;
     try {
-        text = await getText(url, {headers, timeout, cancellable});
+        text = await getText(url, {headers, timeout, cancellable, noRedirect: true});
     } catch (err) {
         throw toAqiError(err, {nowMs});
     }
@@ -318,7 +326,7 @@ export async function validateAqiKey(providerId, key, {
 } = {}) {
     if (!Object.hasOwn(AQI_PROVIDERS, providerId))
         return {outcome: 'invalid', coverage: 'unknown'};
-    const cleanKey = typeof key === 'string' ? key.trim() : '';
+    const cleanKey = usableKey(key);
     if (!cleanKey)
         return {outcome: 'invalid', coverage: 'unknown'};
 
@@ -522,8 +530,7 @@ export class AqiClient {
         if (keyStatus !== 'ok')
             return {status: 'keyring-unavailable', aqi: null};
 
-        const rawKey = keyResult.key;
-        const key = typeof rawKey === 'string' ? rawKey.trim() : '';
+        const key = usableKey(keyResult.key);
         if (!key)
             return {status: 'no-key', aqi: null};
 

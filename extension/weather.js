@@ -259,8 +259,20 @@ export class HttpError extends Error {
     }
 }
 
-export function getText(url, {headers = null, timeout = 15, cancellable = null} = {}) {
+const BAD_HEADER_VALUE_RE = /[\r\n\0]/;
+
+export function getText(url, {headers = null, timeout = 15, cancellable = null, noRedirect = false} = {}) {
     return new Promise((resolve, reject) => {
+        // libsoup echoes a rejected header value into the journal, so a CR/LF/NUL
+        // value (a pasted key that wrapped) is refused here, by name only.
+        if (headers) {
+            for (const [name, value] of Object.entries(headers)) {
+                if (BAD_HEADER_VALUE_RE.test(String(value))) {
+                    reject(new Error(`bad header value: ${name}`));
+                    return;
+                }
+            }
+        }
         const session = new Soup.Session({
             // MET Norway rejects generic agents (403); include identification
             // and a contact per their usage policies
@@ -275,6 +287,9 @@ export function getText(url, {headers = null, timeout = 15, cancellable = null} 
             reject(new Error(`bad url: ${redactUrl(url)}`));
             return;
         }
+        // Keyed callers set noRedirect so a 3xx cannot carry the key to another origin.
+        if (noRedirect)
+            msg.add_flags(Soup.MessageFlags.NO_REDIRECT);
         if (headers) {
             const reqHeaders = msg.get_request_headers();
             for (const [name, value] of Object.entries(headers))
