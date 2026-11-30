@@ -245,8 +245,34 @@ function buildQueryString(params) {
         .join('&');
 }
 
-function getText(url) {
+export function redactUrl(text) {
+    return String(text).replace(/([?&]API_KEY=)[^&\s"']*/gi, '$1REDACTED');
+}
+
+export class HttpError extends Error {
+    constructor(status, {retryAfter = null, rateLimitReset = null} = {}) {
+        super(`HTTP ${status}`);
+        this.name = 'HttpError';
+        this.status = status;
+        this.retryAfter = retryAfter;
+        this.rateLimitReset = rateLimitReset;
+    }
+}
+
+const BAD_HEADER_VALUE_RE = /[\r\n\0]/;
+
+export function getText(url, {headers = null, timeout = 15, cancellable = null, noRedirect = false} = {}) {
     return new Promise((resolve, reject) => {
+        // libsoup echoes a rejected header value into the journal, so a CR/LF/NUL
+        // value (a pasted key that wrapped) is refused here, by name only.
+        if (headers) {
+            for (const [name, value] of Object.entries(headers)) {
+                if (BAD_HEADER_VALUE_RE.test(String(value))) {
+                    reject(new Error(`bad header value: ${name}`));
+                    return;
+                }
+            }
+        }
         const session = new Soup.Session({
             // MET Norway rejects generic agents (403); include identification
             // and a contact per their usage policies
@@ -254,24 +280,45 @@ function getText(url) {
                         '(GNOME Shell extension; ' +
                         'contact: https://github.com/vijaybala-lang/' +
                         'weatherglass/issues)',
-            timeout: 15,
+            timeout,
         });
         const msg = Soup.Message.new('GET', url);
         if (!msg) {
-            reject(new Error(`bad url: ${url}`));
+            reject(new Error(`bad url: ${redactUrl(url)}`));
             return;
         }
-        session.send_and_read_async(msg, GLib.PRIORITY_DEFAULT, null,
+        // Keyed callers set noRedirect so a 3xx cannot carry the key to another origin.
+        if (noRedirect)
+            msg.add_flags(Soup.MessageFlags.NO_REDIRECT);
+        if (headers) {
+            const reqHeaders = msg.get_request_headers();
+            for (const [name, value] of Object.entries(headers))
+                reqHeaders.append(name, String(value));
+        }
+        session.send_and_read_async(msg, GLib.PRIORITY_DEFAULT, cancellable,
                                     (sess, res) => {
             try {
                 const bytes = sess.send_and_read_finish(res);
-                if (msg.get_status() !== 200) {
-                    reject(new Error(`HTTP ${msg.get_status()}`));
+                const status = msg.get_status();
+                if (status !== 200) {
+                    const respHeaders = msg.get_response_headers();
+                    reject(new HttpError(status, {
+                        retryAfter: respHeaders?.get_one('Retry-After') ?? null,
+                        rateLimitReset: respHeaders?.get_one('x-ratelimit-reset') ?? null,
+                    }));
                     return;
                 }
                 resolve(new TextDecoder().decode(bytes.get_data()));
             } catch (err) {
-                reject(err);
+                const msgText = err?.message ?? '';
+                const clean = redactUrl(msgText);
+                if (clean !== msgText) {
+                    reject(err instanceof GLib.Error
+                        ? new GLib.Error(err.domain, err.code, clean)
+                        : new Error(clean));
+                } else {
+                    reject(err);
+                }
             } finally {
                 session.abort();
             }

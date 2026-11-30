@@ -19,6 +19,7 @@ import {
 } from './chart.js';
 import { sceneFor, variantForCode, fmtTemp, dayName, daySlice, nowFracIn, sunGeometry,
          alertsForDay, alertOverlapsDay, compactAlertSummary, alertUrl } from './weather.js';
+import { AqiPanelState, aqiCollapsedModel, aqiDrawerModel } from './aqi-view.js';
 
 const SKY_FRAME_INTERVAL_MS = 50;         // sky: 20 fps is plenty
 const STATIC_TIME = 1.1;                  // frame that makes static mini icons look lively
@@ -90,6 +91,54 @@ function column(styleClass, props = {}) {
         style_class: styleClass, x_expand: true, ...props,
     });
 }
+
+/* Clutter.FlowLayout clears its per-line height cache inside
+ * get_preferred_width(-1) without invalidating req_width, which causes
+ * allocate() to hand direct St.Label children height 0; it also ignores
+ * RTL text direction. Re-seeding line heights on the real FlowLayout before
+ * super.vfunc_allocate and mirroring RTL keeps FlowLayout accurate across
+ * GNOME Shell 45-51. */
+const AqiFlowWidget = GObject.registerClass(
+    class AqiFlowWidget extends St.Widget {
+        _init(styleClass) {
+            super._init({
+                style_class: styleClass,
+                layout_manager: new Clutter.FlowLayout({
+                    orientation: Clutter.Orientation.HORIZONTAL,
+                    column_spacing: 4,
+                    row_spacing: 4,
+                    snap_to_grid: false,
+                }),
+                x_expand: true,
+                x_align: ACTOR_FILL,
+            });
+        }
+
+        vfunc_allocate(box) {
+            const content = this.get_theme_node().get_content_box(box);
+            const width = content.get_width();
+            if (width > 0)
+                this.layout_manager.get_preferred_height(this, width);
+            super.vfunc_allocate(box);
+            if (this.get_text_direction() === Clutter.TextDirection.RTL) {
+                const x1 = content.x1;
+                const x2 = content.x2;
+                for (const child of this.get_children()) {
+                    if (!child.visible)
+                        continue;
+                    const cb = child.get_allocation_box();
+                    const cw = cb.x2 - cb.x1;
+                    const mx = x1 + (x2 - cb.x2);
+                    child.allocate(new Clutter.ActorBox({
+                        x1: mx,
+                        y1: cb.y1,
+                        x2: mx + cw,
+                        y2: cb.y2,
+                    }));
+                }
+            }
+        }
+    });
 
 /** '2026-09-25T15:00' -> '3PM' (or '15') for the chart axis. The next
  *  calendar day gets a one-letter flag (rolling windows run past midnight
@@ -338,10 +387,11 @@ export class ForecastPanel {
         this._tileIcons = [];
         this._ghostIcons = [];
         this._tabButtons = {};
-        this._alertRows = [];            // [{actor, alert}], rebuilt per render
-        this._expandedAlerts = new Set(); // user toggles, survive refreshes
+        this._alertRows = [];            // [{actor, head, body, arrow, alert}], rebuilt per render
+        this._aqiState = new AqiPanelState();
         this._alertsSeedKey = '';        // id set the default expansion seeded
         this._showAllAlerts = false;     // past the 3-row cap
+        this._aqiBadgeFill = '';         // active aw-aqi-f{1..6} class on badge
         this._is24Hour = false;          // chart hours + city clock (setter drives)
         this._textScale = 1;           // 'data-text' emphasis (setter drives)
         this._textBold = false;
@@ -486,7 +536,8 @@ export class ForecastPanel {
         // advisories: empty (zero height) when there are none -- the
         // card is then exactly the card without this feature
         this._alertsBox = column('aw-alerts');
-        main.add_child(this._alertsBox);
+        this._advList = column('aw-adv-list');
+        this._alertsBox.add_child(this._advList);
         this._alertsMoreLabel = label('', 'aw-alerts-more-label');
         this._alertsMore = new St.Button({
             style_class: 'aw-alerts-more', can_focus: true,
@@ -500,7 +551,67 @@ export class ForecastPanel {
             this._applyTileInk();
         });
         this._alertsMore.visible = false;
-        main.add_child(this._alertsMore);
+        this._alertsBox.add_child(this._alertsMore);
+
+        this._aqiBox = column('aw-aqi-slab');
+        this._aqiBox.visible = false;
+        const aqiHeadRow = row('aw-aqi-head-row');
+        aqiHeadRow.x_align = ACTOR_FILL;
+        aqiHeadRow.y_align = ACTOR_FILL;
+        this._aqiBadge = label('', 'aw-aqi-badge');
+        this._aqiBadge.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        aqiHeadRow.add_child(this._aqiBadge);
+        this._aqiLabel = new St.Label({
+            text: '',
+            style_class: 'aw-aqi-label',
+            x_align: Clutter.ActorAlign.START,
+            y_align: ACTOR_FILL,
+        });
+        this._aqiLabel.clutter_text.line_wrap = true;
+        this._aqiLabel.clutter_text.line_wrap_mode = Pango.WrapMode.WORD;
+        this._aqiLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        aqiHeadRow.add_child(this._aqiLabel);
+        this._aqiPollutant = label('', 'aw-aqi-pollutant aw-aqi-dim');
+        this._aqiPollutant.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        aqiHeadRow.add_child(this._aqiPollutant);
+        this._aqiAgeBox = new St.BoxLayout({
+            style_class: 'aw-aqi-age aw-aqi-dim',
+            y_align: Clutter.ActorAlign.CENTER,
+            visible: false,
+        });
+        this._aqiAgeBox.add_child(new St.Icon({
+            icon_name: 'preferences-system-time-symbolic',
+            icon_size: 11,
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
+        this._aqiAgeLabel = label('', 'aw-aqi-age-label');
+        this._aqiAgeLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        this._aqiAgeBox.add_child(this._aqiAgeLabel);
+        aqiHeadRow.add_child(this._aqiAgeBox);
+        this._aqiArrow = new St.Icon({
+            icon_name: 'pan-down-symbolic',
+            icon_size: 16,
+            style_class: 'aw-aqi-arrow',
+            x_expand: true,
+            x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        aqiHeadRow.add_child(this._aqiArrow);
+        this._aqiHead = new St.Button({
+            style_class: 'aw-aqi-head',
+            can_focus: true,
+            x_expand: true,
+            x_align: ACTOR_FILL,
+            child: aqiHeadRow,
+        });
+        this._aqiHead.connect('clicked', () => this._toggleExpanded('aqi'));
+        this._aqiBody = column('aw-aqi-body');
+        this._aqiBody.visible = false;
+        this._aqiBox.add_child(this._aqiHead);
+        this._aqiBox.add_child(this._aqiBody);
+        this._alertsBox.add_child(this._aqiBox);
+
+        main.add_child(this._alertsBox);
 
         const tabs = row('aw-tabs');
         tabs.x_align = Clutter.ActorAlign.CENTER;
@@ -595,25 +706,27 @@ export class ForecastPanel {
     }
 
     _buildAlerts() {
-        this._alertsBox.destroy_all_children();
+        this._advList.destroy_all_children();
         this._alertRows = [];
         const alerts = this._state ? (this._state.alerts ?? []) : [];
         const seedKey = alerts.map(a => a.id).join('|');
         if (seedKey !== this._alertsSeedKey) {
             this._alertsSeedKey = seedKey;
             this._showAllAlerts = false;
-            this._expandedAlerts.clear();
+            if (this._expandedKey !== 'aqi')
+                this._expandedKey = null;
         }
         for (const alert of alerts) {
             const levelClass = `aw-adv-s${alert.level ?? 0}`;
             const box = column(`aw-adv ${levelClass}`);
-            const expanded = this._expandedAlerts.has(alert.id);
+            const expanded = this._expandedKey === alert.id;
 
             const headRow = row('aw-adv-head-row');
             headRow.x_align = ACTOR_FILL;
             const icon = new WarningIcon({
                 size: 16,
                 level: alert.level ?? 0,
+                palette: 'dense',
                 style_class: 'aw-adv-icon',
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -693,27 +806,61 @@ export class ForecastPanel {
             });
             head.set_accessible_name(
                 `${word ? word + ' ' : ''}${alert.event}, ${this._alertWhen(alert)}`);
-            head.connect('clicked', () => {
-                const open = !body.visible;
-                body.visible = open;
-                arrow.icon_name = open ? 'pan-up-symbolic' : 'pan-down-symbolic';
-                if (open)
-                    this._expandedAlerts.add(alert.id);
-                else
-                    this._expandedAlerts.delete(alert.id);
-                this._skyArea.queue_repaint();
-                this._chart.queue_repaint();
-                this._applyTileInk();
-            });
+            head.connect('clicked', () => this._toggleExpanded(alert.id));
             box.add_child(head);
             box.add_child(body);
-            this._alertsBox.add_child(box);
-            this._alertRows.push({ actor: box, head, alert });
+            this._advList.add_child(box);
+            this._alertRows.push({ actor: box, head, body, arrow, alert });
         }
     }
 
-    /** Day filter + 3-row cap. No visible alerts -> box and the
-     * "more" button take no space at all. */
+    get _expandedKey() { return this._aqiState.expandedKey; }
+    set _expandedKey(key) { this._aqiState.expandedKey = key; }
+    get _aqi() { return this._aqiState.aqi; }
+    set _aqi(val) { this._aqiState.aqi = val; }
+    get _aqiPending() { return this._aqiState.pending; }
+    set _aqiPending(val) { this._aqiState.pending = val; }
+
+    _toggleExpanded(key) {
+        this._aqiState.toggleExpanded(key);
+        this._applyExpanded();
+        this._skyArea.queue_repaint();
+        this._chart.queue_repaint();
+        this._applyTileInk();
+    }
+
+    _applyExpanded() {
+        for (const { body, arrow, alert } of this._alertRows) {
+            const open = this._expandedKey === alert.id;
+            body.visible = open;
+            arrow.icon_name = open ? 'pan-up-symbolic' : 'pan-down-symbolic';
+        }
+        const nowMs = Date.now();
+        const hadAqi = this._aqi !== null;
+        const fresh = this._aqiState.syncFreshness(nowMs);
+        if (hadAqi && !fresh) {
+            this._aqiBody.destroy_all_children();
+            this._aqiBody.visible = false;
+            this._aqiArrow.icon_name = 'pan-down-symbolic';
+            this._aqiBox.visible = false;
+            this._syncAlerts();
+            return;
+        }
+        const aqiOpen = this._expandedKey === 'aqi';
+        this._aqiBody.visible = aqiOpen;
+        this._aqiArrow.icon_name = aqiOpen ? 'pan-up-symbolic' : 'pan-down-symbolic';
+        if (fresh) {
+            const model = aqiCollapsedModel(fresh, {
+                nowMs,
+                expanded: aqiOpen,
+                timeText: this._alertTime(fresh.observedAtIso),
+            }, _);
+            this._aqiHead.set_accessible_name(model.accessibleName);
+        }
+    }
+
+    /** Day filter + 3-row cap + Today-only AQI gate. No visible items ->
+     * the stack container takes no space at all (0 px rule). */
     _syncAlerts() {
         if (!this._state)
             return;
@@ -730,10 +877,262 @@ export class ForecastPanel {
             else if (inDay)
                 hidden++;
         }
-        this._alertsBox.visible = shown > 0;
+        this._advList.visible = shown > 0;
         this._alertsMore.visible = hidden > 0;
         if (hidden > 0)
             this._alertsMoreLabel.set_text(`+${hidden} ${_('more advisories')}`);
+        const aqiVisible = this._aqi !== null && this._day === 0;
+        this._aqiBox.visible = aqiVisible;
+        this._alertsBox.visible = shown > 0 || aqiVisible;
+    }
+
+    _syncAqi() {
+        this._aqiBody.destroy_all_children();
+        const nowMs = Date.now();
+        const aqi = this._aqiState.syncFreshness(nowMs);
+        if (!aqi) {
+            this._aqiBody.visible = false;
+            this._aqiArrow.icon_name = 'pan-down-symbolic';
+            this._aqiBox.visible = false;
+            this._syncAlerts();
+            return;
+        }
+        const timeText = this._alertTime(aqi.observedAtIso);
+        const units = this._state ? this._state.units : 'metric';
+        const expanded = this._expandedKey === 'aqi';
+        const collapsed = aqiCollapsedModel(aqi, { nowMs, expanded, timeText }, _);
+        const drawer = aqiDrawerModel(aqi, { units, nowMs, timeText }, _);
+
+        this._aqiBadge.set_text(collapsed.badgeText);
+        if (this._aqiBadgeFill && this._aqiBadgeFill !== collapsed.fillClass)
+            this._aqiBadge.remove_style_class_name(this._aqiBadgeFill);
+        this._aqiBadge.add_style_class_name(collapsed.fillClass);
+        this._aqiBadgeFill = collapsed.fillClass;
+
+        this._aqiLabel.set_text(collapsed.categoryText);
+        this._aqiPollutant.set_text(collapsed.pollutantText);
+        if (collapsed.ageText !== null) {
+            this._aqiAgeLabel.set_text(collapsed.ageText);
+            this._aqiAgeBox.visible = true;
+        } else {
+            this._aqiAgeLabel.set_text('');
+            this._aqiAgeBox.visible = false;
+        }
+        this._aqiHead.set_accessible_name(collapsed.accessibleName);
+        this._aqiArrow.icon_name = expanded ? 'pan-up-symbolic' : 'pan-down-symbolic';
+        this._aqiBody.visible = expanded;
+
+        const advice = label(drawer.healthText, 'aw-aqi-advice');
+        advice.clutter_text.line_wrap = true;
+        advice.clutter_text.line_wrap_mode = Pango.WrapMode.WORD;
+        advice.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        this._aqiBody.add_child(advice);
+
+        const scaleCol = column('aw-aqi-scale');
+        const scaleTrack = new St.Widget({
+            style_class: 'aw-aqi-scale-bar',
+            layout_manager: new Clutter.BinLayout(),
+            x_expand: true,
+            x_align: ACTOR_FILL,
+            height: 14,
+        });
+        const segsRow = new St.BoxLayout({
+            style_class: 'aw-aqi-scale-segs',
+            x_expand: true,
+            x_align: ACTOR_FILL,
+            y_align: Clutter.ActorAlign.CENTER,
+            height: 6,
+        });
+        for (let i = 1; i <= 6; i++) {
+            segsRow.add_child(new St.Widget({
+                style_class: `aw-aqi-seg aw-aqi-f${i}`,
+                x_expand: true,
+                y_align: ACTOR_FILL,
+                height: 6,
+            }));
+        }
+        scaleTrack.add_child(segsRow);
+        const marker = new St.Widget({
+            style_class: 'aw-aqi-marker',
+            width: 4,
+            height: 14,
+            x_expand: true,
+            y_expand: true,
+            x_align: Clutter.ActorAlign.START,
+            y_align: Clutter.ActorAlign.CENTER,
+        });
+        scaleTrack.add_child(marker);
+        const positionMarker = () => {
+            const trackWidth = scaleTrack.width;
+            const markerWidth = marker.width || 4;
+            if (trackWidth <= 0)
+                return;
+            const offset = Math.round(
+                drawer.scaleFraction * Math.max(0, trackWidth - markerWidth));
+            const rtl = scaleTrack.get_text_direction() === Clutter.TextDirection.RTL;
+            marker.translation_x = rtl ? -offset : offset;
+        };
+        scaleTrack.connect('notify::allocation', positionMarker);
+        scaleTrack.connect('notify::text-direction', positionMarker);
+        scaleCol.add_child(scaleTrack);
+
+        const ticksRow = new St.BoxLayout({
+            style_class: 'aw-aqi-scale-ticks aw-aqi-dim',
+            x_expand: true,
+            x_align: ACTOR_FILL,
+        });
+        for (let i = 0; i < drawer.ticks.length; i++) {
+            if (i > 0)
+                ticksRow.add_child(new St.Widget({ x_expand: true }));
+            const tickLbl = label(drawer.ticks[i], 'aw-aqi-tick');
+            tickLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+            ticksRow.add_child(tickLbl);
+        }
+        scaleCol.add_child(ticksRow);
+        this._aqiBody.add_child(scaleCol);
+
+        const chipsFlow = new AqiFlowWidget('aw-aqi-chips');
+        for (const item of drawer.chips) {
+            const chip = new St.BoxLayout({
+                style_class: 'aw-aqi-chip',
+                can_focus: false,
+            });
+            chip.set_accessible_name(item.accessibleName);
+            const codeLbl = label(item.code, 'aw-aqi-pcode');
+            codeLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+            chip.add_child(codeLbl);
+            if (item.valueText !== null) {
+                const valLbl = label(item.valueText, 'aw-aqi-val aw-aqi-dim');
+                valLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+                chip.add_child(valLbl);
+            }
+            if (item.mainText !== null) {
+                const mainLbl = label(item.mainText, 'aw-aqi-main aw-aqi-dim');
+                mainLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+                chip.add_child(mainLbl);
+            }
+            const pillLbl = label(item.pillText, `aw-aqi-pill ${item.fillClass}`);
+            pillLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+            chip.add_child(pillLbl);
+            chipsFlow.add_child(chip);
+        }
+        this._aqiBody.add_child(chipsFlow);
+
+        const metaCol = column('aw-aqi-meta aw-aqi-dim');
+        const placeLbl = label(drawer.placeText, 'aw-aqi-place');
+        placeLbl.clutter_text.ellipsize = Pango.EllipsizeMode.END;
+        const placeA11y = placeLbl.get_accessible();
+        if (placeA11y)
+            placeA11y.set_description(drawer.placeFull);
+        metaCol.add_child(placeLbl);
+
+        const metaFlow = new AqiFlowWidget('aw-aqi-meta-flow');
+        const observedLbl = new St.Label({
+            text: drawer.observedText,
+            style_class: 'aw-aqi-observed',
+        });
+        observedLbl.clutter_text.line_wrap = true;
+        observedLbl.clutter_text.line_wrap_mode = Pango.WrapMode.WORD;
+        observedLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        metaFlow.add_child(observedLbl);
+        if (drawer.staleText !== null) {
+            const staleLbl = new St.Label({
+                text: drawer.staleText,
+                style_class: 'aw-aqi-stale',
+            });
+            staleLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+            metaFlow.add_child(staleLbl);
+        }
+        const sepLbl = new St.Label({
+            text: '·',
+            style_class: 'aw-aqi-sep',
+        });
+        sepLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        metaFlow.add_child(sepLbl);
+        const noteLbl = new St.Label({
+            text: drawer.noteText,
+            style_class: 'aw-aqi-note',
+        });
+        noteLbl.clutter_text.line_wrap = true;
+        noteLbl.clutter_text.line_wrap_mode = Pango.WrapMode.WORD;
+        noteLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        metaFlow.add_child(noteLbl);
+        metaCol.add_child(metaFlow);
+        this._aqiBody.add_child(metaCol);
+
+        const footRow = row('aw-aqi-foot');
+        footRow.x_align = ACTOR_FILL;
+        footRow.y_align = ACTOR_FILL;
+        const attribLbl = new St.Label({
+            text: drawer.attributionText,
+            style_class: 'aw-aqi-attrib aw-aqi-dim',
+            x_expand: true,
+            y_align: ACTOR_FILL,
+        });
+        attribLbl.clutter_text.line_wrap = true;
+        attribLbl.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
+        attribLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        footRow.add_child(attribLbl);
+
+        const linkBox = row('aw-adv-link-box');
+        const linkLbl = label(drawer.linkLabel, 'aw-adv-link-label');
+        linkLbl.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+        linkBox.add_child(linkLbl);
+        linkBox.add_child(new St.Icon({
+            icon_name: 'go-next-symbolic',
+            icon_size: 10,
+            y_align: Clutter.ActorAlign.CENTER,
+        }));
+        const linkUrl = drawer.linkUrl;
+        const linkBtn = new St.Button({
+            style_class: 'aw-adv-link',
+            can_focus: true,
+            y_align: Clutter.ActorAlign.CENTER,
+            child: linkBox,
+        });
+        linkBtn.set_accessible_name(drawer.linkName);
+        linkBtn.connect('clicked', () => {
+            try {
+                Gio.AppInfo.launch_default_for_uri(linkUrl, null);
+            } catch (err) {
+                console.warn(`Weatherglass: failed to open ${linkUrl}: ${err}`);
+            }
+        });
+        footRow.add_child(linkBtn);
+        this._aqiBody.add_child(footRow);
+
+        this._syncAlerts();
+    }
+
+    setAqi(aqi, { defer = false } = {}) {
+        if (!this._aqiState.setAqi(aqi, { defer }))
+            return;
+        this._syncAqi();
+        if (this._state) {
+            this._skyArea.queue_repaint();
+            this._chart.queue_repaint();
+            this._applyTileInk();
+        }
+    }
+
+    flushAqi() {
+        this._aqiState.flushAqi();
+        this._syncAqi();
+        if (this._state) {
+            this._skyArea.queue_repaint();
+            this._chart.queue_repaint();
+            this._applyTileInk();
+        }
+    }
+
+    clearAqi() {
+        this._aqiState.clearAqi();
+        this._syncAqi();
+        if (this._state) {
+            this._skyArea.queue_repaint();
+            this._chart.queue_repaint();
+            this._applyTileInk();
+        }
     }
 
     _iconButton(iconName, name, callback, size = 16) {
@@ -1000,6 +1399,7 @@ export class ForecastPanel {
         this._is24Hour = !!is24Hour;
         this._chart.queue_repaint();
         this._tickClock();
+        this._syncAqi();
     }
 
     /** 'Data text' emphasis: normal | bold | large | both -- the metric
@@ -1079,6 +1479,7 @@ export class ForecastPanel {
     /** state = {current, daily, hourly, currentIso, units, windy, effective,
      *           windKmh, updated, dark, shellDark, latitude, longitude} */
     render(state) {
+        this._aqiState.setLocation(state.latitude, state.longitude);
         this._state = state;
         if (state.dark !== undefined)
             this._dark = state.dark;
@@ -1109,6 +1510,7 @@ export class ForecastPanel {
         this._buildDayTiles();
         if (this._day >= daily.length)
             this._day = 0;
+        this._syncAqi();
         this._applySelection();
         this._markTiles();
     }

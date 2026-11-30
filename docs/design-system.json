@@ -124,7 +124,21 @@
       "brand-sky-0": "#173880",
       "brand-sky-45": "#3d78cc",
       "brand-sky-78": "#d18c9e",
-      "brand-sky-100": "#ffad66"
+      "brand-sky-100": "#ffad66",
+      "aqi-slab": "rgba(16, 20, 28, 0.74)",
+      "aqi-ink-dim": "rgba(244, 247, 250, 0.85)",
+      "aqi-fill-border": "rgba(255, 255, 255, 0.62)",
+      "aqi-marker": "#f4f7fa",
+      "aqi-marker-border": "rgba(10, 14, 20, 0.6)",
+      "aqi-f1": "#5ccf86",
+      "aqi-f2": "#f2d33a",
+      "aqi-f3": "#ff9a3d",
+      "aqi-f4": "#ff6b72",
+      "aqi-f5": "#8e44ad",
+      "aqi-f6": "#7e1a36",
+      "aqi-f-ink-dark": "#101823",
+      "aqi-f-ink-light": "#ffffff",
+      "slab-focus-ring": "inset 0 0 0 2px #99c1f1"
     },
     "sources": {
       "surface-solid": [
@@ -313,6 +327,48 @@
       ],
       "brand-sky-100": [
         "shared/art/icon-render.mjs"
+      ],
+      "aqi-slab": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-ink-dim": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-fill-border": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-marker": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-marker-border": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-f1": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-f2": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-f3": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-f4": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-f5": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-f6": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-f-ink-dark": [
+        "extension/stylesheet.css"
+      ],
+      "aqi-f-ink-light": [
+        "extension/stylesheet.css"
+      ],
+      "slab-focus-ring": [
+        "extension/stylesheet.css"
       ]
     },
     "parity_gate_literals": [
@@ -792,9 +848,231 @@
         "grade": "AA-large",
         "kind": "text",
         "note": ""
+      },
+      {
+        "id": "aqi-slab/ink",
+        "surface": "AQI slab over animated sky",
+        "fg": "#f4f7fa",
+        "glass": "rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 8.54,
+        "grade": "AAA",
+        "kind": "text",
+        "note": "category label, badge-adjacent text, attribution"
+      },
+      {
+        "id": "aqi-slab/ink-dim",
+        "surface": "AQI slab over animated sky",
+        "fg": "rgba(244, 247, 250, 0.85)",
+        "glass": "rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 6.72,
+        "grade": "AA",
+        "kind": "text",
+        "note": "pollutant, age, ticks, meta (.aw-aqi-dim)"
+      },
+      {
+        "id": "aqi-slab/ink-solid-light",
+        "surface": "AQI slab over solid-light scrim",
+        "fg": "#f4f7fa",
+        "glass": "rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 7.76,
+        "grade": "AAA",
+        "kind": "text",
+        "note": "bright family: slab sits on rgba(247, 249, 254, 0.80) scrim"
+      },
+      {
+        "id": "aqi-slab/ink-dim-solid-light",
+        "surface": "AQI slab over solid-light scrim",
+        "fg": "rgba(244, 247, 250, 0.85)",
+        "glass": "rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 6.16,
+        "grade": "AA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "aqi-slab/chip-ink",
+        "surface": "Pollutant chip / stale tag inset on AQI slab",
+        "fg": "#f4f7fa",
+        "glass": "rgba(10, 14, 20, 0.35) over rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 11.68,
+        "grade": "AAA",
+        "kind": "text",
+        "note": ""
+      },
+      {
+        "id": "aqi-slab/link-chip",
+        "surface": "Link chip on AQI slab",
+        "fg": "#f4f7fa",
+        "glass": "rgba(255, 255, 255, 0.10) over rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 6.41,
+        "grade": "AA",
+        "kind": "text",
+        "note": "5.89 over solid-light scrim"
+      },
+      {
+        "id": "aqi-f1/text",
+        "surface": "AQI fill f1 Good (opaque)",
+        "fg": "#101823",
+        "glass": "#5ccf86",
+        "worst_ground": "opaque",
+        "ratio": 9.11,
+        "grade": "AAA",
+        "kind": "text",
+        "note": "ground-independent"
+      },
+      {
+        "id": "aqi-f2/text",
+        "surface": "AQI fill f2 Moderate (opaque)",
+        "fg": "#101823",
+        "glass": "#f2d33a",
+        "worst_ground": "opaque",
+        "ratio": 12.03,
+        "grade": "AAA",
+        "kind": "text",
+        "note": "ground-independent"
+      },
+      {
+        "id": "aqi-f3/text",
+        "surface": "AQI fill f3 USG (opaque)",
+        "fg": "#101823",
+        "glass": "#ff9a3d",
+        "worst_ground": "opaque",
+        "ratio": 8.45,
+        "grade": "AAA",
+        "kind": "text",
+        "note": "ground-independent"
+      },
+      {
+        "id": "aqi-f4/text",
+        "surface": "AQI fill f4 Unhealthy (opaque)",
+        "fg": "#101823",
+        "glass": "#ff6b72",
+        "worst_ground": "opaque",
+        "ratio": 6.46,
+        "grade": "AA",
+        "kind": "text",
+        "note": "ground-independent"
+      },
+      {
+        "id": "aqi-f5/text",
+        "surface": "AQI fill f5 Very Unhealthy (opaque)",
+        "fg": "#ffffff",
+        "glass": "#8e44ad",
+        "worst_ground": "opaque",
+        "ratio": 5.87,
+        "grade": "AA",
+        "kind": "text",
+        "note": "ground-independent"
+      },
+      {
+        "id": "aqi-f6/text",
+        "surface": "AQI fill f6 Hazardous (opaque)",
+        "fg": "#ffffff",
+        "glass": "#7e1a36",
+        "worst_ground": "opaque",
+        "ratio": 10.06,
+        "grade": "AAA",
+        "kind": "text",
+        "note": "ground-independent"
+      },
+      {
+        "id": "aqi-fill-border/slab",
+        "surface": "Badge / pill / segment border vs AQI slab",
+        "fg": "rgba(255, 255, 255, 0.62)",
+        "glass": "rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 4.69,
+        "grade": "PASS-3:1",
+        "kind": "graphic",
+        "note": "the border, not the fill, carries the shape edge"
+      },
+      {
+        "id": "aqi-f5/slab",
+        "surface": "f5 fill vs AQI slab",
+        "fg": "#8e44ad",
+        "glass": "rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 1.57,
+        "grade": "FAIL",
+        "kind": "graphic",
+        "note": "fill alone does not separate from the slab; the .62 white border (4.69:1) and the category word carry it"
+      },
+      {
+        "id": "aqi-f6/slab",
+        "surface": "f6 fill vs AQI slab",
+        "fg": "#7e1a36",
+        "glass": "rgba(16, 20, 28, 0.74)",
+        "worst_ground": "golden-hour-horizon",
+        "ratio": 1.01,
+        "grade": "FAIL",
+        "kind": "graphic",
+        "note": "same as f5: border + text carry it. Never drop .aw-aqi-fill-border from badges, pills or scale segments"
+      },
+      {
+        "id": "slab-focus-ring/aqi-slab",
+        "surface": "Slab focus ring vs AQI slab",
+        "fg": "#99c1f1",
+        "glass": "rgba(16, 20, 28, 0.74)",
+        "worst_ground": "clear-day-horizon",
+        "ratio": 4.92,
+        "grade": "PASS-3:1",
+        "kind": "graphic",
+        "note": "4.47 over solid-light scrim; fixed colour because -st-accent-color fails 3:1 on dark accents"
       }
     ]
   },
+  "promotions": [
+    {
+      "feature_slug": "support-openaq-for-air-quality",
+      "feature_title": "Support OpenAQ for Air Quality",
+      "source": {
+        "branch": "flockit/feat/support-openaq-for-air-quality",
+        "commit": "bf225e0fb1bcf0e8d7a465aa8a5accb5e4a30d06",
+        "pr": 114,
+        "issue": 108,
+        "merged_to_main": false
+      },
+      "promoted_on": "2026-11-29",
+      "components": [
+        "aqi-row",
+        "aqi-strip",
+        "aqi-prefs-group",
+        "api-key-group"
+      ],
+      "locked_decisions": [
+        "DEC-1 both OpenAQ and AirNow",
+        "DEC-2 extension first (app mirror deferred)",
+        "DEC-3 independent AQI selector, graceful fallback",
+        "DEC-7 Option B unified dark stack",
+        "DEC-8 contrast-tuned badge fills #5ccf86 to #7e1a36"
+      ],
+      "pairs": {
+        "card": [
+          "aqi-row (instance: header, visibility, placement)",
+          "aqi-strip (pattern: drawer anatomy + Shell-free view models)"
+        ],
+        "prefs": [
+          "api-key-group (pattern: generic keyed provider)",
+          "aqi-prefs-group (instance: AQI copy, providers, Data-page placement)"
+        ]
+      },
+      "known_drift": [
+        "Code paths resolve on flockit/feat/support-openaq-for-air-quality @ bf225e0 (PR #114, draft). Until #114 merges, extension/aqi-view.js, aqi.js, aqi-client.js, aqi-secret.js and the AQI blocks in menu.js, prefs.js and stylesheet.css do not exist on main.",
+        "PR #114 also retunes the advisory slabs for the unified dark stack: adv-s0..s3 slabs go to rgba(16, 20, 28, 0.86) / rgba(92, 70, 12, 0.88) / rgba(110, 54, 14, 0.88) / rgba(112, 32, 38, 0.88); adv-ink-dim and adv-ink-meta go to rgba(244, 247, 250, 0.85); s2/s3 icons go to #ffab66 / #ff9da1; .aw-adv-link ink goes to #f4f7fa. tokens.invariant keeps main's values until #114 lands; update the adv-* tokens in the same change.",
+        "The four promotion blurbs predate the final code. aqi-strip's tinted slab, aqi-prefs-group's button labels and provider names, and api-key-group's show-apply-button and revealer all differ from what shipped. Each entry's implementation_notes records the difference; the entries follow the code.",
+        "The App mirror is deferred (DEC-2). No aqi-* literal exists in app/data/style.css, so scripts/check-design-parity.py does not cover the aqi-* tokens yet.",
+        "slab-focus-ring (#99c1f1) intentionally differs from --wg-focus-ring (system accent at 80%) on slab-borne controls (.aw-adv-head, .aw-aqi-head, .aw-adv-link). .aw-alerts-more keeps the accent ring.",
+        "The Preferences status row uses Gtk.Spinner. This is the same open item as loading-skeleton; Adw.Spinner needs libadwaita >= 1.6.",
+        "Narrow Preferences (open item): at about 360 px the status Adw.ActionRow's two text suffix buttons squeeze the title and subtitle to about 100 px. This is estimated from the specimen and not yet checked in a real 360 px Preferences window. Recommended fix: an Adw.Breakpoint that moves Test Again and Remove Key into their own row."
+      ]
+    }
+  ],
   "components": [
     {
       "id": "button",
@@ -956,6 +1234,232 @@
         "app/data/style.css",
         "extension/menu.js",
         "extension/stylesheet.css"
+      ]
+    },
+    {
+      "id": "aqi-row",
+      "name": "AQI Row (collapsible air-quality slab)",
+      "category": "data",
+      "status": "promoted",
+      "added_by_feature": "support-openaq-for-air-quality",
+      "source_ref": {
+        "branch": "flockit/feat/support-openaq-for-air-quality",
+        "commit": "bf225e0fb1bcf0e8d7a465aa8a5accb5e4a30d06",
+        "pr": 114,
+        "issue": 108,
+        "merged_to_main": false
+      },
+      "promoted_on": "2026-11-29",
+      "description": "Shell instance of the air-quality slab. It is the last child of .aw-alerts, after any advisory slabs, and appears on Today only. Collapsed header (one St.Button): an EPA category badge 'AQI {aqi}' (.aw-aqi-badge + .aw-aqi-f{n}), the category word (bold, wraps), '· {pollutant}' in dim ink, an optional clock glyph plus '{hours} h ago' when the observation is 3 to 24 h old, and a pan-down/up arrow. Expanding it reveals the drawer described by aqi-strip. One slab is open at a time; the AQI row shares the advisories' single expandedKey accordion.",
+      "rationale": "Air quality is ambient data, not a warning. It therefore gets a neutral dark-glass slab at .74 with no level tint, and hue appears only in the badge. Measured worst case: ink 8.54:1, dim 6.72:1 over the brightest sky ground.",
+      "variants": [
+        "collapsed",
+        "expanded-airnow",
+        "expanded-openaq",
+        "bright (solid-light / accent-light: same .74 slab, keeps the dark emboss)",
+        "rtl"
+      ],
+      "states": [
+        "hidden (0 px: provider off, key missing, invalid or keyring unavailable, out of coverage, cold error, older than 24 h, day > 0)",
+        "fresh",
+        "retained (refresh failed while the last good reading is under 3 h old; renders like fresh, no age hint)",
+        "stale (observation 3 to 24 h old: clock glyph + '{hours} h ago' in the header, stale tag in the drawer)",
+        "hover",
+        "focus-visible (slab-focus-ring #99c1f1)",
+        "tiers 1-6 (Good to Hazardous, .aw-aqi-f1..f6)",
+        "beyond 500 ('500+')"
+      ],
+      "css_class": ".aw-aqi-slab, .aw-aqi-head, .aw-aqi-head-row, .aw-aqi-badge.aw-aqi-f1..f6, .aw-aqi-label, .aw-aqi-pollutant, .aw-aqi-age, .aw-aqi-dim, .aw-aqi-arrow",
+      "code_path": "extension/menu.js",
+      "code_import": "import { AqiPanelState, aqiCollapsedModel, aqiDrawerModel } from './aqi-view.js'; this._aqiBox = column('aw-aqi-slab'); this._aqiHead = new St.Button({ style_class: 'aw-aqi-head', can_focus: true, child: aqiHeadRow })",
+      "mobile_behavior": "Lives inside the 330 px Shell card. The 14 px .aw-alerts gutter leaves a 302 px slab. The category word wraps by word and is never ellipsized, so 'Unhealthy for Sensitive Groups' and translations up to 30 % longer take two lines and the header grows. The badge, pollutant and age never wrap.",
+      "a11y_notes": "The head is the only focus stop, an St.Button with can_focus. Its accessible name is spoken in full: 'Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Show details' (Hide details when open; the stale variant adds 'Observed at {time}'). Category is coded three ways: badge colour, badge number and category word. The focus ring is fixed #99c1f1 inset 2 px (4.92:1 on the slab), not the system accent. With 'Text emboss' off (.aw-flat) the slab drops its text-shadow and every ink still clears AA.",
+      "related_components": [
+        "aqi-strip",
+        "notifications",
+        "badge",
+        "drawer-sheet"
+      ],
+      "implementation_notes": [
+        "Promotion blurb said slab alpha .74 only on bright styles. In code, .aw-aqi-slab is rgba(16, 20, 28, 0.74) on every style. Code wins.",
+        "Blurb said the retained state shows the age. In code, the age hint appears only from 3 h (AQI_STALE_MS). Retained readings are always under 3 h, so they show no hint."
+      ],
+      "code_paths": [
+        "extension/menu.js",
+        "extension/stylesheet.css",
+        "extension/aqi-view.js",
+        "extension/aqi.js"
+      ]
+    },
+    {
+      "id": "aqi-strip",
+      "name": "Air Quality Strip (collapsible AQI slab)",
+      "category": "data",
+      "status": "promoted",
+      "added_by_feature": "support-openaq-for-air-quality",
+      "source_ref": {
+        "branch": "flockit/feat/support-openaq-for-air-quality",
+        "commit": "bf225e0fb1bcf0e8d7a465aa8a5accb5e4a30d06",
+        "pr": 114,
+        "issue": 108,
+        "merged_to_main": false
+      },
+      "promoted_on": "2026-11-29",
+      "description": "Reusable slab pattern behind aqi-row: one neutral-glass line that expands, using the .aw-adv expander anatomy, into a drawer with: (1) the EPA health line (.aw-aqi-advice, wraps); (2) a 6-step scale, six .aw-aqi-seg segments filled f1..f6 with a 4 x 14 px .aw-aqi-marker placed at aqiScaleFraction() and mirrored in RTL, plus ticks 0 / 50 / 100 / 150 / 200 / 300 / 500+; (3) pollutant chips in a FlowLayout (.aw-aqi-chip: code, an optional raw value in µg/m³ or ppb for OpenAQ only, a 'main' tag, and a sub-index pill .aw-aqi-pill.aw-aqi-f{n}); (4) place (station · distance for OpenAQ; reporting area for AirNow; ellipsized, full text in the a11y description); (5) 'Observed {time}', an optional stale tag, and the provider note; (6) a footer with the wrapped attribution and an .aw-adv-link chip (AirNow.gov ↗ / OpenAQ ↗). View models are Shell-free, so app/src/citypage.js can render the same strings in v2.",
+      "rationale": "No existing primitive carries ambient, colour-graded data with a disclosure. Advisory slabs carry alarm semantics and the warning triangle, and a badge alone cannot hold the breakdown. Building it once as a Shell-free view model (aqi-view.js) and an St rendering (menu.js) lets the app mirror reuse every string and rule.",
+      "variants": [
+        "dark family (animated, solid-dark, accent-dark)",
+        "light family (solid-light, accent-light): same slab, dark emboss kept",
+        "c1 Good",
+        "c2 Moderate",
+        "c3 Unhealthy for Sensitive Groups",
+        "c4 Unhealthy",
+        "c5 Very Unhealthy",
+        "c6 Hazardous",
+        "AirNow (sub-index chips, reporting area, 'Preliminary data · not for regulatory use')",
+        "OpenAQ (raw value + computed sub-index chips, station · distance, 'Estimated US EPA AQI from latest reading', licence attribution)"
+      ],
+      "states": [
+        "hidden (off / pending / failure / future day)",
+        "collapsed",
+        "expanded",
+        "stale (3-24 h, age hint + stale tag)",
+        "focused",
+        "RTL (marker and chip flow mirrored)",
+        "long label wraps"
+      ],
+      "css_class": ".aw-aqi-body, .aw-aqi-advice, .aw-aqi-scale, .aw-aqi-scale-segs, .aw-aqi-seg, .aw-aqi-marker, .aw-aqi-scale-ticks, .aw-aqi-chips, .aw-aqi-chip, .aw-aqi-pcode, .aw-aqi-pill, .aw-aqi-meta, .aw-aqi-place, .aw-aqi-observed, .aw-aqi-stale, .aw-aqi-note, .aw-aqi-foot, .aw-aqi-attrib, .aw-adv-link, .aw-aqi-f1..f6",
+      "code_path": "extension/menu.js",
+      "code_import": "import { aqiCollapsedModel, aqiDrawerModel, aqiFillClass, aqiScaleFraction } from './aqi-view.js'; const drawer = aqiDrawerModel(aqi, { units, nowMs, timeText }, _)",
+      "recommended_native": "App v2 (deferred, DEC-2): Adw.ExpanderRow with css_classes ['aqi-slab'] in citypage.js's alerts list, fed by the same aqiCollapsedModel / aqiDrawerModel. Mirror the aqi-* literals into app/data/style.css and add them to the parity gate.",
+      "mobile_behavior": "At 330 px the drawer stays one column. Chips flow onto extra lines (AqiFlowWidget fixes Clutter.FlowLayout's zero-height and RTL bugs on Shell 45-51). The observed line and the note are capped at max-width 282 px and wrap. The attribution wraps and the link chip never shrinks. With two or more advisories and the drawer open, the card grows taller rather than scrolling inside the slab.",
+      "a11y_notes": "Chips are not focusable, but each carries a full accessible name ('PM2.5: 35.2 µg/m³, index 99, Moderate, main pollutant'). The scale is decorative: the badge number and category word carry the value. The link chip is a focus stop named 'Open AirNow.gov in your browser' / 'Open this station on OpenAQ in your browser'. Fills f5 and f6 sit at 1.57 and 1.01:1 against the slab, so every badge, pill and segment keeps the rgba(255, 255, 255, 0.62) border (4.69:1). Fill text: 5.87 to 12.03:1.",
+      "related_components": [
+        "aqi-row",
+        "notifications",
+        "badge",
+        "data-table"
+      ],
+      "implementation_notes": [
+        "Promotion blurb described a 'category-tinted glass slab'. DEC-7 (Option B, unified dark stack) replaced it: the shipped slab is neutral rgba(16, 20, 28, 0.74), and category hue appears only in .aw-aqi-f{n} (badge, chip pills, scale segments). Code wins.",
+        "aqi-row and aqi-strip describe the same shipped widget. aqi-row owns the collapsed header, visibility and placement. aqi-strip owns the expanded drawer anatomy and the cross-surface view-model contract."
+      ],
+      "code_paths": [
+        "extension/menu.js",
+        "extension/aqi-view.js",
+        "extension/aqi.js",
+        "extension/stylesheet.css"
+      ]
+    },
+    {
+      "id": "aqi-prefs-group",
+      "name": "Air Quality Preferences Group",
+      "category": "forms",
+      "status": "promoted",
+      "added_by_feature": "support-openaq-for-air-quality",
+      "source_ref": {
+        "branch": "flockit/feat/support-openaq-for-air-quality",
+        "commit": "bf225e0fb1bcf0e8d7a465aa8a5accb5e4a30d06",
+        "pr": 114,
+        "issue": 108,
+        "merged_to_main": false
+      },
+      "promoted_on": "2026-11-29",
+      "description": "AQI instance of api-key-group on the Data page, between 'Data source' and 'Updates'. Title 'Air quality'; description 'Optional and off by default. When on, Weatherglass sends only your location and your own API key, straight to the provider you choose.' Provider Adw.ComboRow 'Air quality provider' with options Off / AirNow (US EPA) / OpenAQ (worldwide) and a per-provider subtitle; '{provider} API key' PasswordEntryRow; key status row; 'Get a free {provider} API key' link row (docs.airnowapi.org / explore.openaq.org); and the provider credit caption. The key, status, link and credit rows are hidden while the provider is Off.",
+      "rationale": "This is the first credentialed setting in WeatherGlass. It pins the exact copy, the provider list and the placement on the Data page, while api-key-group holds the reusable behaviour.",
+      "variants": [
+        "off",
+        "airnow",
+        "openaq"
+      ],
+      "states": [
+        "missing (API key required)",
+        "stored",
+        "verifying (spinner, 'Contacting {host}')",
+        "verified",
+        "verified-no-coverage (names the city and suggests the other provider)",
+        "invalid (entryrow.error)",
+        "rate-limited (saved, not verified)",
+        "network-error (saved, not verified)",
+        "keyring-unavailable (not saved)",
+        "remove confirm"
+      ],
+      "css_class": "#aqi-group, #aqi-provider-row, #aqi-key-row, #aqi-status-row, #aqi-confirm-row, #aqi-get-key-row, #aqi-credit (widget names used by tests and QA drivers)",
+      "code_path": "extension/prefs.js",
+      "code_import": "import { aqiPrefsStrings, AqiPrefsController } from './aqi-view.js'; page.add(this._buildAirQualityGroup(settings, window))",
+      "mobile_behavior": "Same as api-key-group, including the open narrow-width item for the status row. The provider subtitle and the long no-station subtitle ('{provider} has no station within range of {place}. Air quality stays hidden there. {other} may have coverage.') wrap to three or more lines at 360 px.",
+      "a11y_notes": "Inherits the api-key-group contract. Switching to Off hides the dependent rows instead of greying them out, the documented prefs rule since #107. It also cancels any in-flight validation and bumps aqi-credentials-rev so the card drops its reading at once.",
+      "related_components": [
+        "api-key-group",
+        "aqi-row",
+        "select"
+      ],
+      "implementation_notes": [
+        "Promotion blurb listed 'Test Key / Clear Key' and options 'Off (default) / AirNow (U.S. EPA) / OpenAQ (v3)'. The shipped copy is 'Test Again' / 'Remove Key' and 'Off / AirNow (US EPA) / OpenAQ (worldwide)'. Code wins.",
+        "The blurb's 7 states are 9 in code: AQI_KEY_STATES adds 'stored' and splits 'unverified' into rate-limited and network."
+      ],
+      "code_paths": [
+        "extension/prefs.js",
+        "extension/aqi-view.js",
+        "extension/schemas/org.gnome.shell.extensions.weatherglass.gschema.xml"
+      ]
+    },
+    {
+      "id": "api-key-group",
+      "name": "Provider API Key Group (Preferences)",
+      "category": "forms",
+      "status": "promoted",
+      "added_by_feature": "support-openaq-for-air-quality",
+      "source_ref": {
+        "branch": "flockit/feat/support-openaq-for-air-quality",
+        "commit": "bf225e0fb1bcf0e8d7a465aa8a5accb5e4a30d06",
+        "pr": 114,
+        "issue": 108,
+        "merged_to_main": false
+      },
+      "promoted_on": "2026-11-29",
+      "description": "Generic Adw.PreferencesGroup pattern for any keyed data provider: a provider Adw.ComboRow; an Adw.PasswordEntryRow whose suffix is a flat Gtk.Button (object-select-symbolic, tooltip 'Save and test', shown only when the entry has text) and which also submits on Enter; a status Adw.ActionRow (a Gtk.Image status icon or a Gtk.Spinner as prefix; flat 'Test Again' and flat destructive 'Remove Key' suffix buttons); an inline confirm Adw.ActionRow ('Remove the {provider} key from your keyring?' with Keep / Confirm Remove, destructive) shown in place; an activatable get-key link row (emblem-symbolic-link suffix); and a wrapped dim caption credit. Keys live only in libsecret, one per provider. They are never stored in GSettings, and the entry is cleared after a store.",
+      "rationale": "This is the first keyed provider in WeatherGlass. The composite (secret entry, live verification, keyring-failure handling) will recur for any future keyed provider, so it must look and behave the same everywhere. The view model (aqiKeyStatusView) drives every state from one table.",
+      "variants": [
+        "AirNow",
+        "OpenAQ",
+        "Off (provider row only)",
+        "narrow 360 px"
+      ],
+      "states": [
+        "off",
+        "key required (dialog-password-symbolic, dim)",
+        "stored (emblem-ok, success)",
+        "testing (Gtk.Spinner; entry and buttons insensitive)",
+        "verified (success)",
+        "verified - no station nearby (warning)",
+        "invalid (dialog-error; entryrow.error after the failed test only)",
+        "rate limited - saved, unverified (warning)",
+        "network - saved, unverified (warning)",
+        "keyring unavailable - nothing saved (error)",
+        "clear confirm (inline confirm row)"
+      ],
+      "css_class": "row.combo, entryrow (Adw.PasswordEntryRow), entryrow.error, row (status), image.success|.warning|.error|.dim-label, button.flat, button.destructive-action, label.dim-label.caption",
+      "code_path": "extension/prefs.js",
+      "code_import": "import { aqiKeyStatusView, AqiPrefsController } from './aqi-view.js'; const keyRow = new Adw.PasswordEntryRow({ use_markup: false }); keyRow.add_suffix(new Gtk.Button({ icon_name: 'object-select-symbolic', css_classes: ['flat'], tooltip_text: _('Save and test') }))",
+      "mobile_behavior": "Preferences window down to 360 px wide. Row titles and subtitles wrap and the rows grow taller. Adw.ActionRow suffixes never wrap, so at 360 px the status row's two text buttons (Test Again, Remove Key) leave only about 100 px for the title and subtitle, which then wrap almost word by word. This is an OPEN ITEM, not yet checked on a device. Recommended fix: an Adw.Breakpoint (max-width: 400sp) that moves the two buttons into their own row under the status text; brand-style-guide.html shows that layout in its narrow specimen. The confirm row has the same limit. The credit caption wraps under the group.",
+      "a11y_notes": "The apply button is icon-only, so it carries both tooltip_text and an accessible LABEL ('Save and test'). The status is never conveyed by icon colour alone: each state has its own title and subtitle text. entryrow.error is applied only after a failed test, never on each keystroke, and the next edit clears it. Spinner states make the entry and buttons insensitive so focus cannot trigger a second request. Key text never appears in labels, logs or accessible names.",
+      "related_components": [
+        "aqi-prefs-group",
+        "text-input",
+        "select",
+        "error-state",
+        "loading-skeleton"
+      ],
+      "implementation_notes": [
+        "Promotion blurb said the PasswordEntryRow uses show-apply-button. In code, a separate flat suffix Gtk.Button acts as Save and test (visibility driven by setApplyState), and the entry also submits on 'entry-activated'.",
+        "Blurb said the confirm is a revealer. In code, the confirm is an Adw.ActionRow toggled with visible (setConfirmVisible). The Gtk.Revealer pattern from modal-dialog remains the app-side equivalent."
+      ],
+      "code_paths": [
+        "extension/prefs.js",
+        "extension/aqi-view.js",
+        "extension/aqi-secret.js",
+        "extension/aqi-client.js"
       ]
     },
     {

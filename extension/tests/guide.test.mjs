@@ -8,6 +8,7 @@
  */
 import { file, test, eq, ok, report } from './harness.mjs';
 import Gio from 'gi://Gio';
+import { AQI_PROVIDER_IDS } from '../aqi.js';
 
 file('guide');
 
@@ -83,8 +84,9 @@ function silentCatches(name) {
 
 // weather.js reads provider JSON (Open-Meteo / Met.no / NOAA) whose fields
 // are genuinely absent; the guide bans ?. on guaranteed methods and
-// built-in APIs, which is every other module's only use of it
-const CHAINING_EXEMPT = ['weather.js'];
+// built-in APIs, which is every other module's only use of it.
+// aqi.js reads AirNow / OpenAQ v3 JSON whose optional fields may be omitted.
+const CHAINING_EXEMPT = ['weather.js', 'aqi.js'];
 /* Issue #94: the Today tile once recomputed its hi/lo from the
  * chart's rolling 24 h window, so at 4 PM it quoted TOMORROW
  * afternoon's peak as today's high (31° against BOM's calendar-day
@@ -502,6 +504,143 @@ test('panel icon animation and menu animation are decoupled (#107)', () => {
     ok(prefs.includes("settings.bind('animate', animRow, 'active'") &&
        prefs.includes("settings.bind('animate-menu', animMenuRow, 'active'"),
        'prefs must expose independent switches for panel icon and menu animations');
+});
+
+test('air quality schema keys and AQI_PROVIDER_IDS stay locked', () => {
+    const xml = read(`${ROOT}/schemas/org.gnome.shell.extensions.weatherglass.gschema.xml`);
+    const aqiKeys = [...xml.matchAll(/<key\s+name="(aqi-[^"]+)"\s+type="([^"]+)">([\s\S]*?)<\/key>/g)]
+        .map(m => ({name: m[1], type: m[2], body: m[3]}));
+    eq(aqiKeys.length, 2,
+        `expected exactly 2 aqi-* schema keys (never store API keys in GSettings), found ${aqiKeys.map(k => k.name).join(', ')}`);
+
+    const providerKey = aqiKeys.find(k => k.name === 'aqi-provider');
+    ok(providerKey, 'gschema must declare aqi-provider');
+    eq(providerKey.type, 's', 'aqi-provider must be type s');
+    const choicesBlock = providerKey.body.match(/<choices>([\s\S]*?)<\/choices>/);
+    ok(choicesBlock, 'aqi-provider must declare choices');
+    const choices = [...choicesBlock[1].matchAll(/<choice\s+value="([^"]+)"\s*\/>/g)].map(m => m[1]);
+    eq(JSON.stringify(choices), JSON.stringify(['none', 'airnow', 'openaq']),
+        'aqi-provider choices must match order [none, airnow, openaq]');
+    const providerDefault = providerKey.body.match(/<default>([^<]+)<\/default>/);
+    ok(providerDefault, 'aqi-provider must declare a default');
+    eq(providerDefault[1].trim(), "'none'", 'aqi-provider must default to none');
+
+    const revKey = aqiKeys.find(k => k.name === 'aqi-credentials-rev');
+    ok(revKey, 'gschema must declare aqi-credentials-rev');
+    eq(revKey.type, 'i', 'aqi-credentials-rev must be type i');
+    const revDefault = revKey.body.match(/<default>([^<]+)<\/default>/);
+    ok(revDefault, 'aqi-credentials-rev must declare a default');
+    eq(revDefault[1].trim(), '0', 'aqi-credentials-rev must default to 0');
+
+    eq(JSON.stringify(AQI_PROVIDER_IDS), JSON.stringify(choices),
+        'AQI_PROVIDER_IDS in aqi.js must mirror gschema aqi-provider choices');
+
+    // verify the tracked compiled schema agrees with the XML
+    const source = Gio.SettingsSchemaSource.new_from_directory(`${ROOT}/schemas`, null, false);
+    const compiled = source.lookup('org.gnome.shell.extensions.weatherglass', false);
+    ok(compiled, 'gschemas.compiled must provide org.gnome.shell.extensions.weatherglass');
+    const compiledAqi = compiled.list_keys().filter(k => k.startsWith('aqi-')).sort();
+    eq(JSON.stringify(compiledAqi), JSON.stringify(['aqi-credentials-rev', 'aqi-provider']),
+        'gschemas.compiled must match the two aqi-* keys');
+    const cProvider = compiled.get_key('aqi-provider');
+    eq(cProvider.get_value_type().dup_string(), 's');
+    eq(cProvider.get_default_value().unpack(), 'none');
+    const [rangeKind, rangeVal] = cProvider.get_range().deepUnpack();
+    eq(rangeKind, 'enum');
+    eq(JSON.stringify(rangeVal.deepUnpack()), JSON.stringify(AQI_PROVIDER_IDS));
+    const cRev = compiled.get_key('aqi-credentials-rev');
+    eq(cRev.get_value_type().dup_string(), 'i');
+    eq(cRev.get_default_value().unpack(), 0);
+});
+
+const stripComments = src => src.replace(
+    /(['"`])(?:\\.|(?!\1)[^\\\n])*\1|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+    (m, quote) => (quote ? m : ''),
+);
+
+test('every shipped top-level module is registered in package.sh, install.sh and qa/run.sh', () => {
+    const pkg = read(`${ROOT}/tools/package.sh`);
+    const cpMatch = pkg.match(/^cp metadata\.json[\s\S]*?"dist\/\$UUID\/"/m);
+    ok(cpMatch, 'tools/package.sh must contain the dist cp command');
+    const pkgCp = new Set(cpMatch[0].match(/[\w-]+\.js/g) ?? []);
+
+    const zipMatch = pkg.match(/zip -qr "\.\.\/\$UUID\.zip"[\s\S]*?locale\)/);
+    ok(zipMatch, 'tools/package.sh must contain the zip command');
+    const pkgZip = new Set(zipMatch[0].match(/[\w-]+\.js/g) ?? []);
+
+    const install = read(`${ROOT}/install.sh`);
+    const instMatch = install.match(/for f in metadata\.json[\s\S]*?;\s*do/);
+    ok(instMatch, 'install.sh must contain the cp fallback loop');
+    const instList = new Set(instMatch[0].match(/[\w-]+\.js/g) ?? []);
+
+    const qaRun = read(`${ROOT}/tools/qa/run.sh`);
+    const ourJsMatch = qaRun.match(/^OURJS='([^']+)'/m);
+    ok(ourJsMatch, 'tools/qa/run.sh must declare OURJS');
+    const ourJsParts = new Set(ourJsMatch[1].split('|'));
+
+    for (const name of shipped) {
+        ok(pkgCp.has(name), `tools/package.sh cp list is missing ${name}`);
+        ok(pkgZip.has(name), `tools/package.sh zip list is missing ${name}`);
+        ok(instList.has(name), `install.sh cp fallback list is missing ${name}`);
+        const escaped = `/${name.replace(/\./g, '\\.')}`;
+        ok(ourJsParts.has(escaped), `tools/qa/run.sh OURJS pattern is missing ${escaped}`);
+    }
+});
+
+test('every shell-free module is smoke-imported by tools/imports-check.mjs', () => {
+    const shellImportRe = /(?:from\s+|import\s*\(\s*)['"](?:resource:\/\/\/|gi:\/\/(?:St|Clutter|Gtk|Adw|Shell)\b)/;
+    const shellFree = shipped.filter(name => !shellImportRe.test(stripComments(sources[name])));
+    ok(shellFree.length >= 11, `expected at least 11 shell-free modules, found ${shellFree.join(', ')}`);
+
+    const importsCheck = read(`${ROOT}/tools/imports-check.mjs`);
+    const listMatch = importsCheck.match(/for\s*\(\s*const\s+\w+\s+of\s*\[([\s\S]*?)\]\s*\)/);
+    ok(listMatch, 'tools/imports-check.mjs must list modules in a for-of array');
+    const checked = new Set([...listMatch[1].matchAll(/'([^']+)'/g)].map(m => m[1]));
+
+    for (const name of shellFree) {
+        const stem = name.replace(/\.js$/, '');
+        ok(checked.has(stem), `tools/imports-check.mjs is missing shell-free module '${stem}'`);
+    }
+});
+
+test('transitive relative imports of menu.js appear in shell-golden.sh and film.sh', () => {
+    const relImportRe = /(?:from\s+|import\s*\(\s*)['"]\.\/([^'"]+\.js)['"]/g;
+    const menuGraph = new Set(['menu.js']);
+    const queue = ['menu.js'];
+    while (queue.length > 0) {
+        const cur = queue.shift();
+        const clean = stripComments(sources[cur]);
+        for (const match of clean.matchAll(relImportRe)) {
+            const dep = match[1];
+            ok(sources[dep] !== undefined, `${cur} imports unknown module ./${dep}`);
+            if (!menuGraph.has(dep)) {
+                menuGraph.add(dep);
+                queue.push(dep);
+            }
+        }
+    }
+
+    for (const script of ['tools/shell-golden.sh', 'tools/film.sh']) {
+        const text = read(`${ROOT}/${script}`);
+        const loopMatch = text.match(/for m in ([\s\S]*?);\s*do/);
+        ok(loopMatch, `${script} must contain the probe module copy loop`);
+        const copied = new Set(loopMatch[1].match(/[\w-]+\.js/g) ?? []);
+        for (const dep of menuGraph)
+            ok(copied.has(dep), `${script} probe copy loop is missing transitive menu.js import ${dep}`);
+        for (const pre of ['aqi.js', 'aqi-view.js'])
+            ok(copied.has(pre), `${script} probe copy loop must include ${pre}`);
+    }
+});
+
+test('i18n-build.sh extracts TRANSLATORS comments and POTFILES lists AQI modules', () => {
+    const build = read(`${ROOT}/tools/i18n-build.sh`);
+    const xgettextMatch = build.match(/xgettext[\s\S]*?-o "\$POT"/);
+    ok(xgettextMatch && xgettextMatch[0].includes('--add-comments=TRANSLATORS'),
+        'tools/i18n-build.sh xgettext invocation must include --add-comments=TRANSLATORS');
+    const potfiles = read(`${ROOT}/po/POTFILES`)
+        .split('\n').map(l => l.trim()).filter(Boolean);
+    ok(potfiles.includes('aqi.js'), 'po/POTFILES must include aqi.js');
+    ok(potfiles.includes('aqi-view.js'), 'po/POTFILES must include aqi-view.js');
 });
 
 report('guide');

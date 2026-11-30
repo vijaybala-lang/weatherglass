@@ -14,7 +14,7 @@ export LC_ALL=C.UTF-8   # msgmerge chokes on UTF-8 msgids under a C locale
 POT=po/weatherglass@vijaybala.dev.pot
 
 xgettext -f po/POTFILES -F --language=JavaScript --from-code=UTF-8 \
-    -k_ -kN_:1 --no-wrap \
+    -k_ -kN_:1 --add-comments=TRANSLATORS --no-wrap \
     --package-name="Weatherglass" --package-version="5.6" \
     -o "$POT"
 

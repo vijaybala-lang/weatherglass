@@ -6,8 +6,11 @@ snow, hail, storm...) next to the live temperature; clicking it opens a
 forecast card with an animated sky, an hourly chart (temperature,
 precipitation or wind), and eight days of forecast tiles.
 
-- **Data models:** Open-Meteo (global), MET Norway (ECMWF AIFS) and NOAA
-  NWS -- pick your favourite forecaster in prefs; no API key for any of them
+- **Weather models:** Open-Meteo (global), MET Norway (ECMWF AIFS) and NOAA
+  NWS -- pick your favourite weather forecaster in prefs; no API key needed
+  for weather or advisories
+- **Optional air quality:** US EPA AirNow or OpenAQ v3 (off by default; uses
+  your own free personal API key stored in GNOME Keyring)
 - **Location:** automatic (GeoClue or IP-based) or city search / manual
   coordinates
 - **21 languages** including RTL (Arabic, Hebrew, Persian, Urdu); the whole
@@ -235,6 +238,10 @@ rm -rf ~/.local/share/gnome-shell/extensions/weatherglass@vijaybala.dev
 | `chart.js` | hourly curve, labels and condition strip |
 | `animation.js` | panel-icon `St.DrawingArea` frame driver |
 | `weather.js` | provider adapters (Open-Meteo / MET Norway / NOAA), WMO -> scenes, formatting |
+| `aqi.js` | US EPA AQI calculator, unit normalization, AirNow / OpenAQ v3 parsers |
+| `aqi-client.js` | AirNow / OpenAQ HTTP adapters, AQI cache and back-off state machine, key validation |
+| `aqi-secret.js` | async `libsecret` keyring store for air quality API keys |
+| `aqi-view.js` | air quality gettext string table and card / prefs view models |
 | `menu.js` | the dropdown card |
 | `extension.js` | panel button, timers, settings glue |
 | `prefs.js` | Adw preferences window |
@@ -281,6 +288,30 @@ Previews: **prefs -> Preview** plays any scene on the panel icon for ~12 s
 (via the transient `preview-scene` setting) -- useful for scenes your local
 sky rarely shows.
 
+## Air quality
+
+Air quality is **optional and off by default**. To turn it on, open
+**Preferences -> Data -> Air quality**
+(`gnome-extensions prefs weatherglass@vijaybala.dev`), choose a provider,
+paste your own free personal API key, and press **Enter** (or click
+**Save and test**):
+
+- **AirNow (US EPA)** -- official US EPA AQI covering the US and parts of
+  Canada and Mexico. Request a free key at
+  https://docs.airnowapi.org/account/request/ (the key arrives by email).
+- **OpenAQ (worldwide)** -- open data from monitoring stations worldwide;
+  Weatherglass estimates the US EPA AQI locally on your machine from the
+  latest reading. Create a free account and key at
+  https://explore.openaq.org/register.
+
+Each provider keeps its own key in your GNOME keyring independently, so
+switching providers does not delete the other key. When a reading is
+available, today's card shows a collapsed air quality row at the bottom of
+the advisory stack (opening it reveals EPA health guidance, the 6-step
+scale, per-pollutant breakdown and source attribution; selecting a future
+day hides the row). Air quality is independent of your weather provider and
+never blocks or delays weather forecasts.
+
 ## Privacy
 
 No accounts, no tracking, no analytics. Weather requests go straight from
@@ -300,7 +331,18 @@ To label a GeoClue fix with a
 city name, the fix's coordinates (not your IP) go to BigDataCloud's
 free reverse-geocode endpoint; if it declines, the menu simply says
 "My location".
-No forecasts are cached on disk; settings and preferences stay local.
+
+**Air quality:** optional and off by default. While the air quality provider
+is set to **Off**, Weatherglass makes no air quality requests and never
+touches your keyring. If you enable air quality, Weatherglass sends only
+your location's coordinates (rounded to four decimal places) and your own
+API key straight from your machine over HTTPS to the provider you chose --
+`www.airnowapi.org` (US EPA AirNow) or `api.openaq.org` (OpenAQ v3). Your
+API key is stored only in your GNOME keyring via `libsecret`, never in
+GSettings, config files, or logs.
+
+No forecasts or air quality readings are cached on disk; settings and
+preferences stay local.
 
 ## Contact
 

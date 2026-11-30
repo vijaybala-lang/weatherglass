@@ -2,446 +2,826 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Weatherglass 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 22:17-0800\n"
+"POT-Creation-Date: 2026-11-28 15:38-0800\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:297 prefs.js:961
+#. TRANSLATORS: Badge on the forecast card. "AQI" abbreviates "Air Quality Index": keep it to 4 characters or fewer. {aqi} is a number, or the "500+" string.
+#: aqi-view.js:42
+msgid "AQI {aqi}"
+msgstr "AQI {aqi}"
+
+#. TRANSLATORS: Shown instead of air quality index values above 500, the top of the US EPA scale. Keep the plus sign where your language puts it. 5 characters or fewer.
+#: aqi-view.js:44
+msgid "500+"
+msgstr "500+"
+
+#. TRANSLATORS: Health guidance for the "Good" air quality category, from the US EPA. Keep the meaning exact.
+#: aqi-view.js:48
+msgid "Air quality is satisfactory. Air pollution poses little or no risk."
+msgstr "वायु गुणवत्ता संतोषजनक है। वायु प्रदूषण से बहुत कम या कोई जोखिम नहीं है।"
+
+#. TRANSLATORS: Health guidance for the "Moderate" category, from the US EPA. Keep the meaning exact; do not soften or strengthen "consider".
+#: aqi-view.js:50
+msgid ""
+"Unusually sensitive people: Consider making outdoor activities shorter and "
+"less intense."
+msgstr "असामान्य रूप से संवेदनशील लोग: बाहरी गतिविधियों को छोटा और कम तीव्र करने पर विचार करें।"
+
+#. TRANSLATORS: Health guidance for "Unhealthy for Sensitive Groups", from the US EPA.
+#. "Sensitive groups" means people at higher risk, such as people with heart or lung disease, older adults and children.
+#: aqi-view.js:53
+msgid ""
+"Sensitive groups: Make outdoor activities shorter and less intense, and take "
+"more breaks."
+msgstr "संवेदनशील समूह: बाहरी गतिविधियों को छोटा और कम तीव्र करें, और अधिक विराम लें।"
+
+#. TRANSLATORS: Health guidance for the "Unhealthy" category, from the US EPA. Keep both audiences and keep the meaning exact.
+#: aqi-view.js:55
+msgid ""
+"Sensitive groups: Avoid long or intense outdoor activities, or move them "
+"indoors. Everyone else: Keep outdoor activities shorter and less intense."
+msgstr "संवेदनशील समूह: लंबी या तीव्र बाहरी गतिविधियों से बचें, या उन्हें घर के भीतर करें। अन्य सभी: बाहरी गतिविधियों को छोटा और कम तीव्र रखें।"
+
+#. TRANSLATORS: Health guidance for the "Very Unhealthy" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:57
+msgid ""
+"Sensitive groups: Avoid all physical activity outdoors. Everyone else: Avoid "
+"long or intense outdoor activities."
+msgstr "संवेदनशील समूह: बाहर किसी भी शारीरिक गतिविधि से बचें। अन्य सभी: लंबी या तीव्र बाहरी गतिविधियों से बचें।"
+
+#. TRANSLATORS: Health guidance for the "Hazardous" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:59
+msgid ""
+"Everyone: Avoid all physical activity outdoors. Sensitive groups: Stay "
+"indoors and keep activity levels light."
+msgstr "सभी लोग: बाहर किसी भी शारीरिक गतिविधि से बचें। संवेदनशील समूह: घर के भीतर रहें और गतिविधि का स्तर हल्का रखें।"
+
+#. TRANSLATORS: Age of an air quality reading. {hours} is a number from 3 to 23; "h" abbreviates hours. Keep it short.
+#: aqi-view.js:63
+msgid "{hours} h ago"
+msgstr "{hours} घंटे पहले"
+
+#. TRANSLATORS: Small tag on the pollutant with the highest index, as in "PM2.5 main 125". Lowercase, 8 characters or fewer.
+#: aqi-view.js:65
+msgid "main"
+msgstr "मुख्य"
+
+#. TRANSLATORS: Distance to the monitoring station, in kilometres. {distance} is a number.
+#: aqi-view.js:67
+msgid "{distance} km"
+msgstr "{distance} किमी"
+
+#. TRANSLATORS: Distance to the monitoring station, in miles. {distance} is a number.
+#: aqi-view.js:69
+msgid "{distance} mi"
+msgstr "{distance} मील"
+
+#. TRANSLATORS: When the air quality reading was taken. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:71
+msgid "Observed {time}"
+msgstr "प्रेक्षण {time}"
+
+#. TRANSLATORS: Required notice for US EPA AirNow data. "Regulatory use" means official compliance reporting.
+#: aqi-view.js:73
+msgid "Preliminary data · not for regulatory use"
+msgstr "प्रारंभिक डेटा · नियामक उपयोग के लिए नहीं"
+
+#. TRANSLATORS: "Estimated" means calculated by Weatherglass from one reading, not published by the EPA.
+#: aqi-view.js:75
+msgid "Estimated US EPA AQI from latest reading"
+msgstr "नवीनतम रीडिंग से अनुमानित US EPA AQI"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow".
+#: aqi-view.js:77
+msgid ""
+"Source: federal, state, local and tribal air quality agencies, via US EPA "
+"AirNow"
+msgstr "स्रोत: संघीय, राज्य, स्थानीय और जनजातीय वायु गुणवत्ता एजेंसियाँ, US EPA AirNow के माध्यम से"
+
+#. TRANSLATORS: Data credit. {upstream} is the name of the organisation that runs the station; {license} is a license name. Both are shown as received.
+#: aqi-view.js:79
+msgid "Source: OpenAQ · {upstream} ({license})"
+msgstr "स्रोत: OpenAQ · {upstream} ({license})"
+
+#. TRANSLATORS: Data credit when the station publishes no license. {upstream} is the name of the organisation that runs the station.
+#: aqi-view.js:81
+msgid "Source: OpenAQ · {upstream}"
+msgstr "स्रोत: OpenAQ · {upstream}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. {aqi} is a number, {category} is an EPA category name, {pollutant} is a code such as PM2.5. Keep the full stops: they are the pauses.
+#: aqi-view.js:84
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Show "
+"details"
+msgstr "वायु गुणवत्ता सूचकांक {aqi}, {category}। मुख्य प्रदूषक: {pollutant}। विवरण दिखाएँ"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the "Show details" string, for the open state.
+#: aqi-view.js:86
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Hide "
+"details"
+msgstr "वायु गुणवत्ता सूचकांक {aqi}, {category}। मुख्य प्रदूषक: {pollutant}। विवरण छिपाएँ"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Used when the reading is more than 3 hours old. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:88
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Show details"
+msgstr "वायु गुणवत्ता सूचकांक {aqi}, {category}। मुख्य प्रदूषक: {pollutant}। {time} पर प्रेक्षित। विवरण दिखाएँ"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the open state.
+#: aqi-view.js:90
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Hide details"
+msgstr "वायु गुणवत्ता सूचकांक {aqi}, {category}। मुख्य प्रदूषक: {pollutant}। {time} पर प्रेक्षित। विवरण छिपाएँ"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant. {pollutant} is a code such as O3,
+#. "index" is that pollutant's own air quality index value, {aqi} is a number, {category} is an EPA category name.
+#: aqi-view.js:93
+msgid "{pollutant}: index {aqi}, {category}"
+msgstr "{pollutant}: सूचकांक {aqi}, {category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:95
+msgid "{pollutant}: index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}: सूचकांक {aqi}, {category}, मुख्य प्रदूषक"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant with its measurement. {value} is a number with its unit, such as 35.2 µg/m³.
+#: aqi-view.js:97
+msgid "{pollutant}: {value}, index {aqi}, {category}"
+msgstr "{pollutant}: {value}, सूचकांक {aqi}, {category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:99
+msgid "{pollutant}: {value}, index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}: {value}, सूचकांक {aqi}, {category}, मुख्य प्रदूषक"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "AirNow.gov".
+#: aqi-view.js:101
+msgid "Open AirNow.gov in your browser"
+msgstr "अपने ब्राउज़र में AirNow.gov खोलें"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "OpenAQ".
+#: aqi-view.js:103
+msgid "Open this station on OpenAQ in your browser"
+msgstr "अपने ब्राउज़र में OpenAQ पर यह स्टेशन खोलें"
+
+#: aqi-view.js:107
+msgid "Air quality"
+msgstr "वायु गुणवत्ता"
+
+#: aqi-view.js:108
+msgid ""
+"Optional and off by default. When on, Weatherglass sends only your location "
+"and your own API key, straight to the provider you choose."
+msgstr "वैकल्पिक और डिफ़ॉल्ट रूप से बंद। चालू होने पर, Weatherglass केवल आपका स्थान और आपकी अपनी API कुंजी सीधे आपके चुने हुए प्रदाता को भेजता है।"
+
+#: aqi-view.js:109
+msgid "Air quality provider"
+msgstr "वायु गुणवत्ता प्रदाता"
+
+#: aqi-view.js:110 prefs.js:599
+msgid "Off"
+msgstr "बंद"
+
+#. TRANSLATORS: Provider option. "AirNow" is a name; "US EPA" is the United States Environmental Protection Agency.
+#: aqi-view.js:112
+msgid "AirNow (US EPA)"
+msgstr "AirNow (US EPA)"
+
+#. TRANSLATORS: Provider option. "OpenAQ" is a name.
+#: aqi-view.js:114
+msgid "OpenAQ (worldwide)"
+msgstr "OpenAQ (विश्वव्यापी)"
+
+#: aqi-view.js:115
+msgid "Weatherglass makes no air quality requests"
+msgstr "Weatherglass वायु गुणवत्ता का कोई अनुरोध नहीं भेजता"
+
+#. TRANSLATORS: "AQI" abbreviates "Air Quality Index"; use the same abbreviation as in the "AQI {aqi}" badge.
+#: aqi-view.js:117
+msgid "Official US AQI · covers the US and parts of Canada and Mexico"
+msgstr "आधिकारिक अमेरिकी AQI · अमेरिका तथा कनाडा और मेक्सिको के कुछ भागों को कवर करता है"
+
+#: aqi-view.js:118
+msgid "Open data from monitoring stations worldwide"
+msgstr "दुनिया भर के निगरानी स्टेशनों से खुला डेटा"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:120
+msgid "{provider} API key"
+msgstr "{provider} API कुंजी"
+
+#. TRANSLATORS: Tooltip of the button that saves the API key and checks it with the provider.
+#: aqi-view.js:122
+msgid "Save and test"
+msgstr "सहेजें और जाँचें"
+
+#. TRANSLATORS: "Keyring" is the desktop's password store (GNOME Keyring).
+#: aqi-view.js:125
+msgid "Key saved in your keyring"
+msgstr "कुंजी आपके कीरिंग में सहेजी गई है"
+
+#. TRANSLATORS: "Test Again" must match the translation of the "Test Again" button. {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:127
+msgid "Press Test Again to check it with {provider}"
+msgstr "{provider} के साथ जाँचने के लिए «फिर से जाँचें» दबाएँ"
+
+#: aqi-view.js:128
+msgid "API key required"
+msgstr "API कुंजी आवश्यक है"
+
+#: aqi-view.js:129
+msgid "Paste your key above, then press Enter to save and test it"
+msgstr "अपनी कुंजी ऊपर पेस्ट करें, फिर सहेजने और जाँचने के लिए Enter दबाएँ"
+
+#: aqi-view.js:130
+msgid "Testing your key…"
+msgstr "आपकी कुंजी जाँची जा रही है…"
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:132
+msgid "Contacting {host}"
+msgstr "{host} से संपर्क किया जा रहा है"
+
+#: aqi-view.js:133
+msgid "Key verified and saved"
+msgstr "कुंजी सत्यापित और सहेजी गई"
+
+#: aqi-view.js:134
+msgid "Stored in your keyring · tested just now"
+msgstr "आपके कीरिंग में संग्रहीत · अभी जाँची गई"
+
+#: aqi-view.js:135
+msgid "Key verified, but no station nearby"
+msgstr "कुंजी सत्यापित हो गई, लेकिन आस-पास कोई स्टेशन नहीं है"
+
+#. TRANSLATORS: {provider} and {other} are "AirNow" and "OpenAQ", in either order. {place} is the user's city name. Write the sentences so the names need no case ending.
+#: aqi-view.js:137
+msgid ""
+"{provider} has no station within range of {place}. Air quality stays hidden "
+"there. {other} may have coverage."
+msgstr "{provider} प्रदाता का कोई स्टेशन {place} की सीमा में नहीं है। वहाँ वायु गुणवत्ता छिपी रहेगी। संभवतः {other} का कवरेज उपलब्ध हो।"
+
+#: aqi-view.js:138
+msgid "Invalid or inactive API key"
+msgstr "अमान्य या निष्क्रिय API कुंजी"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:140
+msgid ""
+"{provider} did not accept this key. Check for typos, or make sure your "
+"account is activated. The key was not saved."
+msgstr "{provider} प्रदाता ने यह कुंजी स्वीकार नहीं की। वर्तनी की त्रुटियाँ जाँचें या सुनिश्चित करें कि आपका खाता सक्रिय है। कुंजी सहेजी नहीं गई।"
+
+#: aqi-view.js:141
+msgid "Key saved, not verified yet"
+msgstr "कुंजी सहेजी गई, अभी सत्यापित नहीं हुई"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ". The provider is temporarily refusing requests because too many were made.
+#: aqi-view.js:143
+msgid ""
+"{provider} is limiting requests right now. Weatherglass will try again on "
+"the next refresh."
+msgstr "{provider} प्रदाता अभी अनुरोधों को सीमित कर रहा है। Weatherglass अगले रीफ़्रेश पर फिर से प्रयास करेगा।"
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:145
+msgid ""
+"Could not reach {host}. Weatherglass will try again on the next refresh."
+msgstr "{host} तक पहुँचा नहीं जा सका। Weatherglass अगले रीफ़्रेश पर फिर से प्रयास करेगा।"
+
+#: aqi-view.js:146
+msgid "Keyring unavailable or locked"
+msgstr "कीरिंग अनुपलब्ध या लॉक है"
+
+#. TRANSLATORS: Do not translate "GNOME Keyring".
+#: aqi-view.js:148
+msgid ""
+"Weatherglass keeps API keys only in your keyring. Unlock it, or install "
+"GNOME Keyring, then try again. Nothing was saved."
+msgstr "Weatherglass API कुंजियाँ केवल आपके कीरिंग में रखता है। इसे अनलॉक करें या GNOME Keyring इंस्टॉल करें, फिर प्रयास करें। कुछ भी सहेजा नहीं गया।"
+
+#: aqi-view.js:150
+msgid "Test Again"
+msgstr "फिर से जाँचें"
+
+#: aqi-view.js:151
+msgid "Remove Key"
+msgstr "कुंजी हटाएँ"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:153
+msgid "Remove the {provider} key from your keyring?"
+msgstr "क्या अपने कीरिंग से {provider} कुंजी हटाएँ?"
+
+#: aqi-view.js:154
+msgid "Air quality stays hidden until you add a key again."
+msgstr "जब तक आप फिर से कुंजी नहीं जोड़ते, वायु गुणवत्ता छिपी रहेगी।"
+
+#. TRANSLATORS: Button that cancels removing the API key.
+#: aqi-view.js:156
+msgid "Keep"
+msgstr "रखें"
+
+#: aqi-view.js:157
+msgid "Confirm Remove"
+msgstr "हटाने की पुष्टि करें"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:159
+msgid "Get a free {provider} API key"
+msgstr "निःशुल्क {provider} API कुंजी प्राप्त करें"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:161
+msgid "Opens docs.airnowapi.org · the key arrives by email"
+msgstr "docs.airnowapi.org खोलता है · कुंजी ईमेल से आती है"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:163
+msgid "Opens explore.openaq.org · free account"
+msgstr "explore.openaq.org खोलता है · निःशुल्क खाता"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow". "Regulatory use" means official compliance reporting.
+#: aqi-view.js:165
+msgid ""
+"Data from federal, state, local and tribal air quality agencies and the US "
+"EPA AirNow program. Preliminary and not for regulatory use."
+msgstr "संघीय, राज्य, स्थानीय और जनजातीय वायु गुणवत्ता एजेंसियों तथा US EPA AirNow कार्यक्रम का डेटा। प्रारंभिक और नियामक उपयोग के लिए नहीं।"
+
+#. TRANSLATORS: Data credit. Do not translate "OpenAQ" or "EPA". "AQI" abbreviates "Air Quality Index".
+#: aqi-view.js:167
+msgid ""
+"Data from OpenAQ and its open data providers, under each station's license. "
+"Weatherglass estimates the AQI on this computer from the latest reading, "
+"using the US EPA scale."
+msgstr "OpenAQ और इसके खुले डेटा प्रदाताओं का डेटा, प्रत्येक स्टेशन के लाइसेंस के अंतर्गत। Weatherglass इस कंप्यूटर पर US EPA पैमाने से नवीनतम रीडिंग के आधार पर AQI का अनुमान लगाता है।"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (0-50). Use the established translation in your language if one exists.
+#: aqi.js:51
+msgid "Good"
+msgstr "अच्छा"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (51-100). Use the established translation in your language if one exists.
+#: aqi.js:53
+msgid "Moderate"
+msgstr "मध्यम"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (101-150). Use the established translation in your language if one exists.
+#: aqi.js:55
+msgid "Unhealthy for Sensitive Groups"
+msgstr "संवेदनशील समूहों के लिए अस्वस्थ"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (151-200). Use the established translation in your language if one exists.
+#: aqi.js:57
+msgid "Unhealthy"
+msgstr "अस्वस्थ"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (201-300). Use the established translation in your language if one exists.
+#: aqi.js:59
+msgid "Very Unhealthy"
+msgstr "बहुत अस्वस्थ"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (301 and above). Use the established translation in your language if one exists.
+#: aqi.js:61
+msgid "Hazardous"
+msgstr "खतरनाक"
+
+#: extension.js:343 prefs.js:1417
 msgid "Weatherglass"
 msgstr "Weatherglass"
 
-#: extension.js:318 menu.js:419
+#: extension.js:364 menu.js:471
 msgid "Fetching weather…"
 msgstr "मौसम लाया जा रहा है…"
 
-#: extension.js:410
+#: extension.js:463 prefs.js:855
 msgid "My location"
 msgstr "मेरा स्थान"
 
-#: extension.js:411
+#: extension.js:464
 msgid "Custom location"
 msgstr "अपना चुना स्थान"
 
-#: menu.js:28
+#: menu.js:29
 msgid "Temperature"
 msgstr "तापमान"
 
-#: menu.js:29
+#: menu.js:30
 msgid "Precipitation"
 msgstr "वर्षा"
 
-#: menu.js:30
+#: menu.js:31
 msgid "Wind"
 msgstr "हवा"
 
-#: menu.js:247 menu.js:1183
+#: menu.js:296 menu.js:1585
 msgid "Now"
 msgstr "अभी"
 
-#: menu.js:458 menu.js:762 menu.js:766
+#: menu.js:510 menu.js:1162 menu.js:1166
 msgid "Weather"
 msgstr "मौसम"
 
-#: menu.js:471
+#: menu.js:523
 msgid "Refresh now"
 msgstr "अभी ताज़ा करें"
 
-#: menu.js:477
+#: menu.js:529
 msgid "Preferences"
 msgstr "प्राथमिकताएँ"
 
-#: menu.js:516
+#: menu.js:629
 msgid "Show"
 msgstr "दिखाएँ"
 
-#: menu.js:516
+#: menu.js:629
 msgid "chart"
 msgstr "ग्राफ़"
 
-#: menu.js:534
+#: menu.js:647
 msgid "Previous hours"
 msgstr ""
 
-#: menu.js:535
+#: menu.js:648
 #, fuzzy
 msgid "Next hours"
 msgstr "घंटों के ऊपर"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Orange"
 msgstr "नारंगी"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Red"
 msgstr "लाल"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Yellow"
 msgstr "पीला"
 
-#: menu.js:585
+#: menu.js:698
 msgid "in effect now"
 msgstr "अभी प्रभावी"
 
-#: menu.js:586 menu.js:591 menu.js:593
+#: menu.js:699 menu.js:704 menu.js:706
 msgid "starts"
 msgstr "शुरू"
 
-#: menu.js:589
+#: menu.js:702
 msgid "now until"
 msgstr "अब से"
 
-#: menu.js:594
+#: menu.js:707
 msgid "until"
 msgstr "तक"
 
-#: menu.js:660
+#: menu.js:775
 msgid "Issued by"
 msgstr "द्वारा जारी"
 
-#: menu.js:668
+#: menu.js:783
 msgid "Full advisory"
 msgstr "पूर्ण चेतावनी"
 
-#: menu.js:736
+#: menu.js:867
 msgid "more advisories"
 msgstr "और चेतावनियाँ"
 
-#: menu.js:767
+#: menu.js:1167
 msgid "Could not load the forecast"
 msgstr "पूर्वानुमान लोड नहीं हो सका"
 
-#: menu.js:1106
+#: menu.js:1507
 msgid "Refresh forecast — updated"
 msgstr "पूर्वानुमान ताज़ा करें — अद्यतन"
 
-#: menu.js:1358 menu.js:1421
+#: menu.js:1760 menu.js:1823
 msgid "Today"
 msgstr "आज"
 
-#: menu.js:1421
+#: menu.js:1823
 msgid "advisory"
 msgstr "चेतावनी"
 
-#: prefs.js:105
+#: prefs.js:121
 #, fuzzy
 msgid "Use Location"
 msgstr "स्थान"
 
-#: prefs.js:276
+#: prefs.js:292
 msgid "Location"
 msgstr "स्थान"
 
-#: prefs.js:303
+#: prefs.js:319
 msgid "Automatic"
 msgstr "स्वचालित"
 
-#: prefs.js:304
+#: prefs.js:320
 msgid "Uses system location when available, otherwise your public IP address"
 msgstr ""
 
-#: prefs.js:307
+#: prefs.js:323
 msgid "Detect location automatically"
 msgstr "स्थान स्वतः पहचानें"
 
-#: prefs.js:317
+#: prefs.js:333
 msgid "Search a city"
 msgstr "शहर खोजें"
 
-#: prefs.js:319
+#: prefs.js:335
 msgid "City name — press Enter to search"
 msgstr "शहर का नाम — खोजने के लिए Enter दबाएँ"
 
-#: prefs.js:324
+#: prefs.js:340
 msgid "Results"
 msgstr "परिणाम"
 
-#: prefs.js:355
+#: prefs.js:371
 msgid "No matches"
 msgstr "कोई मेल नहीं"
 
-#: prefs.js:381
+#: prefs.js:397
 msgid "Manual"
 msgstr "मैनुअल"
 
-#: prefs.js:382
+#: prefs.js:398
 msgid "Saved when you press Enter in a field"
 msgstr "किसी फ़ील्ड में Enter दबाने पर सहेजा जाता है"
 
-#: prefs.js:385
+#: prefs.js:401
 msgid "Latitude"
 msgstr "अक्षांश"
 
-#: prefs.js:386
+#: prefs.js:402
 msgid "Longitude"
 msgstr "रेखांश"
 
-#: prefs.js:387
+#: prefs.js:403
 msgid "Display name"
 msgstr "प्रदर्शित नाम"
 
-#: prefs.js:435
+#: prefs.js:451
 msgid "Display"
 msgstr "प्रदर्शन"
 
-#: prefs.js:445
+#: prefs.js:461
 msgid "Units"
 msgstr "इकाइयाँ"
 
-#: prefs.js:447
+#: prefs.js:463
 msgid "Measurement system"
 msgstr "मापन प्रणाली"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Imperial (°F, mph)"
 msgstr "इंपीरियल (°F, mph)"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Metric (°C, km/h)"
 msgstr "मेट्रिक (°C, km/h)"
 
-#: prefs.js:458
+#: prefs.js:474
 msgid "Hour format"
 msgstr "समय प्रारूप"
 
-#: prefs.js:459
+#: prefs.js:475
 msgid "Clock style for chart hours and the preview clock"
 msgstr "चार्ट के घंटों और पूर्वावलोकन घड़ी के लिए समय शैली"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "12-hour"
 msgstr "12 घंटे"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "24-hour"
 msgstr "24 घंटे"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "Automatic (system)"
 msgstr "स्वचालित (सिस्टम)"
 
-#: prefs.js:472
+#: prefs.js:488
 msgid "Panel indicator"
 msgstr "पैनल संकेतक"
 
-#: prefs.js:473
+#: prefs.js:489
 msgid "Show weather icon"
 msgstr "मौसम आइकन दिखाएँ"
 
-#: prefs.js:474
+#: prefs.js:490
 msgid "Show temperature"
 msgstr "तापमान दिखाएँ"
 
-#: prefs.js:476
+#: prefs.js:492
 msgid "Animate the icon"
 msgstr "आइकन एनिमेट करें"
 
-#: prefs.js:477
+#: prefs.js:493
 msgid "Turn off for zero idle GPU and battery use"
 msgstr "निष्क्रिय स्थिति में शून्य GPU और बैटरी उपयोग के लिए बंद करें"
 
-#: prefs.js:489
+#: prefs.js:505
 msgid "Menu background"
 msgstr "मेनू पृष्ठभूमि"
 
-#: prefs.js:492
+#: prefs.js:508
 msgid "Use system theme"
 msgstr "सिस्टम थीम का उपयोग करें"
 
-#: prefs.js:493
+#: prefs.js:509
 msgid "Match GNOME popup background and system accent color"
 msgstr "GNOME पॉपअप पृष्ठभूमि और सिस्टम एक्सेंट रंग से मिलान करें"
 
-#: prefs.js:497
+#: prefs.js:513
 msgid "Background style"
 msgstr "पृष्ठभूमि शैली"
 
-#: prefs.js:498
+#: prefs.js:514
 msgid "How the dropdown fills itself behind the forecast"
 msgstr "पूर्वानुमान के पीछे ड्रॉपडाउन कैसे भरता है"
 
-#: prefs.js:501
+#: prefs.js:517
 msgid "Animated sky"
 msgstr "एनिमेटेड आकाश"
 
-#: prefs.js:502
+#: prefs.js:518
 msgid "Animated sky with theme tint"
 msgstr "थीम टिंट के साथ एनिमेटेड आकाश"
 
-#: prefs.js:509
+#: prefs.js:525
 msgid "Show ground scenes"
 msgstr "धरातल दृश्य दिखाएँ"
 
-#: prefs.js:510
+#: prefs.js:526
 msgid "Weather landscapes and animations along the bottom of the sky"
 msgstr "आकाश के निचले हिस्से में मौसम के परिदृश्य और एनीमेशन"
 
-#: prefs.js:516
+#: prefs.js:532
 msgid "Ground scene"
 msgstr "धरातल दृश्य"
 
-#: prefs.js:517
+#: prefs.js:533
 msgid "Landscape shown along the bottom when ground scenes are enabled"
 msgstr "धरातल दृश्य सक्षम होने पर नीचे दिखाया जाने वाला परिदृश्य"
 
-#: prefs.js:520
+#: prefs.js:536
 msgid "Automatic (by weather)"
 msgstr "स्वचालित (मौसम के अनुसार)"
 
-#: prefs.js:521
+#: prefs.js:537
 msgid "Pastoral hills & windmill"
 msgstr "हरी पहाड़ियाँ और पवनचक्की"
 
-#: prefs.js:522
+#: prefs.js:538
 msgid "Cape Cod seashore"
 msgstr "केप कॉड समुद्रतट"
 
-#: prefs.js:523
+#: prefs.js:539
 msgid "Alpine chalet & snowman"
 msgstr "अल्पाइन कॉटेज और स्नोमैन"
 
-#: prefs.js:524
+#: prefs.js:540
 msgid "Nishikigoi koi pond"
 msgstr "निशिकिगोई कोइ तालाब"
 
-#: prefs.js:525
+#: prefs.js:541
 msgid "Lotus & tree frog pond"
 msgstr "कमल और वृक्ष मेंढक तालाब"
 
-#: prefs.js:551
+#: prefs.js:567
 msgid "Animate menu sky"
 msgstr "मेनू के आकाश को एनिमेट करें"
 
-#: prefs.js:552
+#: prefs.js:568
 msgid "Animate the sky backdrop and chart transitions when open"
 msgstr "मेनू खुला होने पर आकाश की पृष्ठभूमि और चार्ट बदलाव एनिमेट करें"
 
-#: prefs.js:560
+#: prefs.js:576
 msgid "Text emboss"
 msgstr "टेक्स्ट एम्बॉस"
 
-#: prefs.js:561
+#: prefs.js:577
 msgid "Soft shadow under card text and icons over the sky"
 msgstr "आकाश पर कार्ड टेक्स्ट और आइकनों के नीचे कोमल छाया"
 
-#: prefs.js:568
+#: prefs.js:584
 #, fuzzy
 msgid "Hourly forecast"
 msgstr "समय प्रारूप"
 
-#: prefs.js:569
+#: prefs.js:585
 msgid "Line chart or scrollable hourly pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 msgid "All-in-one pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Gauge pills"
 msgstr "समूह पैलियाँ"
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Line chart"
 msgstr "ग्राफ़"
 
-#: prefs.js:580
+#: prefs.js:596
 msgid "Weather conditions"
 msgstr "मौसम की स्थिति"
 
-#: prefs.js:581
+#: prefs.js:597
 msgid "How hourly conditions ride the chart"
 msgstr "प्रति घंटा स्थिति ग्राफ़ पर कैसे दिखती है"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Grouped pills"
 msgstr "समूह पैलियाँ"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Hourly icons"
 msgstr "प्रति घंटा आइकन"
 
-#: prefs.js:583
-msgid "Off"
-msgstr "बंद"
-
-#: prefs.js:594
+#: prefs.js:610
 msgid "Condition band position"
 msgstr "स्थिति पट्टी की जगह"
 
-#: prefs.js:595
+#: prefs.js:611
 msgid "Along the chart top, or above the hour labels"
 msgstr "ग्राफ़ के शीर्ष पर, या घंटा लेबलों के ऊपर"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Above hours"
 msgstr "घंटों के ऊपर"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Chart top"
 msgstr "ग्राफ़ के शीर्ष पर"
 
-#: prefs.js:619
+#: prefs.js:635
 msgid "Data text"
 msgstr "डेटा पाठ"
 
-#: prefs.js:620
+#: prefs.js:636
 msgid "Bolder or larger metric values and chart hours"
 msgstr "मैट्रिक मानों और चार्ट घंटों केट लिए मोटी जा बडी़ लिपि"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold"
 msgstr "मोटी"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold & large"
 msgstr "मोटी जा बडी़"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Large"
 msgstr "बडी़"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Normal"
 msgstr "सामान्य"
 
-#: prefs.js:635
+#: prefs.js:651
 msgid "Data"
 msgstr "डेटा"
 
-#: prefs.js:644
+#: prefs.js:661
 msgid "Data source"
 msgstr "डेटा स्रोत"
 
-#: prefs.js:646
+#: prefs.js:663
 msgid "Weather provider"
 msgstr "मौसम प्रदाता"
 
-#: prefs.js:647
+#: prefs.js:664
 msgid "All keyless · MET Norway data licensed CC BY-SA 4.0"
 msgstr "सभी बिना कुंजी · MET Norway डेटा CC BY-SA 4.0 अंतर्गत"
 
-#: prefs.js:650
+#: prefs.js:667
 msgid "Open-Meteo (default)"
 msgstr "Open-Meteo (पूर्वनिर्धारित)"
 
-#: prefs.js:651
+#: prefs.js:668
 msgid "MET Norway (api.met.no)"
 msgstr "MET Norway (api.met.no)"
 
-#: prefs.js:652
+#: prefs.js:669
 msgid "NOAA NWS (US locations only)"
 msgstr "NOAA NWS (केवल अमेरिका के स्थान)"
 
-#: prefs.js:664
+#: prefs.js:681
 msgid "Forecast model"
 msgstr "पूर्वानुमान मॉडल"
 
-#: prefs.js:665
+#: prefs.js:682
 msgid ""
 "Open-Meteo only · out to a week models disagree — if the weekend looks off, "
 "try another"
@@ -449,117 +829,117 @@ msgstr ""
 "केंवल Open-Meteo · एक हफ्टे तक मॉडल असहमत रहतै हैं — सप्ताहांत अजब लगै तो दूसरा मॉडल "
 "आज़माएँ"
 
-#: prefs.js:668
+#: prefs.js:685
 msgid "Best match (Open-Meteo regional pick; US → GFS)"
 msgstr "सर्वोत्तम मिलान (Open-Meteo का क्षेत्रीय चुनाव; अमेरिका → GFS)"
 
-#: prefs.js:669
+#: prefs.js:686
 #, fuzzy
 msgid "ECMWF IFS high-res (recommended)"
 msgstr "ECMWF IFS (अनुशंसित)"
 
-#: prefs.js:670
+#: prefs.js:687
 #, fuzzy
 msgid "ECMWF IFS (0.25° grid)"
 msgstr "ECMWF IFS (अनुशंसित)"
 
-#: prefs.js:671
+#: prefs.js:688
 msgid "DWD ICON (shorter range)"
 msgstr "DWD ICON (छोटी अवधि)"
 
-#: prefs.js:672
+#: prefs.js:689
 msgid "NOAA GFS"
 msgstr "NOAA GFS"
 
-#: prefs.js:673
+#: prefs.js:690
 msgid "GEM global (Canada)"
 msgstr ""
 
-#: prefs.js:674
+#: prefs.js:691
 msgid "JMA (Japan · rain chance derived)"
 msgstr ""
 
-#: prefs.js:675
+#: prefs.js:692
 msgid "UK Met Office global (10 km)"
 msgstr ""
 
-#: prefs.js:695
+#: prefs.js:1151
 msgid "Updates"
 msgstr "अद्यतन"
 
-#: prefs.js:697
+#: prefs.js:1153
 msgid "Refresh interval (minutes)"
 msgstr "ताज़गी अंतराल (मिनट)"
 
-#: prefs.js:706
+#: prefs.js:1162
 msgid "Wind animation threshold (km/h)"
 msgstr "हवा एनिमेशन सीमा (km/h)"
 
-#: prefs.js:707
+#: prefs.js:1163
 msgid "Breezier days swap the icon to the wind animation"
 msgstr "तेज़ हवा वाले दिन आइकन बदलकर हवा एनिमेशन दिखाते हैं"
 
-#: prefs.js:721
+#: prefs.js:1177
 msgid "Preview"
 msgstr "पूर्वावलोकन"
 
-#: prefs.js:745
+#: prefs.js:1201
 msgid "Panel preview"
 msgstr "पैनल पूर्वावलोकन"
 
-#: prefs.js:746
+#: prefs.js:1202
 #, fuzzy
 msgid ""
 "How the panel button looks for this scene — sample temperature, real icon "
 "animation"
 msgstr "इस दृश्य में पैनल बटन कैसै दिसतै है — नकली तापमान, असली आइकन एनिमेशन"
 
-#: prefs.js:751
+#: prefs.js:1207
 msgid "Menu backdrop preview"
 msgstr "मेनू पृष्ठभूमि का पूर्वावलोकन"
 
-#: prefs.js:752
+#: prefs.js:1208
 msgid ""
 "Your menu's current sky, live — pick a condition above to animate it here"
 msgstr "आपकै मेनू क़ा वतमान आक़ाश, लाइव — ऊपर एक स्थिति चुनकर इसै यहाँ एनिमेट करैं"
 
-#: prefs.js:794
+#: prefs.js:1250
 msgid "Preview scene"
 msgstr "पूर्वावलोकन दृश्य"
 
-#: prefs.js:795
+#: prefs.js:1251
 msgid "Loops right here for ~12 s — your real panel stays put"
 msgstr "यहीं ~12 सेकंड लूप करता है — आपका असली पैनल वैसा रहता है"
 
-#: prefs.js:837
+#: prefs.js:1293
 msgid "Scene"
 msgstr "दृश्य"
 
-#: prefs.js:957
+#: prefs.js:1413
 msgid "About"
 msgstr "परिचय"
 
-#: prefs.js:963
+#: prefs.js:1419
 msgid "Version"
 msgstr "संस्करण"
 
-#: prefs.js:967
+#: prefs.js:1423
 msgid "Contact"
 msgstr "संपर्क"
 
-#: prefs.js:971
+#: prefs.js:1427
 msgid "Free and open source"
 msgstr "मुक्त और ओपन सोर्स"
 
-#: prefs.js:972
+#: prefs.js:1428
 msgid "No ads, no accounts, no data collection — the sky should just work"
 msgstr "कोई विज्ञापन नहीं, कोई खाता नहीं, कोई डेटा संग्रह नहीं — आकाश बस चलना चाहिए"
 
-#: prefs.js:977
+#: prefs.js:1433
 msgid "Support the development"
 msgstr "डेवलपमेन्ट कें सह्योग करें"
 
-#: prefs.js:978
+#: prefs.js:1434
 msgid ""
 "Weatherglass is free forever. If it makes your desktop nicer, a coffee keeps "
 "the pixels falling."
@@ -567,11 +947,11 @@ msgstr ""
 "Weatherglass सद़ा मुक्त है। अगर इससै आपकै डेस्कटॉप अचछा लगतै, तो एक कॉफ़ी पिक्सेल गिरातै "
 "रहैगी।"
 
-#: prefs.js:991
+#: prefs.js:1447
 msgid "Buy me a coffee"
 msgstr "मुझे एक कॉफ़ी खरीदें"
 
-#: prefs.js:992
+#: prefs.js:1448
 msgid "PayPal"
 msgstr ""
 
@@ -707,11 +1087,11 @@ msgstr "शनि"
 msgid "Thu"
 msgstr "गुरु"
 
-#: weather.js:703
+#: weather.js:735
 msgid "NOAA NWS covers US locations only — pick another provider"
 msgstr "NOAA NWS केवल अमेरिका के स्थान कवर करता है — दूसरा प्रदाता चुनें"
 
-#: weather.js:708
+#: weather.js:740
 msgid "NOAA NWS returned no forecast for this location"
 msgstr "NOAA NWS ने इस स्थान का पूर्वानुमान नहीं दिया"
 
