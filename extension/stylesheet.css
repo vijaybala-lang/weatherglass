@@ -96,15 +96,18 @@
     font-size: 0.85em;
 }
 
-/* -- advisories ------------------------------------------------------------
- * Expander rows under the header. Each level gets a dark-tinted slab
- * (level colour pre-mixed over the card's dark slab) so the light ink
- * below clears every sky without another sampled-ground verdict;
- * s0 is the colourless (severity Unknown) row. */
+/* -- advisories + air quality ----------------------------------------------
+ * Unified dark stack under the header (one dense dark recipe on every style).
+ * .aw-alerts holds .aw-adv-list (advisory rows), .aw-alerts-more, and the
+ * neutral-glass .aw-aqi-slab row last; s0 is the colourless advisory row. */
 
 .aw-alerts {
     spacing: 6px;
     padding: 2px 14px 4px 14px;
+}
+
+.aw-adv-list {
+    spacing: 6px;
 }
 
 .aw-adv {
@@ -114,19 +117,21 @@
     color: #f4f7fa;
 }
 
-.aw-adv-s1 { background-color: rgba(122, 96, 22, 0.55); }
-.aw-adv-s2 { background-color: rgba(122, 63, 18, 0.58); }
-.aw-adv-s3 { background-color: rgba(116, 36, 40, 0.60); }
-.aw-adv-s0 { background-color: rgba(16, 20, 28, 0.52); }
+.aw-adv-s1 { background-color: rgba(92, 70, 12, 0.88); }
+.aw-adv-s2 { background-color: rgba(110, 54, 14, 0.88); }
+.aw-adv-s3 { background-color: rgba(112, 32, 38, 0.88); }
+.aw-adv-s0 { background-color: rgba(16, 20, 28, 0.86); }
 
+/* documentation only: WarningIcon paints from animation.js and ignores CSS colour */
 .aw-adv-s1 .aw-adv-icon { color: #f5c542; }
-.aw-adv-s2 .aw-adv-icon { color: #f07f2e; }
-.aw-adv-s3 .aw-adv-icon { color: #ff6b72; }
+.aw-adv-s2 .aw-adv-icon { color: #ffab66; }
+.aw-adv-s3 .aw-adv-icon { color: #ff9da1; }
 .aw-adv-s0 .aw-adv-icon { color: #c9d2dd; }
 
 .aw-adv-head {
     padding: 7px 9px;
     min-height: 0;
+    border-radius: 12px;
 }
 
 .aw-adv-head-row {
@@ -140,11 +145,11 @@
 
 .aw-adv-when {
     font-size: 0.8em;
-    color: rgba(244, 247, 250, 0.72);
+    color: rgba(244, 247, 250, 0.85);
 }
 
 .aw-adv-arrow {
-    color: rgba(244, 247, 250, 0.72);
+    color: rgba(244, 247, 250, 0.85);
 }
 
 .aw-adv-body {
@@ -169,14 +174,14 @@
 
 .aw-adv-meta {
     font-size: 0.75em;
-    color: rgba(244, 247, 250, 0.55);
+    color: rgba(244, 247, 250, 0.85);
 }
 
 .aw-adv-link {
     padding: 2px 6px;
     border-radius: 99px;
     background-color: rgba(255, 255, 255, 0.10);
-    color: rgba(244, 247, 250, 0.88);
+    color: #f4f7fa;
     min-height: 0;
 }
 
@@ -195,7 +200,7 @@
 }
 
 .aw-alerts-more {
-    padding: 1px 14px 5px 14px;
+    padding: 0 2px;
     min-height: 0;
 }
 
@@ -203,6 +208,143 @@
     font-size: 0.82em;
     font-weight: bold;
 }
+
+/* AQI row: neutral glass; hue ONLY in .aw-aqi-f{n} */
+.aw-aqi-slab {
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    padding: 0;
+    background-color: rgba(16, 20, 28, 0.74);
+    color: #f4f7fa;
+}
+
+.aw-aqi-head {
+    padding: 6px 9px;
+    min-height: 0;
+    border-radius: 12px;
+}
+
+.aw-aqi-head-row {
+    spacing: 8px;
+}
+
+.aw-aqi-badge {
+    border-radius: 99px;
+    padding: 1px 7px;
+    font-size: 0.8em;
+    font-weight: bold;
+    font-feature-settings: "tnum";
+    text-shadow: none;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+}
+
+.aw-aqi-label {
+    font-weight: bold;
+    font-size: 0.92em;
+}
+
+.aw-aqi-pollutant,
+.aw-aqi-age {
+    font-size: 0.8em;
+}
+
+.aw-aqi-age {
+    spacing: 3px;
+}
+
+.aw-aqi-dim {
+    color: rgba(244, 247, 250, 0.85);
+}
+
+.aw-aqi-body {
+    spacing: 6px;
+    padding: 0 9px 8px 9px;
+}
+
+.aw-aqi-advice {
+    font-size: 0.85em;
+}
+
+.aw-aqi-scale {
+    spacing: 2px;
+}
+
+.aw-aqi-scale-segs {
+    spacing: 2px;
+}
+
+.aw-aqi-seg {
+    border-radius: 99px;
+    border: 1px solid rgba(255, 255, 255, 0.62);
+}
+
+.aw-aqi-marker {
+    border-radius: 99px;
+    background-color: #f4f7fa;
+    border: 1px solid rgba(10, 14, 20, 0.6);
+}
+
+.aw-aqi-scale-ticks {
+    font-size: 0.68em;
+}
+
+.aw-aqi-chips {
+    font-size: 0.75em;
+}
+
+.aw-aqi-chip {
+    border-radius: 99px;
+    padding: 1px 3px 1px 7px;
+    spacing: 5px;
+    background-color: rgba(10, 14, 20, 0.35);
+}
+
+.aw-aqi-pcode {
+    font-weight: bold;
+}
+
+.aw-aqi-pill {
+    border-radius: 99px;
+    padding: 0 6px;
+    font-weight: bold;
+    text-shadow: none;
+    font-feature-settings: "tnum";
+    border: 1px solid rgba(255, 255, 255, 0.62);
+}
+
+.aw-aqi-meta,
+.aw-aqi-attrib {
+    font-size: 0.75em;
+}
+
+.aw-aqi-place {
+    font-weight: bold;
+}
+
+.aw-aqi-observed,
+.aw-aqi-note {
+    max-width: 282px;
+}
+
+.aw-aqi-stale {
+    border-radius: 99px;
+    padding: 0 6px;
+    font-weight: bold;
+    background-color: rgba(10, 14, 20, 0.35);
+    color: #f4f7fa;
+}
+
+.aw-aqi-foot {
+    spacing: 6px;
+}
+
+/* theme-invariant category fills */
+.aw-aqi-f1 { background-color: #5ccf86; color: #101823; }
+.aw-aqi-f2 { background-color: #f2d33a; color: #101823; }
+.aw-aqi-f3 { background-color: #ff9a3d; color: #101823; }
+.aw-aqi-f4 { background-color: #ff6b72; color: #101823; }
+.aw-aqi-f5 { background-color: #8e44ad; color: #ffffff; }
+.aw-aqi-f6 { background-color: #7e1a36; color: #ffffff; }
 
 .aw-day-namerow {
     spacing: 4px;
@@ -461,11 +603,22 @@
     color: #0b1220;
 }
 
+/* light cards: slabs keep the dark emboss, never the .aw-light white halo */
+.aw-light .aw-adv,
+.aw-light .aw-aqi-slab {
+    text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65);
+}
+
 /* -- emboss off (preference) -----------------------------------------------
  * Same node as the theme classes, so .aw-content.aw-flat outranks both the
  * base and light text-shadow rules; the icon rule trails the theme blocks
  * and adds a class, winning its tie by order + specificity. */
 .aw-content.aw-flat {
+    text-shadow: none;
+}
+
+.aw-content.aw-flat .aw-adv,
+.aw-content.aw-flat .aw-aqi-slab {
     text-shadow: none;
 }
 
@@ -522,4 +675,27 @@
 .aw-theme .aw-hour-nav:focus {
     box-shadow: inset 0 0 0 2px rgba(50, 128, 220, 0.8);
     box-shadow: inset 0 0 0 2px st-mix(-st-accent-color, transparent, 80%);
+}
+
+/* slab-borne controls: one fixed high-contrast focus ring across every style
+ * (slabs are fixed dark glass, so -st-accent-color would fail 3:1 on dark accents;
+ * .aw-alerts-more rides the card/sky directly and is intentionally excluded) */
+.aw-adv-head:focus,
+.aw-aqi-head:focus,
+.aw-adv-link:focus {
+    box-shadow: inset 0 0 0 2px #99c1f1;
+}
+
+.aw-theme .aw-adv-head:focus,
+.aw-theme .aw-aqi-head:focus,
+.aw-theme .aw-adv-link:focus {
+    box-shadow: inset 0 0 0 2px #99c1f1;
+}
+
+/* St skips painting inset box-shadow when a widget has a fully transparent
+ * background and no border (same workaround gnome-shell uses on .check-box:focus).
+ * Applied only to the transparent slab heads so .aw-adv-link keeps its plate. */
+.aw-adv-head:focus,
+.aw-aqi-head:focus {
+    background-color: rgba(0, 0, 0, 0.01);
 }
