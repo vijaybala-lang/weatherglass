@@ -7,8 +7,16 @@ EGO-page material: the artifact identity, the capture list, the
 canonical description block, and the standing reviewer answers.
 
 Upload at: https://extensions.gnome.org/upload/
-Artifact:  dist/weatherglass@vijaybala.dev.zip  (integer 14; certified
-on every declared shell; the EGO-served bytes must match).
+Artifact:  dist/weatherglass@vijaybala.dev.zip  (integer 14; must be
+certified on every declared shell, 45 through 51; the EGO-served bytes
+must match).
+
+The recorded all-shells certification of integer 14 is the bump commit
+9c23a4a (release-v14, PR #105, merged as 4a83bde; zip sha256
+8d5e01149977496f288462ac98c4b5bbae10912a7a0fc12b80e0def0af3a6aa1 per
+that PR). `main` has moved on under the same integer -- see "Landed
+since the integer-14 certification" below -- so a zip built from `main`
+today is NOT that certified artifact and needs its own certify run.
 
 ## Last shipped (the step-0 audit anchor; update at every upload)
 
@@ -45,6 +53,52 @@ The upload imagery is the goldens,
 so the v7-era lesson -- live-photo sets that "photograph whatever bugs
 shipped then" -- no longer applies: see skill step 5.
 
+### Landed since the integer-14 certification (documented at 6a813bd)
+
+This kit records no upload of integer 14: the anchor above is still
+integer 13. The newest GitHub release is v12 (published 2026-10-30;
+checked 2026-11-29) -- the `v14` and `v17` releases are older
+serial-named tags from October, not integers 14 and 17 -- so nothing
+was released there for integer 13 or 14 and the skill step-3 lineage
+line applies. If integer 14 did go to EGO from the 9c23a4a build,
+record it in the anchor (skill step 9) and the changes below ship as
+integer 15; if it did not, they ship as integer 14. Either way they
+are outside the audit and certification recorded above, so the next
+step-0 audit must cover them:
+
+- 9704c3e -- preferences Preview page follows the live weather
+  condition and the dropdown's aspect ratio (`prefs.js`, `menu.js`).
+- 0a74029 (#107) -- the animation switch is split in two: `animate`
+  (`Animate the icon`, panel icon only) and the new `animate-menu`
+  key (`Animate menu sky`, default `true`: menu sky backdrop, chart
+  transitions and hourly scroll); `show-icon` is relabelled `Show
+  weather icon`. Touches `animation.js`, `extension.js`, `menu.js`,
+  `prefs.js`, `schemas/` and all 21 locales.
+- 6a813bd (#114, GH #108) -- optional air quality from US EPA AirNow or
+  OpenAQ v3, off by default. Four new shipped modules (`aqi.js`,
+  `aqi-client.js`, `aqi-secret.js`, `aqi-view.js`, all in the
+  `tools/package.sh` zip list), two new settings keys (`aqi-provider`,
+  default `none`; `aqi-credentials-rev`, an integer change counter),
+  an `Air quality` group on the preferences Data page, a collapsible
+  AQI row on today's card (`menu.js`, `stylesheet.css`), key redaction
+  in the shared HTTP helper (`weather.js`), the manifest pitch (one
+  bullet and one privacy paragraph, mirrored below) and all 21
+  locales. Design and contracts: `docs/air-quality.md`.
+
+Gate state those changes leave behind: #114 added six `aqi-*` card
+fixtures to the golden registry (`aqi-c3-airnow-stack-s2`,
+`aqi-c4-openaq-solid-light-expanded`, `aqi-c6-beyond-500`,
+`aqi-accordion-adv-to-aqi`, `aqi-rtl-ar`, `aqi-de-usg-wrap`) but
+`tools/golden/shell/` was not re-blessed -- it still holds the 99 PNGs
+of the integer-14 bump, none of them `aqi-*`. The feature's own
+manifest, `../scripts/qa/ext-golden-manifest-108.txt`, lists the delta
+it expects on the blessing host: 32 slugs, the 6 new ones plus 26
+existing cards expected to change (the five `advisory-*` and all 21
+`i18n-*`). The golden lock fails any registry slug that has no blessed
+PNG, so `CERTIFIED` is out of reach on `main` until the
+operator-approved bless ceremony (skill step 2) lands them. None of
+the upload images below is in that manifest.
+
 ## Before uploading (manual verification gate)
 
 The full gate is skill steps 1-6; in short: bump the manifest integer
@@ -53,15 +107,26 @@ artifact, one logout/login, walk panel + menu in dark/light theme, all
 three backdrop styles, hover + selected tiles and prefs, then cast
 the demo video from this build with film mode (below) and rehost it
 on the v8 GitHub release
--- byte-identical zip verified = zip uploaded. Screenshots need no
-reshoot at all: they are the goldens below.
+-- byte-identical zip verified = zip uploaded. The card screenshots
+need no reshoot: they are the goldens below. The preferences capture
+is the exception and is currently stale (see Screenshots).
+
+Must-sees to add to the walk for the changes listed above: `Animate
+the icon` and `Animate menu sky` each stop only their own animation;
+with air quality off (the default) today's card shows no AQI row and
+nothing prompts for the keyring; with a provider and a saved key
+(Preferences, Data page, `Air quality` group) the AQI row appears on
+today's card and expands.
 
 ## Screenshots (upload in this order -- the goldens themselves, prefs last)
 
-Upload imagery IS the golden lock (`tools/golden/shell/`, byte-diffed
-by CI; rationale in skill step 5). These replace the old live-photo
-set entirely -- the one honest exception is the prefs window, which
-goldens (cards) cannot photograph:
+Upload imagery IS the golden lock (`tools/golden/shell/`, re-rendered
+and diffed at a zero-changed-pixel budget by the `golden lock (shell)`
+stage of `tools/certify.sh`; the tree has no `.github/` workflow, so
+that certify stage, not a push hook, is what holds them; rationale in
+skill step 5). These replace
+the old live-photo set entirely -- the one honest exception is the
+prefs window, which goldens (cards) cannot photograph:
 
 1. cov-clear-night.png       -- hero: night sky, moon, temperature curve
 2. cov-clear-day.png         -- clear day, ink glyphs on the bright foot
@@ -77,6 +142,23 @@ goldens (cards) cannot photograph:
 12. style-accent-light.png   --}
 13. screenshots/05-preferences.png -- prefs window (window-sized)
 
+All twelve goldens above exist in `tools/golden/shell/` and none is in
+the 32-slug manifest named above.
+
+The prefs capture is STALE and needs a reshoot before the next upload:
+the file dates from 2026-09-29 (commit 3f325b6, the v5 era) and shows
+a Display page that no longer exists -- `Show animated icon` (now
+`Show weather icon`), the old `Animate the icon` subtitle, and a `Menu
+background` group without `Use system theme`, `Show ground scenes`,
+`Ground scene` or `Animate menu sky`. The skill's rule is that this
+image is replaced when the prefs UI changes; it has changed several
+times since.
+
+The set carries no air quality image. Once blessed, the six `aqi-*`
+goldens are candidates (`aqi-c3-airnow-stack-s2` is the collapsed row
+under an advisory stack; `aqi-c4-openaq-solid-light-expanded` is the
+open drawer); whether one joins the upload order is an operator call.
+
 ## Video
 
 The demo video is GENERATED, not hand-recorded: film mode
@@ -91,6 +173,9 @@ v8). The video is pending only if the generating host lacks
 gnome-shell or an h264 encoder -- film mode then SKIPs the encode
 loudly; the URL is stable, so a later attach lights the EGO demo link
 with no zip re-upload (attach well before approval is plausible).
+The v8 release carries `weatherglass-demo-card.mp4` today (checked
+2026-11-29), so the manifest link resolves; that file was attached on
+2026-10-12, before ground scenes and air quality existed.
 Direct link for the EGO description:
 https://github.com/vijaybala-lang/weatherglass/releases/download/v8/weatherglass-demo-card.mp4
 
@@ -132,17 +217,41 @@ Demo: https://github.com/vijaybala-lang/weatherglass/releases/download/v8/weathe
   (network sends, JSON parsing of provider payloads, Intl with odd
   locales, GSettings keys a distro schema may lack, Clutter transforms
   on unlinked actors). Removal is proven fatal by the nested-boot
-  gate. The stylesheet load/unload blocks flagged last round are gone.
-- Non-ASCII: only inside translatable strings on purpose (degree signs,
-  locale typography); all decorative source glyphs are ASCII.
+  gate. The stylesheet load/unload blocks flagged last round are gone
+  (`enable()` and `disable()` call the theme load/unload bare). Two
+  more families exist today: opening a link in the default handler
+  (`Gio.AppInfo.launch_default_for_uri` in `menu.js`, `Gtk.UriLauncher`
+  with that fallback in `prefs.js`), and the air quality path, where
+  every keyring call in `aqi-secret.js`
+  and every request in `aqi-client.js` is caught and mapped to a
+  status (typelib absent, keyring service absent, collection locked,
+  D-Bus error, timeout, cancellation) so a failure can only hide the
+  AQI row.
+- Non-ASCII: typography only, never decoration. It sits in translatable
+  strings (degree signs, ellipses, dashes, the middle dot), in the few
+  untranslated text joins that reuse the same marks (the middle-dot
+  separator in `menu.js` and `aqi-view.js`, the en dash of a time
+  range in `menu.js`, the degree sign and ellipsis in `weather.js`), in the
+  unit string `µg/m³`, in the bullet that masks a stored key in
+  preferences (`AQI_KEY_MASK`), in two patterns that match a bullet in
+  incoming text, and in comments. Icons are drawn, not typed.
 - Sky-painter one-letter names are cairo-loop graphics notation
   (cr, sx/sy, R), mirroring cairo docs idiom.
 - Timer (formerly EGO-L-004): restructured after the v8 finding -- the
   sky animation source is created on notify::mapped (menu actually mapped)
   and removed on unmap, with an inline safety remove in SkyArea.destroy();
-  enable() itself creates no main-loop source. Chart morph and city-clock
-  timers are removed inline in destroy(). The local shexli stage
-  (`tools/shexli-check.sh`) re-verifies this every certify.
+  enable() itself creates no animation source for the menu. The panel
+  icon's clock (`WeatherIcon`) follows the same notify::mapped rule and
+  is removed in its destroy handler; with `animate` off it never starts,
+  and with `animate-menu` off the menu sky never starts. The one source
+  armed while enable() builds the indicator is the forecast refresh
+  timeout (`WeatherCoordinator.restartTimer()`, one-shot, re-armed per
+  `refresh-minutes`), removed inline in `WeatherCoordinator.destroy()`
+  together with the location debounce. Chart morph, hourly scroll and
+  city-clock timers are removed inline in `ForecastPanel.destroy()`;
+  the 12 s preview timeout inline in the indicator's `destroy()`; the
+  GeoClue probe caps in `WeatherClient.destroy()`. The local shexli
+  stage (`tools/shexli-check.sh`) re-verifies this every certify.
 - Schemas: XML only in the zip, per EGO-P-006. Delivery compiles what
   it serves (EGO server-side; the Extensions app locally), so users get
   a working schema without a blob in our package; CLI installs from a
@@ -159,7 +268,9 @@ Demo: https://github.com/vijaybala-lang/weatherglass/releases/download/v8/weathe
   written to XDG data applications so the GNOME consent agent -- which
   only prompts for apps resolvable to a desktop file -- can name this
   extension honestly. Removed on toggle-off and on extension disable.
-  No other writes outside the extension directory.
+  No other file writes outside the extension directory (an air quality
+  key, if the user saves one, goes to the keyring through libsecret
+  from the preferences window -- see the air quality answer below).
 - Known limitation (consent agent): on our test platform (Fedora 44,
   GNOME 50.5, geoclue 2.8.2) the shell's GeoClue consent agent does not
   answer extension-originated requests at all -- not a deny, silence to
@@ -184,23 +295,29 @@ Demo: https://github.com/vijaybala-lang/weatherglass/releases/download/v8/weathe
   and clear happen only in `prefs.js` on explicit user action. Keys are
   never written to GSettings (the schema stores only `aqi-provider` and
   an integer `aqi-credentials-rev` change counter) or logs (errors use
-  status-only `AqiError`, URLs pass through `redactUrl`, the sole log
-  line is `Weatherglass: air quality <status>` on status change, and no
-  AQI path calls `logError`). Requests go over HTTPS only to constant
+  status-only `AqiError`; the AirNow key travels as an `API_KEY` query
+  parameter, so URLs pass through `redactUrl` before any error text is
+  built, while the OpenAQ key travels in an `X-API-Key` header and
+  never enters a URL; the sole log line is `Weatherglass: air quality
+  <status>` on status change, and no fetch, key or keyring path calls
+  `logError`). Requests go over HTTPS only to constant
   hosts `www.airnowapi.org` or `api.openaq.org` (coordinates rounded to
-  four decimal places) and only while enabled. No timer is created in
-  `enable()`; the single request-deadline `GLib.timeout_add_seconds`
-  source and `Gio.Cancellable` are created only during a fetch and
+  four decimal places) and only while enabled. The air quality path
+  creates no timer in `enable()`: one request-deadline
+  `GLib.timeout_add_seconds` source (10 s) and one `Gio.Cancellable`
+  exist per in-flight request, are removed when it settles, and are
   removed/cancelled inline in `AqiClient.destroy()` (plus
   `AqiSecretStore.cancel()` in `WeatherCoordinator.destroy()` and on
   prefs close). Nothing is written to disk outside the keyring; all AQI
   and station caches live in memory only and die with `disable()`.
+  Full contracts: `docs/air-quality.md`.
 
 ## EGO numbers uploads; they are NOT our version integer
 
 Every upload lands in the All-Versions table under SweetTooth's own
-counter (our 12 uploads have run 1..12 no matter what the metadata
-said), and the zip Served for download is re-stamped: metadata.json
+counter (at the v8 round our 12 uploads had run 1..12 no matter what
+the metadata said; integer 13 landed as serial 23), and the zip Served
+for download is re-stamped: metadata.json
 arrives with "_generated: Generated by SweetTooth", keys reordered,
 and "version" REWRITTEN to the serial. Consequences, learned the slow
 way during the v8 review round:
