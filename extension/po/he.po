@@ -2,446 +2,826 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Weatherglass 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 22:17-0800\n"
+"POT-Creation-Date: 2026-11-28 15:38-0800\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:297 prefs.js:961
+#. TRANSLATORS: Badge on the forecast card. "AQI" abbreviates "Air Quality Index": keep it to 4 characters or fewer. {aqi} is a number, or the "500+" string.
+#: aqi-view.js:42
+msgid "AQI {aqi}"
+msgstr "AQI {aqi}"
+
+#. TRANSLATORS: Shown instead of air quality index values above 500, the top of the US EPA scale. Keep the plus sign where your language puts it. 5 characters or fewer.
+#: aqi-view.js:44
+msgid "500+"
+msgstr "500+"
+
+#. TRANSLATORS: Health guidance for the "Good" air quality category, from the US EPA. Keep the meaning exact.
+#: aqi-view.js:48
+msgid "Air quality is satisfactory. Air pollution poses little or no risk."
+msgstr "איכות האוויר משביעת רצון. זיהום האוויר מהווה סיכון מועט או שאינו מהווה סיכון."
+
+#. TRANSLATORS: Health guidance for the "Moderate" category, from the US EPA. Keep the meaning exact; do not soften or strengthen "consider".
+#: aqi-view.js:50
+msgid ""
+"Unusually sensitive people: Consider making outdoor activities shorter and "
+"less intense."
+msgstr "אנשים רגישים במיוחד: שקול לקצר פעילויות בחוץ ולהפחית את עצימותן."
+
+#. TRANSLATORS: Health guidance for "Unhealthy for Sensitive Groups", from the US EPA.
+#. "Sensitive groups" means people at higher risk, such as people with heart or lung disease, older adults and children.
+#: aqi-view.js:53
+msgid ""
+"Sensitive groups: Make outdoor activities shorter and less intense, and take "
+"more breaks."
+msgstr "קבוצות רגישות: קצר פעילויות בחוץ, הפחת את עצימותן וקח יותר הפסקות."
+
+#. TRANSLATORS: Health guidance for the "Unhealthy" category, from the US EPA. Keep both audiences and keep the meaning exact.
+#: aqi-view.js:55
+msgid ""
+"Sensitive groups: Avoid long or intense outdoor activities, or move them "
+"indoors. Everyone else: Keep outdoor activities shorter and less intense."
+msgstr "קבוצות רגישות: הימנע מפעילויות ארוכות או מאומצות בחוץ, או העבר אותן לפנים. כל השאר: שמור על פעילויות קצרות ופחות מאומצות בחוץ."
+
+#. TRANSLATORS: Health guidance for the "Very Unhealthy" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:57
+msgid ""
+"Sensitive groups: Avoid all physical activity outdoors. Everyone else: Avoid "
+"long or intense outdoor activities."
+msgstr "קבוצות רגישות: הימנע מכל פעילות גופנית בחוץ. כל השאר: הימנע מפעילויות ארוכות או מאומצות בחוץ."
+
+#. TRANSLATORS: Health guidance for the "Hazardous" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:59
+msgid ""
+"Everyone: Avoid all physical activity outdoors. Sensitive groups: Stay "
+"indoors and keep activity levels light."
+msgstr "כולם: הימנע מכל פעילות גופנית בחוץ. קבוצות רגישות: הישאר בפנים ושמור על רמת פעילות קלה."
+
+#. TRANSLATORS: Age of an air quality reading. {hours} is a number from 3 to 23; "h" abbreviates hours. Keep it short.
+#: aqi-view.js:63
+msgid "{hours} h ago"
+msgstr "לפני {hours} שע׳"
+
+#. TRANSLATORS: Small tag on the pollutant with the highest index, as in "PM2.5 main 125". Lowercase, 8 characters or fewer.
+#: aqi-view.js:65
+msgid "main"
+msgstr "ראשי"
+
+#. TRANSLATORS: Distance to the monitoring station, in kilometres. {distance} is a number.
+#: aqi-view.js:67
+msgid "{distance} km"
+msgstr "{distance} ק״מ"
+
+#. TRANSLATORS: Distance to the monitoring station, in miles. {distance} is a number.
+#: aqi-view.js:69
+msgid "{distance} mi"
+msgstr "{distance} מייל"
+
+#. TRANSLATORS: When the air quality reading was taken. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:71
+msgid "Observed {time}"
+msgstr "נמדד ב-{time}"
+
+#. TRANSLATORS: Required notice for US EPA AirNow data. "Regulatory use" means official compliance reporting.
+#: aqi-view.js:73
+msgid "Preliminary data · not for regulatory use"
+msgstr "נתונים ראשוניים · לא לשימוש רגולטורי"
+
+#. TRANSLATORS: "Estimated" means calculated by Weatherglass from one reading, not published by the EPA.
+#: aqi-view.js:75
+msgid "Estimated US EPA AQI from latest reading"
+msgstr "הערכת AQI לפי US EPA מהקריאה האחרונה"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow".
+#: aqi-view.js:77
+msgid ""
+"Source: federal, state, local and tribal air quality agencies, via US EPA "
+"AirNow"
+msgstr "מקור: סוכנויות איכות אוויר פדרליות, מדינתיות, מקומיות ושבטיות, באמצעות US EPA AirNow"
+
+#. TRANSLATORS: Data credit. {upstream} is the name of the organisation that runs the station; {license} is a license name. Both are shown as received.
+#: aqi-view.js:79
+msgid "Source: OpenAQ · {upstream} ({license})"
+msgstr "מקור: OpenAQ · {upstream} ({license})"
+
+#. TRANSLATORS: Data credit when the station publishes no license. {upstream} is the name of the organisation that runs the station.
+#: aqi-view.js:81
+msgid "Source: OpenAQ · {upstream}"
+msgstr "מקור: OpenAQ · {upstream}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. {aqi} is a number, {category} is an EPA category name, {pollutant} is a code such as PM2.5. Keep the full stops: they are the pauses.
+#: aqi-view.js:84
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Show "
+"details"
+msgstr "מדד איכות האוויר {aqi}, {category}. מזהם עיקרי: {pollutant}. הצג פרטים"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the "Show details" string, for the open state.
+#: aqi-view.js:86
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Hide "
+"details"
+msgstr "מדד איכות האוויר {aqi}, {category}. מזהם עיקרי: {pollutant}. הסתר פרטים"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Used when the reading is more than 3 hours old. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:88
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Show details"
+msgstr "מדד איכות האוויר {aqi}, {category}. מזהם עיקרי: {pollutant}. נמדד בשעה {time}. הצג פרטים"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the open state.
+#: aqi-view.js:90
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Hide details"
+msgstr "מדד איכות האוויר {aqi}, {category}. מזהם עיקרי: {pollutant}. נמדד בשעה {time}. הסתר פרטים"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant. {pollutant} is a code such as O3,
+#. "index" is that pollutant's own air quality index value, {aqi} is a number, {category} is an EPA category name.
+#: aqi-view.js:93
+msgid "{pollutant}: index {aqi}, {category}"
+msgstr "{pollutant}: מדד {aqi}, {category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:95
+msgid "{pollutant}: index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}: מדד {aqi}, {category}, מזהם עיקרי"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant with its measurement. {value} is a number with its unit, such as 35.2 µg/m³.
+#: aqi-view.js:97
+msgid "{pollutant}: {value}, index {aqi}, {category}"
+msgstr "{pollutant}: {value}, מדד {aqi}, {category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:99
+msgid "{pollutant}: {value}, index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}: {value}, מדד {aqi}, {category}, מזהם עיקרי"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "AirNow.gov".
+#: aqi-view.js:101
+msgid "Open AirNow.gov in your browser"
+msgstr "פתח את AirNow.gov בדפדפן שלך"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "OpenAQ".
+#: aqi-view.js:103
+msgid "Open this station on OpenAQ in your browser"
+msgstr "פתח תחנה זו באתר OpenAQ בדפדפן שלך"
+
+#: aqi-view.js:107
+msgid "Air quality"
+msgstr "איכות אוויר"
+
+#: aqi-view.js:108
+msgid ""
+"Optional and off by default. When on, Weatherglass sends only your location "
+"and your own API key, straight to the provider you choose."
+msgstr "אופציונלי וכבוי כברירת מחדל. כאשר פעיל, Weatherglass שולח רק את המיקום שלך ואת מפתח ה-API שלך, ישירות לספק שבחרת."
+
+#: aqi-view.js:109
+msgid "Air quality provider"
+msgstr "ספק איכות אוויר"
+
+#: aqi-view.js:110 prefs.js:599
+msgid "Off"
+msgstr "כבה"
+
+#. TRANSLATORS: Provider option. "AirNow" is a name; "US EPA" is the United States Environmental Protection Agency.
+#: aqi-view.js:112
+msgid "AirNow (US EPA)"
+msgstr "AirNow (US EPA)"
+
+#. TRANSLATORS: Provider option. "OpenAQ" is a name.
+#: aqi-view.js:114
+msgid "OpenAQ (worldwide)"
+msgstr "OpenAQ (עולמי)"
+
+#: aqi-view.js:115
+msgid "Weatherglass makes no air quality requests"
+msgstr "Weatherglass אינו מבצע בקשות איכות אוויר"
+
+#. TRANSLATORS: "AQI" abbreviates "Air Quality Index"; use the same abbreviation as in the "AQI {aqi}" badge.
+#: aqi-view.js:117
+msgid "Official US AQI · covers the US and parts of Canada and Mexico"
+msgstr "מדד AQI רשמי בארה״ב · מכסה את ארה״ב וחלקים מקנדה ומקסיקו"
+
+#: aqi-view.js:118
+msgid "Open data from monitoring stations worldwide"
+msgstr "נתונים פתוחים מתחנות ניטור ברחבי העולם"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:120
+msgid "{provider} API key"
+msgstr "מפתח API של {provider}"
+
+#. TRANSLATORS: Tooltip of the button that saves the API key and checks it with the provider.
+#: aqi-view.js:122
+msgid "Save and test"
+msgstr "שמור ובדוק"
+
+#. TRANSLATORS: "Keyring" is the desktop's password store (GNOME Keyring).
+#: aqi-view.js:125
+msgid "Key saved in your keyring"
+msgstr "המפתח נשמר בצרור המפתחות שלך"
+
+#. TRANSLATORS: "Test Again" must match the translation of the "Test Again" button. {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:127
+msgid "Press Test Again to check it with {provider}"
+msgstr "לחץ על «בדוק שוב» כדי לאמת אותו מול {provider}"
+
+#: aqi-view.js:128
+msgid "API key required"
+msgstr "נדרש מפתח API"
+
+#: aqi-view.js:129
+msgid "Paste your key above, then press Enter to save and test it"
+msgstr "הדבק את המפתח למעלה ולחץ Enter כדי לשמור ולבדוק אותו"
+
+#: aqi-view.js:130
+msgid "Testing your key…"
+msgstr "בודק את המפתח שלך…"
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:132
+msgid "Contacting {host}"
+msgstr "יוצר קשר עם {host}"
+
+#: aqi-view.js:133
+msgid "Key verified and saved"
+msgstr "המפתח אומת ונשמר"
+
+#: aqi-view.js:134
+msgid "Stored in your keyring · tested just now"
+msgstr "שמור בצרור המפתחות שלך · נבדק כעת"
+
+#: aqi-view.js:135
+msgid "Key verified, but no station nearby"
+msgstr "המפתח אומת, אך אין תחנה בקרבת מקום"
+
+#. TRANSLATORS: {provider} and {other} are "AirNow" and "OpenAQ", in either order. {place} is the user's city name. Write the sentences so the names need no case ending.
+#: aqi-view.js:137
+msgid ""
+"{provider} has no station within range of {place}. Air quality stays hidden "
+"there. {other} may have coverage."
+msgstr "לספק {provider} אין תחנה בטווח של {place}. איכות האוויר תישאר מוסתרת שם. ייתכן שלספק {other} יש כיסוי."
+
+#: aqi-view.js:138
+msgid "Invalid or inactive API key"
+msgstr "מפתח API לא תקין או לא פעיל"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:140
+msgid ""
+"{provider} did not accept this key. Check for typos, or make sure your "
+"account is activated. The key was not saved."
+msgstr "הספק {provider} לא קיבל מפתח זה. בדוק שגיאות הקלדה או ודא שהחשבון שלך הופעל. המפתח לא נשמר."
+
+#: aqi-view.js:141
+msgid "Key saved, not verified yet"
+msgstr "המפתח נשמר, עדיין לא אומת"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ". The provider is temporarily refusing requests because too many were made.
+#: aqi-view.js:143
+msgid ""
+"{provider} is limiting requests right now. Weatherglass will try again on "
+"the next refresh."
+msgstr "הספק {provider} מגביל בקשות כעת. Weatherglass ינסה שוב ברענון הבא."
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:145
+msgid ""
+"Could not reach {host}. Weatherglass will try again on the next refresh."
+msgstr "לא ניתן להתחבר אל {host}. Weatherglass ינסה שוב ברענון הבא."
+
+#: aqi-view.js:146
+msgid "Keyring unavailable or locked"
+msgstr "צרור המפתחות אינו זמין או נעול"
+
+#. TRANSLATORS: Do not translate "GNOME Keyring".
+#: aqi-view.js:148
+msgid ""
+"Weatherglass keeps API keys only in your keyring. Unlock it, or install "
+"GNOME Keyring, then try again. Nothing was saved."
+msgstr "Weatherglass שומר מפתחות API רק בצרור המפתחות שלך. בטל את הנעילה או התקן GNOME Keyring ונסה שוב. דבר לא נשמר."
+
+#: aqi-view.js:150
+msgid "Test Again"
+msgstr "בדוק שוב"
+
+#: aqi-view.js:151
+msgid "Remove Key"
+msgstr "הסר מפתח"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:153
+msgid "Remove the {provider} key from your keyring?"
+msgstr "להסיר את מפתח {provider} מצרור המפתחות שלך?"
+
+#: aqi-view.js:154
+msgid "Air quality stays hidden until you add a key again."
+msgstr "איכות האוויר תישאר מוסתרת עד שתוסיף מפתח שוב."
+
+#. TRANSLATORS: Button that cancels removing the API key.
+#: aqi-view.js:156
+msgid "Keep"
+msgstr "השאר"
+
+#: aqi-view.js:157
+msgid "Confirm Remove"
+msgstr "אשר הסרה"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:159
+msgid "Get a free {provider} API key"
+msgstr "קבל מפתח API חינמי של {provider}"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:161
+msgid "Opens docs.airnowapi.org · the key arrives by email"
+msgstr "פותח את docs.airnowapi.org · המפתח מגיע בדוא״ל"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:163
+msgid "Opens explore.openaq.org · free account"
+msgstr "פותח את explore.openaq.org · חשבון חינמי"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow". "Regulatory use" means official compliance reporting.
+#: aqi-view.js:165
+msgid ""
+"Data from federal, state, local and tribal air quality agencies and the US "
+"EPA AirNow program. Preliminary and not for regulatory use."
+msgstr "נתונים מסוכנויות איכות אוויר פדרליות, מדינתיות, מקומיות ושבטיות ומתוכנית US EPA AirNow. נתונים ראשוניים ולא לשימוש רגולטורי."
+
+#. TRANSLATORS: Data credit. Do not translate "OpenAQ" or "EPA". "AQI" abbreviates "Air Quality Index".
+#: aqi-view.js:167
+msgid ""
+"Data from OpenAQ and its open data providers, under each station's license. "
+"Weatherglass estimates the AQI on this computer from the latest reading, "
+"using the US EPA scale."
+msgstr "נתונים מ-OpenAQ ומספקי הנתונים הפתוחים שלו, תחת רישיון כל תחנה. Weatherglass מעריך את מדד AQI במחשב זה מהקריאה האחרונה, לפי סולם US EPA."
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (0-50). Use the established translation in your language if one exists.
+#: aqi.js:51
+msgid "Good"
+msgstr "טוב"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (51-100). Use the established translation in your language if one exists.
+#: aqi.js:53
+msgid "Moderate"
+msgstr "בינוני"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (101-150). Use the established translation in your language if one exists.
+#: aqi.js:55
+msgid "Unhealthy for Sensitive Groups"
+msgstr "לא בריא לקבוצות רגישות"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (151-200). Use the established translation in your language if one exists.
+#: aqi.js:57
+msgid "Unhealthy"
+msgstr "לא בריא"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (201-300). Use the established translation in your language if one exists.
+#: aqi.js:59
+msgid "Very Unhealthy"
+msgstr "לא בריא מאוד"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (301 and above). Use the established translation in your language if one exists.
+#: aqi.js:61
+msgid "Hazardous"
+msgstr "מסוכן"
+
+#: extension.js:343 prefs.js:1417
 msgid "Weatherglass"
 msgstr "Weatherglass"
 
-#: extension.js:318 menu.js:419
+#: extension.js:364 menu.js:471
 msgid "Fetching weather…"
 msgstr "מוריד נתוני מזג אוויר…"
 
-#: extension.js:410
+#: extension.js:463 prefs.js:855
 msgid "My location"
 msgstr "המיקום שלי"
 
-#: extension.js:411
+#: extension.js:464
 msgid "Custom location"
 msgstr "מיקום מותאם"
 
-#: menu.js:28
+#: menu.js:29
 msgid "Temperature"
 msgstr "טמפרטורה"
 
-#: menu.js:29
+#: menu.js:30
 msgid "Precipitation"
 msgstr "משקעים"
 
-#: menu.js:30
+#: menu.js:31
 msgid "Wind"
 msgstr "רוח"
 
-#: menu.js:247 menu.js:1183
+#: menu.js:296 menu.js:1585
 msgid "Now"
 msgstr "עכשיו"
 
-#: menu.js:458 menu.js:762 menu.js:766
+#: menu.js:510 menu.js:1162 menu.js:1166
 msgid "Weather"
 msgstr "מזג אוויר"
 
-#: menu.js:471
+#: menu.js:523
 msgid "Refresh now"
 msgstr "רענן עכשיו"
 
-#: menu.js:477
+#: menu.js:529
 msgid "Preferences"
 msgstr "העדפות"
 
-#: menu.js:516
+#: menu.js:629
 msgid "Show"
 msgstr "תצוגה"
 
-#: menu.js:516
+#: menu.js:629
 msgid "chart"
 msgstr "התרשים"
 
-#: menu.js:534
+#: menu.js:647
 msgid "Previous hours"
 msgstr ""
 
-#: menu.js:535
+#: menu.js:648
 #, fuzzy
 msgid "Next hours"
 msgstr "מעל השעות"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Orange"
 msgstr "כתום"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Red"
 msgstr "אדום"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Yellow"
 msgstr "צהוב"
 
-#: menu.js:585
+#: menu.js:698
 msgid "in effect now"
 msgstr "בתוקף כעת"
 
-#: menu.js:586 menu.js:591 menu.js:593
+#: menu.js:699 menu.js:704 menu.js:706
 msgid "starts"
 msgstr "מתחיל"
 
-#: menu.js:589
+#: menu.js:702
 msgid "now until"
 msgstr "כעת עד"
 
-#: menu.js:594
+#: menu.js:707
 msgid "until"
 msgstr "עד"
 
-#: menu.js:660
+#: menu.js:775
 msgid "Issued by"
 msgstr "הונפק על ידי"
 
-#: menu.js:668
+#: menu.js:783
 msgid "Full advisory"
 msgstr "אזהרה מלאה"
 
-#: menu.js:736
+#: menu.js:867
 msgid "more advisories"
 msgstr "אזהרות נוספות"
 
-#: menu.js:767
+#: menu.js:1167
 msgid "Could not load the forecast"
 msgstr "לא ניתן לטעון את התחזית"
 
-#: menu.js:1106
+#: menu.js:1507
 msgid "Refresh forecast — updated"
 msgstr "רענון תחזית — עודכן"
 
-#: menu.js:1358 menu.js:1421
+#: menu.js:1760 menu.js:1823
 msgid "Today"
 msgstr "היום"
 
-#: menu.js:1421
+#: menu.js:1823
 msgid "advisory"
 msgstr "אזהרה"
 
-#: prefs.js:105
+#: prefs.js:121
 #, fuzzy
 msgid "Use Location"
 msgstr "מיקום"
 
-#: prefs.js:276
+#: prefs.js:292
 msgid "Location"
 msgstr "מיקום"
 
-#: prefs.js:303
+#: prefs.js:319
 msgid "Automatic"
 msgstr "אוטומטי"
 
-#: prefs.js:304
+#: prefs.js:320
 msgid "Uses system location when available, otherwise your public IP address"
 msgstr ""
 
-#: prefs.js:307
+#: prefs.js:323
 msgid "Detect location automatically"
 msgstr "זהה מיקום אוטומטית"
 
-#: prefs.js:317
+#: prefs.js:333
 msgid "Search a city"
 msgstr "חיפוש עיר"
 
-#: prefs.js:319
+#: prefs.js:335
 msgid "City name — press Enter to search"
 msgstr "שם העיר — יש ללחוץ Enter לחיפוש"
 
-#: prefs.js:324
+#: prefs.js:340
 msgid "Results"
 msgstr "תוצאות"
 
-#: prefs.js:355
+#: prefs.js:371
 msgid "No matches"
 msgstr "לא נמצאו התאמות"
 
-#: prefs.js:381
+#: prefs.js:397
 msgid "Manual"
 msgstr "ידני"
 
-#: prefs.js:382
+#: prefs.js:398
 msgid "Saved when you press Enter in a field"
 msgstr "נשמר בלחיצת Enter בשדה"
 
-#: prefs.js:385
+#: prefs.js:401
 msgid "Latitude"
 msgstr "קו רוחב"
 
-#: prefs.js:386
+#: prefs.js:402
 msgid "Longitude"
 msgstr "קו אורך"
 
-#: prefs.js:387
+#: prefs.js:403
 msgid "Display name"
 msgstr "שם לתצוגה"
 
-#: prefs.js:435
+#: prefs.js:451
 msgid "Display"
 msgstr "תצוגה"
 
-#: prefs.js:445
+#: prefs.js:461
 msgid "Units"
 msgstr "יחידות"
 
-#: prefs.js:447
+#: prefs.js:463
 msgid "Measurement system"
 msgstr "שיטת מדידה"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Imperial (°F, mph)"
 msgstr "אימפריאלי (°F, מייל/שעה)"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Metric (°C, km/h)"
 msgstr "מטרי (°C, קמ״ש)"
 
-#: prefs.js:458
+#: prefs.js:474
 msgid "Hour format"
 msgstr "תבנית שעות"
 
-#: prefs.js:459
+#: prefs.js:475
 msgid "Clock style for chart hours and the preview clock"
 msgstr "סגנון שעון לשעות בגרף ושעון התצוגה המקדימה"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "12-hour"
 msgstr "12 שעות"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "24-hour"
 msgstr "24 שעות"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "Automatic (system)"
 msgstr "אוטומטי (לפי המערכת)"
 
-#: prefs.js:472
+#: prefs.js:488
 msgid "Panel indicator"
 msgstr "מחוון הפאנל"
 
-#: prefs.js:473
+#: prefs.js:489
 msgid "Show weather icon"
 msgstr "הצגת סמל מזג אוויר"
 
-#: prefs.js:474
+#: prefs.js:490
 msgid "Show temperature"
 msgstr "הצג טמפרטורה"
 
-#: prefs.js:476
+#: prefs.js:492
 msgid "Animate the icon"
 msgstr "הנפשת הסמון"
 
-#: prefs.js:477
+#: prefs.js:493
 msgid "Turn off for zero idle GPU and battery use"
 msgstr "כבה לאפס צריכת מעבד גרפי וסוללה במצב מנוחה"
 
-#: prefs.js:489
+#: prefs.js:505
 msgid "Menu background"
 msgstr "רקע התפריט"
 
-#: prefs.js:492
+#: prefs.js:508
 msgid "Use system theme"
 msgstr "שימוש בערכת הנושא של המערכת"
 
-#: prefs.js:493
+#: prefs.js:509
 msgid "Match GNOME popup background and system accent color"
 msgstr "התאמה לרקע התפריט של GNOME ולצבע ההדגשה של המערכת"
 
-#: prefs.js:497
+#: prefs.js:513
 msgid "Background style"
 msgstr "סגנון הרקע"
 
-#: prefs.js:498
+#: prefs.js:514
 msgid "How the dropdown fills itself behind the forecast"
 msgstr "איך התפריט הנפתח מתמלא מאחורי התחזית"
 
-#: prefs.js:501
+#: prefs.js:517
 msgid "Animated sky"
 msgstr "שמיים מונפשים"
 
-#: prefs.js:502
+#: prefs.js:518
 msgid "Animated sky with theme tint"
 msgstr "שמיים מונפשים עם גוון ערכת הנושא"
 
-#: prefs.js:509
+#: prefs.js:525
 msgid "Show ground scenes"
 msgstr "הצג סצנות קרקע"
 
-#: prefs.js:510
+#: prefs.js:526
 msgid "Weather landscapes and animations along the bottom of the sky"
 msgstr "נופי מזג אוויר והנפשות בתחתית השמיים"
 
-#: prefs.js:516
+#: prefs.js:532
 msgid "Ground scene"
 msgstr "סצנת קרקע"
 
-#: prefs.js:517
+#: prefs.js:533
 msgid "Landscape shown along the bottom when ground scenes are enabled"
 msgstr "הנוף המוצג בתחתית כאשר סצנות קרקע מופעלות"
 
-#: prefs.js:520
+#: prefs.js:536
 msgid "Automatic (by weather)"
 msgstr "אוטומטי (לפי מזג האוויר)"
 
-#: prefs.js:521
+#: prefs.js:537
 msgid "Pastoral hills & windmill"
 msgstr "גבעות פסטורליות וטחנת רוח"
 
-#: prefs.js:522
+#: prefs.js:538
 msgid "Cape Cod seashore"
 msgstr "חוף קייפ קוד"
 
-#: prefs.js:523
+#: prefs.js:539
 msgid "Alpine chalet & snowman"
 msgstr "בקתת הרים ואיש שלג"
 
-#: prefs.js:524
+#: prefs.js:540
 msgid "Nishikigoi koi pond"
 msgstr "בריכת דגי קוי"
 
-#: prefs.js:525
+#: prefs.js:541
 msgid "Lotus & tree frog pond"
 msgstr "בריכת לוטוס וצפרדעי עצים"
 
-#: prefs.js:551
+#: prefs.js:567
 msgid "Animate menu sky"
 msgstr "הנפשת שמי התפריט"
 
-#: prefs.js:552
+#: prefs.js:568
 msgid "Animate the sky backdrop and chart transitions when open"
 msgstr "הנפשת רקע השמיים ומעברי הגרף כשהתפריט פתוח"
 
-#: prefs.js:560
+#: prefs.js:576
 msgid "Text emboss"
 msgstr "בליטת טקסט"
 
-#: prefs.js:561
+#: prefs.js:577
 msgid "Soft shadow under card text and icons over the sky"
 msgstr "צל רך מתחת לטקסט הכרטיס ולסמלים מעל השמיים"
 
-#: prefs.js:568
+#: prefs.js:584
 #, fuzzy
 msgid "Hourly forecast"
 msgstr "תבנית שעות"
 
-#: prefs.js:569
+#: prefs.js:585
 msgid "Line chart or scrollable hourly pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 msgid "All-in-one pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Gauge pills"
 msgstr "תגיות מקובצות"
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Line chart"
 msgstr "התרשים"
 
-#: prefs.js:580
+#: prefs.js:596
 msgid "Weather conditions"
 msgstr "תנאי מזג אוויר"
 
-#: prefs.js:581
+#: prefs.js:597
 msgid "How hourly conditions ride the chart"
 msgstr "איך תנאים שעתיים מוצגים על הגרף"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Grouped pills"
 msgstr "תגיות מקובצות"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Hourly icons"
 msgstr "סמלים שעתיים"
 
-#: prefs.js:583
-msgid "Off"
-msgstr "כבה"
-
-#: prefs.js:594
+#: prefs.js:610
 msgid "Condition band position"
 msgstr "מיקום פס התנאים"
 
-#: prefs.js:595
+#: prefs.js:611
 msgid "Along the chart top, or above the hour labels"
 msgstr "לאורך חלקו העליון של הגרף, או מעל תוויות השעות"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Above hours"
 msgstr "מעל השעות"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Chart top"
 msgstr "ראש הגרף"
 
-#: prefs.js:619
+#: prefs.js:635
 msgid "Data text"
 msgstr "טקסט הנתונים"
 
-#: prefs.js:620
+#: prefs.js:636
 msgid "Bolder or larger metric values and chart hours"
 msgstr "טקסט ערכים ושעות בגרף מודגש או גדול"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold"
 msgstr "מודגש"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold & large"
 msgstr "מודגש וגדול"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Large"
 msgstr "גדול"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Normal"
 msgstr "רגיל"
 
-#: prefs.js:635
+#: prefs.js:651
 msgid "Data"
 msgstr "נתונים"
 
-#: prefs.js:644
+#: prefs.js:661
 msgid "Data source"
 msgstr "מקור הנתונים"
 
-#: prefs.js:646
+#: prefs.js:663
 msgid "Weather provider"
 msgstr "ספק מזג האוויר"
 
-#: prefs.js:647
+#: prefs.js:664
 msgid "All keyless · MET Norway data licensed CC BY-SA 4.0"
 msgstr "כולם ללא מפתחות · נתוני MET Norway ברישיון CC BY-SA 4.0"
 
-#: prefs.js:650
+#: prefs.js:667
 msgid "Open-Meteo (default)"
 msgstr "Open-Meteo (ברירת מחדל)"
 
-#: prefs.js:651
+#: prefs.js:668
 msgid "MET Norway (api.met.no)"
 msgstr "MET Norway (api.met.no)"
 
-#: prefs.js:652
+#: prefs.js:669
 msgid "NOAA NWS (US locations only)"
 msgstr "NOAA NWS (מיקומים בארה״ב בלבד)"
 
-#: prefs.js:664
+#: prefs.js:681
 msgid "Forecast model"
 msgstr "מודל התחזית"
 
-#: prefs.js:665
+#: prefs.js:682
 msgid ""
 "Open-Meteo only · out to a week models disagree — if the weekend looks off, "
 "try another"
@@ -449,118 +829,118 @@ msgstr ""
 "רק ב-Open-Meteo · עד שבוע קדימה המודלים חלוקים — אם סוף השבוע נראה לא סביר, "
 "נסה מודל אחר"
 
-#: prefs.js:668
+#: prefs.js:685
 msgid "Best match (Open-Meteo regional pick; US → GFS)"
 msgstr "התאמה מיטבית (בחירה אזורית של Open-Meteo; ארה״ב ← GFS)"
 
-#: prefs.js:669
+#: prefs.js:686
 #, fuzzy
 msgid "ECMWF IFS high-res (recommended)"
 msgstr "ECMWF IFS (מומלץ)"
 
-#: prefs.js:670
+#: prefs.js:687
 #, fuzzy
 msgid "ECMWF IFS (0.25° grid)"
 msgstr "ECMWF IFS (מומלץ)"
 
-#: prefs.js:671
+#: prefs.js:688
 msgid "DWD ICON (shorter range)"
 msgstr "DWD ICON (טווח קצר יותר)"
 
-#: prefs.js:672
+#: prefs.js:689
 msgid "NOAA GFS"
 msgstr "NOAA GFS"
 
-#: prefs.js:673
+#: prefs.js:690
 msgid "GEM global (Canada)"
 msgstr ""
 
-#: prefs.js:674
+#: prefs.js:691
 msgid "JMA (Japan · rain chance derived)"
 msgstr ""
 
-#: prefs.js:675
+#: prefs.js:692
 msgid "UK Met Office global (10 km)"
 msgstr ""
 
-#: prefs.js:695
+#: prefs.js:1151
 msgid "Updates"
 msgstr "עדכונים"
 
-#: prefs.js:697
+#: prefs.js:1153
 msgid "Refresh interval (minutes)"
 msgstr "מרווח רענון (דקות)"
 
-#: prefs.js:706
+#: prefs.js:1162
 msgid "Wind animation threshold (km/h)"
 msgstr "סף הנפשת הרוח (קמ״ש)"
 
-#: prefs.js:707
+#: prefs.js:1163
 msgid "Breezier days swap the icon to the wind animation"
 msgstr "בימים מוטרפים מתחלף הסמון לאנימציית הרוח"
 
-#: prefs.js:721
+#: prefs.js:1177
 msgid "Preview"
 msgstr "תצוגה מקדימה"
 
-#: prefs.js:745
+#: prefs.js:1201
 msgid "Panel preview"
 msgstr "תצוגה מקדימה של הלוח"
 
-#: prefs.js:746
+#: prefs.js:1202
 #, fuzzy
 msgid ""
 "How the panel button looks for this scene — sample temperature, real icon "
 "animation"
 msgstr "איך כפתור הלוח נראה בסצנה הזו — טמפרטורה מדומה, הנפשת סמון אמיתית"
 
-#: prefs.js:751
+#: prefs.js:1207
 msgid "Menu backdrop preview"
 msgstr "תצוגה מקדימה של רקע התפריט"
 
-#: prefs.js:752
+#: prefs.js:1208
 msgid ""
 "Your menu's current sky, live — pick a condition above to animate it here"
 msgstr ""
 "השמיים הנוכחיים של התפריט שלך, בזמן אמת — בחר תנאי למעלה כדי להנפיש אותו כאן"
 
-#: prefs.js:794
+#: prefs.js:1250
 msgid "Preview scene"
 msgstr "סצנת התצוגה המקדימה"
 
-#: prefs.js:795
+#: prefs.js:1251
 msgid "Loops right here for ~12 s — your real panel stays put"
 msgstr "מחזור כאן לכ־12 שניות — הלוח האמיתי שלך לא זז"
 
-#: prefs.js:837
+#: prefs.js:1293
 msgid "Scene"
 msgstr "סצנה"
 
-#: prefs.js:957
+#: prefs.js:1413
 msgid "About"
 msgstr "אודות"
 
-#: prefs.js:963
+#: prefs.js:1419
 msgid "Version"
 msgstr "גרסה"
 
-#: prefs.js:967
+#: prefs.js:1423
 msgid "Contact"
 msgstr "יצירת קשר"
 
-#: prefs.js:971
+#: prefs.js:1427
 msgid "Free and open source"
 msgstr "חינם בקוד פתוח"
 
-#: prefs.js:972
+#: prefs.js:1428
 msgid "No ads, no accounts, no data collection — the sky should just work"
 msgstr "בלי פרסומות, בלי חשבונות, בלי איסוף נתונים — השמיים פשוט צריכים לעבוד"
 
-#: prefs.js:977
+#: prefs.js:1433
 msgid "Support the development"
 msgstr "תמכו בפיתוח"
 
-#: prefs.js:978
+#: prefs.js:1434
 msgid ""
 "Weatherglass is free forever. If it makes your desktop nicer, a coffee keeps "
 "the pixels falling."
@@ -568,11 +948,11 @@ msgstr ""
 "Weatherglass יישאר חינם לנצח. אם הוא הופך את שולחן העבודה שלך לנעים יותר, "
 "קפה אחד ממשיך להמטיר פיקסלים."
 
-#: prefs.js:991
+#: prefs.js:1447
 msgid "Buy me a coffee"
 msgstr "קנו לי קפה"
 
-#: prefs.js:992
+#: prefs.js:1448
 msgid "PayPal"
 msgstr ""
 
@@ -708,11 +1088,11 @@ msgstr "ש׳"
 msgid "Thu"
 msgstr "ה׳"
 
-#: weather.js:703
+#: weather.js:735
 msgid "NOAA NWS covers US locations only — pick another provider"
 msgstr "NOAA NWS מכסה מיקומים בארה״ב בלבד — בחרו ספק אחר"
 
-#: weather.js:708
+#: weather.js:740
 msgid "NOAA NWS returned no forecast for this location"
 msgstr "NOAA NWS לא החזיר תחזית למיקום זה"
 

@@ -107,7 +107,7 @@ mkdir -p "$DATA/gnome-shell/extensions"
 cp -r "tools/harness/$PROBE" "$DATA/gnome-shell/extensions/"
 # the panel's whole module graph, copied next to the probe (card mode's list)
 for m in menu.js chart.js sky.js painter.js moon.js weather.js \
-         animation.js ink-policy.js; do
+         animation.js ink-policy.js aqi.js aqi-view.js; do
     cp "$m" "$DATA/gnome-shell/extensions/$PROBE/"
 done
 

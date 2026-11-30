@@ -1,0 +1,46 @@
+# GH #108 golden manifest (32 slugs: 26 rebless + 6 new)
+#
+# Re-bless on the operator host (GNOME 51.1, OG-1):
+#   cd extension
+#   bash tools/shell-golden.sh card bless $(grep -v '^#' ../scripts/qa/ext-golden-manifest-108.txt)
+#
+# Non-comment, non-blank lines are slug names only. Section headers are
+# parsed by scripts/qa/ext-shell-cards.sh diff mode:
+#   # [rebless]  — existing slugs expected to change vs base (26)
+#   # [new]      — new slugs present only in HEAD (6)
+
+# [rebless]
+advisory-neutral
+advisory-orange
+advisory-red
+advisory-yellow
+advisory-stack
+i18n-ar
+i18n-bn
+i18n-de
+i18n-es
+i18n-eu
+i18n-fa
+i18n-fr
+i18n-he
+i18n-hi
+i18n-id
+i18n-it
+i18n-ja
+i18n-ko
+i18n-pt
+i18n-pt_BR
+i18n-ru
+i18n-ta
+i18n-tr
+i18n-ur
+i18n-vi
+i18n-zh_CN
+
+# [new]
+aqi-c3-airnow-stack-s2
+aqi-c4-openaq-solid-light-expanded
+aqi-c6-beyond-500
+aqi-accordion-adv-to-aqi
+aqi-rtl-ar
+aqi-de-usg-wrap

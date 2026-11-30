@@ -19,6 +19,13 @@ const WARNING_LEVEL_RGB = {
     3: [1.000, 0.420, 0.447],   // #ff6b72 red
 };
 
+const WARNING_LEVEL_RGB_DENSE = {
+    0: [0.788, 0.824, 0.867],   // #c9d2dd neutral
+    1: [0.961, 0.773, 0.259],   // #f5c542 yellow
+    2: [1.000, 0.671, 0.400],   // #ffab66 orange (dense advisory slab)
+    3: [1.000, 0.616, 0.631],   // #ff9da1 red (dense advisory slab)
+};
+
 function warningTrianglePath(cr) {
     cr.moveTo(7.90625, 0.09375);
     cr.curveTo(7.378906, 0.066406, 6.867188, 0.375, 6.46875, 1.0625);
@@ -45,7 +52,7 @@ function warningBangPath(cr) {
 
 export const WarningIcon = GObject.registerClass(
     class WarningIcon extends St.DrawingArea {
-        _init({ size = 16, level = 0, shadow = false, ...rest } = {}) {
+        _init({ size = 16, level = 0, shadow = false, palette = 'default', ...rest } = {}) {
             super._init({
                 reactive: false,
                 can_focus: false,
@@ -55,6 +62,7 @@ export const WarningIcon = GObject.registerClass(
             });
             this._level = level ?? 0;
             this._shadow = shadow;
+            this._palette = palette;
         }
 
         setLevel(level) {
@@ -90,7 +98,8 @@ export const WarningIcon = GObject.registerClass(
                 cr.fill();
             }
 
-            const [r, g, b] = WARNING_LEVEL_RGB[this._level] ?? WARNING_LEVEL_RGB[0];
+            const table = this._palette === 'dense' ? WARNING_LEVEL_RGB_DENSE : WARNING_LEVEL_RGB;
+            const [r, g, b] = table[this._level] ?? table[0];
             cr.setFillRule(Cairo.FillRule.EVEN_ODD);
             cr.newPath();
             warningTrianglePath(cr);

@@ -13,9 +13,25 @@ import { WeatherClient, fmtTemp } from './weather.js';
 import { paintWeather, createParticles } from './painter.js';
 import { createSky, paintSky } from './sky.js';
 import { drawText } from './chart.js';
+import { AQI_PROVIDER_IDS, AQI_PROVIDERS } from './aqi.js';
+import { aqiPrefsStrings, AqiPrefsController } from './aqi-view.js';
+import { validateAqiKey } from './aqi-client.js';
+import { AqiSecretStore } from './aqi-secret.js';
 
 const UNITS = ['metric', 'imperial'];
 const HOURS = ['auto', '12h', '24h'];
+
+const AQI_STATUS_ICON_CLASSES = {
+    required: 'dim-label',
+    stored: 'success',
+    verified: 'success',
+    'no-station': 'warning',
+    'rate-limited': 'warning',
+    network: 'warning',
+    invalid: 'error',
+    keyring: 'error',
+};
+const AQI_STATUS_CLASSES = ['dim-label', 'success', 'warning', 'error'];
 
 let interfaceSettings = null;
 const systemClockIs24 = () => {
@@ -268,7 +284,7 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         window.add(this._previewPage(settings));
         window.add(this._locationPage(settings, client));
         window.add(this._displayPage(settings));
-        window.add(this._dataPage(settings));
+        window.add(this._dataPage(settings, window));
     }
 
     _locationPage(settings, client) {
@@ -630,12 +646,13 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         return bgGroup;
     }
 
-    _dataPage(settings) {
+    _dataPage(settings, window) {
         const page = new Adw.PreferencesPage({
             title: _('Data'),
             icon_name: 'network-wireless-symbolic',
         });
         page.add(this._buildProviderGroup(settings));
+        page.add(this._buildAirQualityGroup(settings, window));
         page.add(this._buildUpdatesGroup(settings));
         return page;
     }
@@ -689,6 +706,378 @@ export default class AnimatedWeatherPrefs extends ExtensionPreferences {
         syncModelRow();
         dataGroup.add(modelRow);
         return dataGroup;
+    }
+
+    _buildAirQualityGroup(settings, window = null) {
+        const store = new AqiSecretStore();
+        const initialStrings = aqiPrefsStrings('none', _);
+
+        const group = new Adw.PreferencesGroup({
+            title: initialStrings.groupTitle,
+            description: initialStrings.groupDescription,
+        });
+        group.set_name('aqi-group');
+
+        const providerRow = new Adw.ComboRow({
+            use_markup: false,
+            title: initialStrings.providerTitle,
+            subtitle: initialStrings.providerSubtitle,
+            model: new Gtk.StringList({ strings: initialStrings.providerOptions }),
+        });
+        providerRow.set_name('aqi-provider-row');
+        const savedProviderIndex = AQI_PROVIDER_IDS.indexOf(settings.get_string('aqi-provider'));
+        providerRow.set_selected(savedProviderIndex < 0 ? 0 : savedProviderIndex);
+        group.add(providerRow);
+
+        const keyRow = new Adw.PasswordEntryRow({
+            use_markup: false,
+            visible: false,
+        });
+        keyRow.set_name('aqi-key-row');
+        const applyBtn = new Gtk.Button({
+            icon_name: 'object-select-symbolic',
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+            tooltip_text: initialStrings.applyLabel,
+            visible: false,
+        });
+        applyBtn.set_name('aqi-key-apply');
+        applyBtn.update_property([Gtk.AccessibleProperty.LABEL], [initialStrings.applyLabel]);
+        keyRow.add_suffix(applyBtn);
+        group.add(keyRow);
+
+        const statusRow = new Adw.ActionRow({
+            use_markup: false,
+            visible: false,
+        });
+        statusRow.set_name('aqi-status-row');
+        const statusIcon = new Gtk.Image({
+            valign: Gtk.Align.CENTER,
+        });
+        const statusSpinner = new Gtk.Spinner({
+            valign: Gtk.Align.CENTER,
+            visible: false,
+        });
+        statusRow.add_prefix(statusIcon);
+        statusRow.add_prefix(statusSpinner);
+
+        const makeNarrowActionRow = name => {
+            const actionRow = new Adw.PreferencesRow({
+                activatable: false,
+                selectable: false,
+                visible: false,
+            });
+            actionRow.set_name(name);
+            const box = new Gtk.Box({
+                orientation: Gtk.Orientation.HORIZONTAL,
+                halign: Gtk.Align.END,
+                margin_top: 6,
+                margin_bottom: 6,
+                margin_start: 12,
+                margin_end: 12,
+            });
+            actionRow.set_child(box);
+            return { row: actionRow, box };
+        };
+
+        const testBtn = new Gtk.Button({
+            label: initialStrings.testAgainLabel,
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+            visible: false,
+        });
+        testBtn.set_name('aqi-test-again');
+        const removeBtn = new Gtk.Button({
+            label: initialStrings.removeKeyLabel,
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat', 'destructive-action'],
+            visible: false,
+        });
+        removeBtn.set_name('aqi-remove-key');
+        const statusBtnBox = new Gtk.Box({
+            orientation: Gtk.Orientation.HORIZONTAL,
+            spacing: 6,
+            valign: Gtk.Align.CENTER,
+            visible: false,
+        });
+        statusBtnBox.append(testBtn);
+        statusBtnBox.append(removeBtn);
+        statusRow.add_suffix(statusBtnBox);
+        group.add(statusRow);
+
+        const statusActions = makeNarrowActionRow('aqi-status-actions-row');
+        group.add(statusActions.row);
+
+        const confirmRow = new Adw.ActionRow({
+            use_markup: false,
+            visible: false,
+        });
+        confirmRow.set_name('aqi-confirm-row');
+        const keepBtn = new Gtk.Button({
+            label: initialStrings.keepLabel,
+            valign: Gtk.Align.CENTER,
+        });
+        keepBtn.set_name('aqi-keep');
+        const confirmRemoveBtn = new Gtk.Button({
+            label: initialStrings.confirmRemoveLabel,
+            valign: Gtk.Align.CENTER,
+            css_classes: ['destructive-action'],
+        });
+        confirmRemoveBtn.set_name('aqi-confirm-remove');
+        const confirmBtnBox = new Gtk.Box({
+            orientation: Gtk.Orientation.HORIZONTAL,
+            spacing: 6,
+            valign: Gtk.Align.CENTER,
+        });
+        confirmBtnBox.append(keepBtn);
+        confirmBtnBox.append(confirmRemoveBtn);
+        confirmRow.add_suffix(confirmBtnBox);
+        group.add(confirmRow);
+
+        const confirmActions = makeNarrowActionRow('aqi-confirm-actions-row');
+        group.add(confirmActions.row);
+
+        const getKeyRow = new Adw.ActionRow({
+            use_markup: false,
+            activatable: true,
+            visible: false,
+        });
+        getKeyRow.set_name('aqi-get-key-row');
+        getKeyRow.add_suffix(new Gtk.Image({
+            icon_name: 'emblem-symbolic-link',
+            css_classes: ['dim-label'],
+        }));
+        group.add(getKeyRow);
+
+        const creditLabel = new Gtk.Label({
+            wrap: true,
+            xalign: 0,
+            halign: Gtk.Align.FILL,
+            margin_top: 8,
+            margin_start: 2,
+            margin_end: 2,
+            css_classes: ['dim-label', 'caption'],
+            visible: false,
+        });
+        creditLabel.set_name('aqi-credit');
+        group.add(creditLabel);
+
+        let validationCancellable = null;
+        let narrowLayout = false;
+
+        const syncActionRows = () => {
+            const hasStatusBtns = testBtn.visible || removeBtn.visible;
+            statusBtnBox.visible = hasStatusBtns;
+            statusActions.row.visible = narrowLayout && statusRow.visible && hasStatusBtns;
+            confirmActions.row.visible = narrowLayout && confirmRow.visible;
+        };
+
+        const setNarrowLayout = narrow => {
+            if (narrowLayout === narrow)
+                return;
+            narrowLayout = narrow;
+            if (narrow) {
+                statusRow.remove(statusBtnBox);
+                statusActions.box.append(statusBtnBox);
+                confirmRow.remove(confirmBtnBox);
+                confirmActions.box.append(confirmBtnBox);
+            } else {
+                statusActions.box.remove(statusBtnBox);
+                statusRow.add_suffix(statusBtnBox);
+                confirmActions.box.remove(confirmBtnBox);
+                confirmRow.add_suffix(confirmBtnBox);
+            }
+            syncActionRows();
+        };
+
+        const currentProviderId = () =>
+            AQI_PROVIDER_IDS[providerRow.get_selected()] ?? 'none';
+
+        const cancelValidation = () => {
+            if (validationCancellable) {
+                validationCancellable.cancel();
+                validationCancellable = null;
+            }
+        };
+
+        const bumpRev = () => {
+            settings.set_int('aqi-credentials-rev', settings.get_int('aqi-credentials-rev') + 1);
+        };
+
+        const coverageCoords = () => (settings.get_boolean('auto-location')
+            ? null
+            : {
+                latitude: settings.get_double('location-latitude'),
+                longitude: settings.get_double('location-longitude'),
+            });
+
+        const currentPlace = () => {
+            const raw = settings.get_string('location-name').trim();
+            if (!raw || raw === 'My location')
+                return _('My location'); // reuses shipped msgid from extension.js
+            return raw;
+        };
+
+        const runValidate = async (providerId, key) => {
+            cancelValidation();
+            const cancellable = new Gio.Cancellable();
+            validationCancellable = cancellable;
+            try {
+                return await validateAqiKey(providerId, key, {
+                    coords: coverageCoords(),
+                    cancellable,
+                });
+            } finally {
+                if (validationCancellable === cancellable)
+                    validationCancellable = null;
+            }
+        };
+
+        const controller = new AqiPrefsController({
+            getProviderId: currentProviderId,
+            getPlace: currentPlace,
+            getEntryText: () => keyRow.get_text(),
+            setEntryText: text => keyRow.set_text(text),
+            setEntryError: hasError => {
+                if (hasError)
+                    keyRow.add_css_class('error');
+                else
+                    keyRow.remove_css_class('error');
+            },
+            setProviderVisible: enabled => {
+                keyRow.visible = enabled;
+                statusRow.visible = enabled;
+                getKeyRow.visible = enabled;
+                creditLabel.visible = enabled;
+                if (!enabled) {
+                    statusSpinner.spinning = false;
+                    applyBtn.visible = false;
+                }
+                syncActionRows();
+            },
+            setProviderStrings: (strings, enabled) => {
+                providerRow.set_subtitle(strings.providerSubtitle);
+                if (!enabled)
+                    return;
+                keyRow.set_title(strings.keyTitle);
+                confirmRow.set_title(strings.confirmTitle);
+                confirmRow.set_subtitle(strings.confirmSubtitle);
+                getKeyRow.set_title(strings.getKeyTitle);
+                getKeyRow.set_subtitle(strings.getKeySubtitle);
+                creditLabel.set_label(strings.credit);
+            },
+            setConfirmVisible: visible => {
+                confirmRow.visible = visible;
+                syncActionRows();
+            },
+            setBusy: active => {
+                keyRow.sensitive = !active;
+                keepBtn.sensitive = !active;
+                confirmRemoveBtn.sensitive = !active;
+                if (active) {
+                    testBtn.sensitive = false;
+                    removeBtn.sensitive = false;
+                }
+            },
+            setApplyState: ({ visible, sensitive }) => {
+                applyBtn.visible = visible;
+                applyBtn.sensitive = sensitive;
+            },
+            applyStatusView: (state, view, isBusy) => {
+                statusRow.set_title(view.title);
+                statusRow.set_subtitle(view.subtitle);
+
+                for (const cls of AQI_STATUS_CLASSES)
+                    statusIcon.remove_css_class(cls);
+
+                if (view.spinner) {
+                    statusIcon.visible = false;
+                    statusSpinner.visible = true;
+                    statusSpinner.spinning = true;
+                } else {
+                    statusSpinner.spinning = false;
+                    statusSpinner.visible = false;
+                    // Adwaita 46+ dropped emblem-ok-symbolic; themed fallback renders
+                    // cleanly on both GNOME 45 and 46-51 without version branching.
+                    const iconNames = view.icon === 'emblem-ok-symbolic'
+                        ? [view.icon, 'selection-mode-symbolic', 'object-select-symbolic']
+                        : [view.icon];
+                    statusIcon.set_from_gicon(Gio.ThemedIcon.new_from_names(iconNames));
+                    const iconClass = AQI_STATUS_ICON_CLASSES[state];
+                    if (iconClass)
+                        statusIcon.add_css_class(iconClass);
+                    statusIcon.visible = true;
+                }
+
+                if (view.entryError)
+                    keyRow.add_css_class('error');
+                else
+                    keyRow.remove_css_class('error');
+
+                testBtn.visible = view.canTest;
+                testBtn.sensitive = !isBusy && view.canTest;
+                removeBtn.visible = view.canRemove;
+                removeBtn.sensitive = !isBusy && view.canRemove;
+                syncActionRows();
+            },
+            lookupKey: providerId => store.lookup(providerId),
+            lookupKeyInteractive: providerId => store.lookup(providerId, { interactive: true }),
+            storeKey: (providerId, key) => store.store(providerId, key),
+            clearKey: providerId => store.clear(providerId),
+            cancelStore: () => store.cancel(),
+            validateKey: runValidate,
+            cancelValidation,
+            bumpRev,
+            translate: _,
+        });
+
+        providerRow.connect('notify::selected', () => {
+            const id = currentProviderId();
+            settings.set_string('aqi-provider', id);
+            controller.loadProvider(id);
+        });
+        keyRow.connect('changed', () => {
+            controller.onEntryChanged();
+        });
+        keyRow.connect('entry-activated', () => {
+            controller.runSubmit();
+        });
+        applyBtn.connect('clicked', () => {
+            controller.runSubmit();
+        });
+        testBtn.connect('clicked', () => {
+            controller.runTestAgain();
+        });
+        removeBtn.connect('clicked', () => {
+            controller.requestRemove();
+        });
+        keepBtn.connect('clicked', () => {
+            controller.cancelRemove();
+        });
+        confirmRemoveBtn.connect('clicked', () => {
+            controller.runRemove();
+        });
+        getKeyRow.connect('activated', () => {
+            const providerMeta = AQI_PROVIDERS[currentProviderId()];
+            if (providerMeta)
+                openUri(getKeyRow.get_root() ?? null, providerMeta.keyUrl);
+        });
+        if (window) {
+            const narrowBreakpoint = Adw.Breakpoint.new(
+                Adw.BreakpointCondition.parse('max-width: 400sp'));
+            narrowBreakpoint.connect('apply', () => setNarrowLayout(true));
+            narrowBreakpoint.connect('unapply', () => setNarrowLayout(false));
+            window.add_breakpoint(narrowBreakpoint);
+            window.connect('close-request', () => {
+                controller.cancel();
+                store.cancel();
+                statusSpinner.spinning = false;
+                return false;
+            });
+        }
+
+        controller.loadProvider(currentProviderId());
+        return group;
     }
 
     _buildUpdatesGroup(settings) {

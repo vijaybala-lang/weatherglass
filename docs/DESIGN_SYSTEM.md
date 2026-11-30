@@ -3,6 +3,7 @@
 > **Status:** living spec, discovered from the code at `0a74029`. **Intended home:** `docs/DESIGN_SYSTEM.md`.
 > **Companions:** `docs/brand-style-guide.html` (visual specimen) and `docs/design-system.json` (machine registry).
 > **Gate:** any change to the values below must still pass `python3 scripts/check-design-parity.py`.
+> **Promoted components:** §6.2 adds four feature-born components from *Support OpenAQ for Air Quality* (GH #108, PR #114 @ `bf225e0`, not yet on `main`).
 
 WeatherGlass ships twice from one design brain:
 
@@ -148,6 +149,24 @@ Every value below was machine-checked against the cited file at `0a74029`. See `
 | `--wg-metric-precip` | `#4da3ff` | data | Precipitation curve/area/bars accent (menu.js METRICS.precip); re-safened to >=3.1:1 by contrastSafe() | `extension/menu.js` |
 | `--wg-metric-wind` | `#3dcf8f` | data | Wind curve/area/bars accent (menu.js METRICS.wind); re-safened to >=3.1:1 by contrastSafe() | `extension/menu.js` |
 | `--wg-ink-dark-judged` | `#101823` | data | chart.js INK_DARK: the dark ink family the judge flips to over bright grounds | `extension/chart.js` |
+
+#### 3.2.1 Air-quality tokens (promoted from #108; ship with PR #114)
+The AQI slab is **neutral** glass. Hue appears only in the six category fills. The fills are theme-invariant and do not follow the OS theme, because they are the official US EPA colours tuned for contrast (DEC-8).
+
+| Alias | Value | Role | Source |
+|---|---|---|---|
+| `--wg-aqi-slab` | `rgba(16, 20, 28, 0.74)` | AQI slab fill on **every** style; hairline is `--wg-adv-border` | `extension/stylesheet.css` |
+| `--wg-aqi-ink-dim` | `rgba(244, 247, 250, 0.85)` | `.aw-aqi-dim`: pollutant, age, ticks, meta, attribution (main ink is `--wg-adv-ink`) | `extension/stylesheet.css` |
+| `--wg-aqi-fill-border` | `rgba(255, 255, 255, 0.62)` | 1 px border on badge, chip pills and scale segments; carries the edge where a fill fails against the slab | `extension/stylesheet.css` |
+| `--wg-aqi-marker` / `--wg-aqi-marker-border` | `#f4f7fa` / `rgba(10, 14, 20, 0.6)` | 4 × 14 px scale marker | `extension/stylesheet.css` |
+| `--wg-aqi-f1` | `#5ccf86` + ink `#101823` | Good (0–50) | `extension/stylesheet.css` (class chosen by `aqiFillClass()` in `extension/aqi-view.js`) |
+| `--wg-aqi-f2` | `#f2d33a` + ink `#101823` | Moderate (51–100) | `extension/stylesheet.css` |
+| `--wg-aqi-f3` | `#ff9a3d` + ink `#101823` | Unhealthy for Sensitive Groups (101–150) | `extension/stylesheet.css` |
+| `--wg-aqi-f4` | `#ff6b72` + ink `#101823` | Unhealthy (151–200) | `extension/stylesheet.css` |
+| `--wg-aqi-f5` | `#8e44ad` + ink `#ffffff` | Very Unhealthy (201–300) | `extension/stylesheet.css` |
+| `--wg-aqi-f6` | `#7e1a36` + ink `#ffffff` | Hazardous (301+; values above 500 print `500+`) | `extension/stylesheet.css` |
+| `--wg-slab-focus-ring` | `inset 0 0 0 2px #99c1f1` | Fixed focus ring on slab-borne controls (`.aw-adv-head`, `.aw-aqi-head`, `.aw-adv-link`). Differs from `--wg-focus-ring` on purpose: the accent fails 3 : 1 on dark accents | `extension/stylesheet.css` |
+| (reused) `--wg-adv-instr` | `rgba(10, 14, 20, 0.35)` | Pollutant chip and stale-tag inset | `extension/stylesheet.css` |
 
 Adwaita named colours (`@accent_bg_color`, `@warning_color`, `@error_color`) are used by reference and **never** copied as hex into app CSS. They follow the user's accent and theme.
 
@@ -387,6 +406,117 @@ Code paths are relative to the repo root.
 - No skeletons, by design. A cold load shows a spinner plus "Fetching the forecast…" on the neutral `loading` sky. The Shell placeholder shows the loading glyph plus "Fetching weather…". A refresh shows a small hero spinner and leaves the content in place.
 - Consider `Adw.Spinner` (libadwaita ≥ 1.6), the HIG-recommended replacement for `Gtk.Spinner`.
 
+### 6.2 Promoted components (feature-born)
+
+These components were promoted from feature work into the kit. Status `promoted` means the component is reviewed and reusable, and is owned by the feature that added it until it is merged. The four entries below come from **Support OpenAQ for Air Quality** (`added_by_feature: support-openaq-for-air-quality`, GH #108). Their code is on `flockit/feat/support-openaq-for-air-quality` @ `bf225e0` (**PR #114, draft: not yet on `main`**).
+
+The four entries form two **pattern / instance** pairs, because the promotion proposals overlapped:
+
+| # | Component | Category | Role | Code | Classes / widget names |
+|---|---|---|---|---|---|
+| P1 | **AQI Row** (`aqi-row`) | data | Instance: Shell card header, visibility, placement | `extension/menu.js`, `extension/stylesheet.css` | `.aw-aqi-slab, .aw-aqi-head, .aw-aqi-badge.aw-aqi-f1..f6, .aw-aqi-label, .aw-aqi-pollutant, .aw-aqi-age` |
+| P2 | **Air Quality Strip** (`aqi-strip`) | data | Pattern: drawer anatomy + Shell-free view models (`aqi-view.js`) for the app v2 mirror | `extension/menu.js`, `extension/aqi-view.js` | `.aw-aqi-body, .aw-aqi-scale*, .aw-aqi-chip, .aw-aqi-pill, .aw-aqi-meta, .aw-aqi-foot` |
+| P3 | **Air Quality Preferences Group** (`aqi-prefs-group`) | forms | Instance: AQI copy, providers, Data-page placement | `extension/prefs.js` | `#aqi-group, #aqi-provider-row, #aqi-key-row, #aqi-status-row, #aqi-confirm-row, #aqi-get-key-row, #aqi-credit` |
+| P4 | **Provider API Key Group** (`api-key-group`) | forms | Pattern: any keyed provider (secret + live check + keyring failure) | `extension/prefs.js`, `extension/aqi-view.js`, `extension/aqi-secret.js` | `Adw.PasswordEntryRow`, `entryrow.error`, status `Adw.ActionRow` |
+
+**Code wins over the proposals.** The promotion blurbs predate the final code (DEC-7, unified dark stack). Each JSON entry's `implementation_notes` lists the differences:
+- the slab is **neutral**, not category-tinted;
+- the slab alpha is .74 on **every** style;
+- the buttons read **Test Again / Remove Key**;
+- the providers read **Off / AirNow (US EPA) / OpenAQ (worldwide)**;
+- the apply control is a suffix button, not `show-apply-button`;
+- the remove confirm is an inline row, not a revealer.
+
+**P1 · AQI Row.**
+- *Placement:* the last child of `.aw-alerts`, after the advisory slabs, on **Today only** (`day > 0` hides it). It shares the advisories' single `expandedKey` accordion, so one slab is open at a time.
+- *Collapsed anatomy (one `St.Button`):* `AQI {aqi}` badge (fill `f{n}`, tabular numerals, `.62` border) · category word (bold .92 em, **wraps**, never ellipsized) · `· {pollutant}` (dim) · optional clock glyph + `{hours} h ago` (3–24 h only) · pan arrow.
+- *States:*
+  - **hidden** (0 px, no error on the card): off, missing/invalid key, keyring unavailable, out of coverage, cold error, older than 24 h;
+  - **fresh**;
+  - **retained** (refresh failed, last good reading under 3 h; looks like fresh);
+  - **stale** (3–24 h: age hint in the header, stale tag in the drawer);
+  - **hover**;
+  - **focus-visible**;
+  - **tiers 1–6**;
+  - `500+`.
+- *Light family:* solid-light and accent-light keep the same `.74` slab **and the dark emboss**. `.aw-light .aw-aqi-slab` overrides the white halo. With `.aw-flat`, the emboss goes away.
+- ✅ Hide the row instead of showing an error: air quality is optional. ❌ Never tint the slab by category. ❌ Never show it on future days.
+
+**P2 · Air Quality Strip (drawer).**
+- *Anatomy, top to bottom:*
+  1. EPA health line;
+  2. a 6-segment scale with the marker at `aqiScaleFraction()` (mirrored in RTL) and the ticks `0 · 50 · 100 · 150 · 200 · 300 · 500+`;
+  3. pollutant chips in a flow layout: code, the raw value (OpenAQ only), a `main` tag on the dominant pollutant, and a sub-index pill;
+  4. place: `station · distance` for OpenAQ, the reporting area for AirNow (ellipsized; full text in the a11y description);
+  5. `Observed {time}`, the stale tag, and a note: *Preliminary data · not for regulatory use* (AirNow) or *Estimated US EPA AQI from latest reading* (OpenAQ);
+  6. the wrapped attribution and an `.aw-adv-link` chip (`AirNow.gov ↗` / `OpenAQ ↗`).
+- *Provider variants:* AirNow shows sub-index chips only. OpenAQ shows the value plus a computed sub-index, and the licence in the attribution (`Source: OpenAQ · {upstream} ({license})`).
+- *Reuse:* `aqiCollapsedModel()` / `aqiDrawerModel()` are Shell-free and return every string and class. The app v2 mirror renders the same models in an `Adw.ExpanderRow`; it is deferred under DEC-2.
+- ❌ Don't drop the `.62` fill border: f5/f6 fills are ≈1:1 against the slab.
+
+**P3 · Air Quality Preferences Group.**
+- *Placement:* Preferences → Data, between *Data source* and *Updates*.
+- *Copy:*
+  - group *Air quality*: "Optional and off by default. When on, Weatherglass sends only your location and your own API key, straight to the provider you choose.";
+  - provider row *Air quality provider*;
+  - key row *{provider} API key*;
+  - link row *Get a free {provider} API key* (`docs.airnowapi.org` · key by email / `explore.openaq.org` · free account);
+  - provider credit caption.
+- *Rule:* with the provider **Off**, the key, status, link and credit rows are **hidden** (not greyed). Switching cancels any in-flight test and bumps `aqi-credentials-rev`, so the card drops its reading at once.
+
+**P4 · Provider API Key Group (pattern).**
+- *Rows:*
+  1. provider `Adw.ComboRow`;
+  2. `Adw.PasswordEntryRow` with a flat suffix apply button (`object-select-symbolic`, tooltip + accessible label *Save and test*; visible only with text) that also submits on Enter;
+  3. a status `Adw.ActionRow`: icon or `Gtk.Spinner` prefix, flat *Test Again* and flat-destructive *Remove Key* suffixes;
+  4. an inline confirm row, *Remove the {provider} key from your keyring?*, with *Keep* / *Confirm Remove*;
+  5. an activatable get-key row;
+  6. a dim caption credit.
+- *The nine states (`aqiKeyStatusView`):*
+
+| State | Icon / class | Title | Test | Remove | `entryrow.error` |
+|---|---|---|---|---|---|
+| required | `dialog-password` · dim | API key required | – | – | – |
+| stored | `emblem-ok` · success | Key saved in your keyring | ✓ | ✓ | – |
+| testing | spinner | Testing your key… | – | – | – |
+| verified | `emblem-ok` · success | Key verified and saved | ✓ | ✓ | – |
+| no-station | `dialog-warning` · warning | Key verified, but no station nearby | ✓ | ✓ | – |
+| invalid | `dialog-error` · error | Invalid or inactive API key (*not saved*) | – | if stored | **✓** |
+| rate-limited | `dialog-warning` · warning | Key saved, not verified yet | ✓ | ✓ | – |
+| network | `dialog-warning` · warning | Key saved, not verified yet | ✓ | ✓ | – |
+| keyring | `dialog-error` · error | Keyring unavailable or locked (*nothing saved*) | if stored | if stored | – |
+
+- ✅ Keys live only in libsecret (one item per provider), never in GSettings or logs. ✅ Apply `entryrow.error` only after a failed test, and clear it on the next edit. ❌ Never validate on each keystroke.
+
+**Mobile / narrow behaviour.**
+- *Card (330 px):* the slab is 302 px wide. The category word and drawer text wrap, chips reflow, and the card grows instead of scrolling inside the slab.
+- *Preferences (≥ 360 px):* titles and subtitles wrap and the rows grow taller. **Open item:** `Adw.ActionRow` suffixes never wrap, so at about 360 px *Test Again* + *Remove Key* leave the status title only about 100 px, and the confirm row has the same limit. This is not yet checked in a real 360 px window. Recommended fix: an `Adw.Breakpoint` (`max-width: 400sp`) that moves the buttons into their own row, as the narrow specimen shows.
+
+**Accessibility contract (measured on the six reference grounds, worst case; the `aqi*` rows in `contrast.pairs`):**
+
+| Pair | Ratio | Grade |
+|---|---|---|
+| Ink `#f4f7fa` on AQI slab over sky | 8.54 | AAA |
+| Dim `.85` on AQI slab over sky | 6.72 | AA |
+| Ink / dim on AQI slab over solid-light scrim | 7.76 / 6.16 | AAA / AA |
+| Chip / stale-tag ink on inset | 11.68 | AAA |
+| Link chip ink | 6.41 (5.89 solid-light) | AA |
+| Fill text f1 / f2 / f3 / f4 / f5 / f6 | 9.11 / 12.03 / 8.45 / 6.46 / 5.87 / 10.06 | AAA / AAA / AAA / AA / AA / AAA |
+| Fill border `.62` vs slab | 4.69 | PASS-3:1 |
+| f5 / f6 fill vs slab | 1.57 / 1.01 | FAIL: the border and text carry it |
+| `#99c1f1` focus ring vs slab | 4.92 (4.47 solid-light) | PASS-3:1 |
+
+- **Category** is shown three ways: fill, number and word. Every chip has a full accessible name. The scale is decorative.
+- **Focus stops:** the AQI head (name: *Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Show/Hide details*; the stale variant adds *Observed at {time}*) and the link chip.
+- **Not computed:** accent-light / accent-dark grounds, which depend on the user's accent. Re-measure if the slab alpha ever drops below .74.
+
+**Known drift for the promoted components** (also in `promotions[0].known_drift`):
+- Code paths resolve only on the feature branch until #114 merges.
+- #114 also retunes the advisory slabs to `.86/.88`, `adv-ink-dim`/`adv-ink-meta` to `.85`, and the s2/s3 icons to `#ffab66` / `#ff9da1`. §3.2 keeps `main`'s values; update them when #114 lands.
+- The app has no `aqi-*` literals yet, so the parity gate doesn't cover them.
+- The Preferences status row uses `Gtk.Spinner`.
+- The narrow Preferences status row squeezes its text at about 360 px (see *Mobile / narrow behaviour*).
+
 ---
 
 ## 7. Accessibility checklist
@@ -397,6 +527,8 @@ Code paths are relative to the repo root.
 - [ ] Icon-only controls have `tooltip_text` / accessible names. Keyboard focus is visible (Adwaita outline / `.aw-theme` inset 2 px accent).
 - [ ] Animation switches stop idle GPU work. The "Text emboss" switch (`.aw-flat`) must not drop any ink below the targets above.
 - [ ] All strings go through gettext. Layouts survive 30 % longer translations, so `max-width` + ellipsize on `.aw-city` and `.aw-desc`.
+- [ ] New slab-borne controls use `--wg-slab-focus-ring` (`#99c1f1`), not the accent ring. A colour-graded fill never stands alone: border + number + word (see §6.2).
+- [ ] Credentialed settings follow `api-key-group`: secrets only in libsecret, an icon-only apply button with tooltip **and** accessible label, and `entryrow.error` only after a failed test.
 
 ## 8. Change workflow (from AGENTS.md)
 1. Edit in a worktree (`git worktree add ../wg-work/<slug> -b <slug> main`), never in the main checkout.
