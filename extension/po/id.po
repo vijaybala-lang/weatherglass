@@ -2,447 +2,827 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Weatherglass 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 22:17-0800\n"
+"POT-Creation-Date: 2026-11-28 15:38-0800\n"
 "Language: id\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:297 prefs.js:961
+#. TRANSLATORS: Badge on the forecast card. "AQI" abbreviates "Air Quality Index": keep it to 4 characters or fewer. {aqi} is a number, or the "500+" string.
+#: aqi-view.js:42
+msgid "AQI {aqi}"
+msgstr "AQI {aqi}"
+
+#. TRANSLATORS: Shown instead of air quality index values above 500, the top of the US EPA scale. Keep the plus sign where your language puts it. 5 characters or fewer.
+#: aqi-view.js:44
+msgid "500+"
+msgstr "500+"
+
+#. TRANSLATORS: Health guidance for the "Good" air quality category, from the US EPA. Keep the meaning exact.
+#: aqi-view.js:48
+msgid "Air quality is satisfactory. Air pollution poses little or no risk."
+msgstr "Kualitas udara memuaskan. Polusi udara menimbulkan risiko kecil atau tidak ada sama sekali."
+
+#. TRANSLATORS: Health guidance for the "Moderate" category, from the US EPA. Keep the meaning exact; do not soften or strengthen "consider".
+#: aqi-view.js:50
+msgid ""
+"Unusually sensitive people: Consider making outdoor activities shorter and "
+"less intense."
+msgstr "Orang yang sangat sensitif: pertimbangkan untuk membuat aktivitas luar ruangan lebih singkat dan kurang intens."
+
+#. TRANSLATORS: Health guidance for "Unhealthy for Sensitive Groups", from the US EPA.
+#. "Sensitive groups" means people at higher risk, such as people with heart or lung disease, older adults and children.
+#: aqi-view.js:53
+msgid ""
+"Sensitive groups: Make outdoor activities shorter and less intense, and take "
+"more breaks."
+msgstr "Kelompok sensitif: buat aktivitas luar ruangan lebih singkat dan kurang intens, serta lebih sering beristirahat."
+
+#. TRANSLATORS: Health guidance for the "Unhealthy" category, from the US EPA. Keep both audiences and keep the meaning exact.
+#: aqi-view.js:55
+msgid ""
+"Sensitive groups: Avoid long or intense outdoor activities, or move them "
+"indoors. Everyone else: Keep outdoor activities shorter and less intense."
+msgstr "Kelompok sensitif: hindari aktivitas luar ruangan yang lama atau intens, atau pindahkan ke dalam ruangan. Lainnya: jaga aktivitas luar ruangan tetap lebih singkat dan kurang intens."
+
+#. TRANSLATORS: Health guidance for the "Very Unhealthy" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:57
+msgid ""
+"Sensitive groups: Avoid all physical activity outdoors. Everyone else: Avoid "
+"long or intense outdoor activities."
+msgstr "Kelompok sensitif: hindari semua aktivitas fisik di luar ruangan. Lainnya: hindari aktivitas luar ruangan yang lama atau intens."
+
+#. TRANSLATORS: Health guidance for the "Hazardous" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:59
+msgid ""
+"Everyone: Avoid all physical activity outdoors. Sensitive groups: Stay "
+"indoors and keep activity levels light."
+msgstr "Semua orang: hindari semua aktivitas fisik di luar ruangan. Kelompok sensitif: tetap di dalam ruangan dan jaga tingkat aktivitas tetap ringan."
+
+#. TRANSLATORS: Age of an air quality reading. {hours} is a number from 3 to 23; "h" abbreviates hours. Keep it short.
+#: aqi-view.js:63
+msgid "{hours} h ago"
+msgstr "{hours} j lalu"
+
+#. TRANSLATORS: Small tag on the pollutant with the highest index, as in "PM2.5 main 125". Lowercase, 8 characters or fewer.
+#: aqi-view.js:65
+msgid "main"
+msgstr "utama"
+
+#. TRANSLATORS: Distance to the monitoring station, in kilometres. {distance} is a number.
+#: aqi-view.js:67
+msgid "{distance} km"
+msgstr "{distance} km"
+
+#. TRANSLATORS: Distance to the monitoring station, in miles. {distance} is a number.
+#: aqi-view.js:69
+msgid "{distance} mi"
+msgstr "{distance} mil"
+
+#. TRANSLATORS: When the air quality reading was taken. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:71
+msgid "Observed {time}"
+msgstr "Diamati {time}"
+
+#. TRANSLATORS: Required notice for US EPA AirNow data. "Regulatory use" means official compliance reporting.
+#: aqi-view.js:73
+msgid "Preliminary data · not for regulatory use"
+msgstr "Data awal · bukan untuk keperluan regulasi"
+
+#. TRANSLATORS: "Estimated" means calculated by Weatherglass from one reading, not published by the EPA.
+#: aqi-view.js:75
+msgid "Estimated US EPA AQI from latest reading"
+msgstr "Perkiraan AQI US EPA dari pembacaan terbaru"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow".
+#: aqi-view.js:77
+msgid ""
+"Source: federal, state, local and tribal air quality agencies, via US EPA "
+"AirNow"
+msgstr "Sumber: badan kualitas udara federal, negara bagian, lokal, dan suku, melalui US EPA AirNow"
+
+#. TRANSLATORS: Data credit. {upstream} is the name of the organisation that runs the station; {license} is a license name. Both are shown as received.
+#: aqi-view.js:79
+msgid "Source: OpenAQ · {upstream} ({license})"
+msgstr "Sumber: OpenAQ · {upstream} ({license})"
+
+#. TRANSLATORS: Data credit when the station publishes no license. {upstream} is the name of the organisation that runs the station.
+#: aqi-view.js:81
+msgid "Source: OpenAQ · {upstream}"
+msgstr "Sumber: OpenAQ · {upstream}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. {aqi} is a number, {category} is an EPA category name, {pollutant} is a code such as PM2.5. Keep the full stops: they are the pauses.
+#: aqi-view.js:84
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Show "
+"details"
+msgstr "Indeks kualitas udara {aqi}, {category}. Polutan utama: {pollutant}. Tampilkan detail"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the "Show details" string, for the open state.
+#: aqi-view.js:86
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Hide "
+"details"
+msgstr "Indeks kualitas udara {aqi}, {category}. Polutan utama: {pollutant}. Sembunyikan detail"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Used when the reading is more than 3 hours old. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:88
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Show details"
+msgstr "Indeks kualitas udara {aqi}, {category}. Polutan utama: {pollutant}. Diamati pada {time}. Tampilkan detail"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the open state.
+#: aqi-view.js:90
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Hide details"
+msgstr "Indeks kualitas udara {aqi}, {category}. Polutan utama: {pollutant}. Diamati pada {time}. Sembunyikan detail"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant. {pollutant} is a code such as O3,
+#. "index" is that pollutant's own air quality index value, {aqi} is a number, {category} is an EPA category name.
+#: aqi-view.js:93
+msgid "{pollutant}: index {aqi}, {category}"
+msgstr "{pollutant}: indeks {aqi}, {category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:95
+msgid "{pollutant}: index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}: indeks {aqi}, {category}, polutan utama"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant with its measurement. {value} is a number with its unit, such as 35.2 µg/m³.
+#: aqi-view.js:97
+msgid "{pollutant}: {value}, index {aqi}, {category}"
+msgstr "{pollutant}: {value}, indeks {aqi}, {category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:99
+msgid "{pollutant}: {value}, index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}: {value}, indeks {aqi}, {category}, polutan utama"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "AirNow.gov".
+#: aqi-view.js:101
+msgid "Open AirNow.gov in your browser"
+msgstr "Buka AirNow.gov di peramban Anda"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "OpenAQ".
+#: aqi-view.js:103
+msgid "Open this station on OpenAQ in your browser"
+msgstr "Buka stasiun ini di OpenAQ di peramban Anda"
+
+#: aqi-view.js:107
+msgid "Air quality"
+msgstr "Kualitas udara"
+
+#: aqi-view.js:108
+msgid ""
+"Optional and off by default. When on, Weatherglass sends only your location "
+"and your own API key, straight to the provider you choose."
+msgstr "Opsional dan nonaktif secara baku. Saat aktif, Weatherglass hanya mengirim lokasi Anda dan kunci API Anda sendiri, langsung ke penyedia yang Anda pilih."
+
+#: aqi-view.js:109
+msgid "Air quality provider"
+msgstr "Penyedia kualitas udara"
+
+#: aqi-view.js:110 prefs.js:599
+msgid "Off"
+msgstr "Nonaktif"
+
+#. TRANSLATORS: Provider option. "AirNow" is a name; "US EPA" is the United States Environmental Protection Agency.
+#: aqi-view.js:112
+msgid "AirNow (US EPA)"
+msgstr "AirNow (US EPA)"
+
+#. TRANSLATORS: Provider option. "OpenAQ" is a name.
+#: aqi-view.js:114
+msgid "OpenAQ (worldwide)"
+msgstr "OpenAQ (seluruh dunia)"
+
+#: aqi-view.js:115
+msgid "Weatherglass makes no air quality requests"
+msgstr "Weatherglass tidak mengirim permintaan kualitas udara"
+
+#. TRANSLATORS: "AQI" abbreviates "Air Quality Index"; use the same abbreviation as in the "AQI {aqi}" badge.
+#: aqi-view.js:117
+msgid "Official US AQI · covers the US and parts of Canada and Mexico"
+msgstr "AQI resmi AS · mencakup AS serta sebagian Kanada dan Meksiko"
+
+#: aqi-view.js:118
+msgid "Open data from monitoring stations worldwide"
+msgstr "Data terbuka dari stasiun pemantauan di seluruh dunia"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:120
+msgid "{provider} API key"
+msgstr "Kunci API {provider}"
+
+#. TRANSLATORS: Tooltip of the button that saves the API key and checks it with the provider.
+#: aqi-view.js:122
+msgid "Save and test"
+msgstr "Simpan dan uji"
+
+#. TRANSLATORS: "Keyring" is the desktop's password store (GNOME Keyring).
+#: aqi-view.js:125
+msgid "Key saved in your keyring"
+msgstr "Kunci tersimpan di gantungan kunci Anda"
+
+#. TRANSLATORS: "Test Again" must match the translation of the "Test Again" button. {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:127
+msgid "Press Test Again to check it with {provider}"
+msgstr "Tekan Uji Lagi untuk memeriksanya dengan {provider}"
+
+#: aqi-view.js:128
+msgid "API key required"
+msgstr "Kunci API diperlukan"
+
+#: aqi-view.js:129
+msgid "Paste your key above, then press Enter to save and test it"
+msgstr "Tempel kunci Anda di atas, lalu tekan Enter untuk menyimpan dan mengujinya"
+
+#: aqi-view.js:130
+msgid "Testing your key…"
+msgstr "Menguji kunci Anda…"
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:132
+msgid "Contacting {host}"
+msgstr "Menghubungi {host}"
+
+#: aqi-view.js:133
+msgid "Key verified and saved"
+msgstr "Kunci terverifikasi dan tersimpan"
+
+#: aqi-view.js:134
+msgid "Stored in your keyring · tested just now"
+msgstr "Tersimpan di gantungan kunci Anda · baru saja diuji"
+
+#: aqi-view.js:135
+msgid "Key verified, but no station nearby"
+msgstr "Kunci terverifikasi, tetapi tidak ada stasiun di dekat sini"
+
+#. TRANSLATORS: {provider} and {other} are "AirNow" and "OpenAQ", in either order. {place} is the user's city name. Write the sentences so the names need no case ending.
+#: aqi-view.js:137
+msgid ""
+"{provider} has no station within range of {place}. Air quality stays hidden "
+"there. {other} may have coverage."
+msgstr "{provider} tidak memiliki stasiun dalam jangkauan {place}. Kualitas udara tetap tersembunyi di sana. {other} mungkin memiliki cakupan."
+
+#: aqi-view.js:138
+msgid "Invalid or inactive API key"
+msgstr "Kunci API tidak valid atau tidak aktif"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:140
+msgid ""
+"{provider} did not accept this key. Check for typos, or make sure your "
+"account is activated. The key was not saved."
+msgstr "{provider} tidak menerima kunci ini. Periksa salah ketik, atau pastikan akun Anda sudah diaktifkan. Kunci tidak disimpan."
+
+#: aqi-view.js:141
+msgid "Key saved, not verified yet"
+msgstr "Kunci tersimpan, belum terverifikasi"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ". The provider is temporarily refusing requests because too many were made.
+#: aqi-view.js:143
+msgid ""
+"{provider} is limiting requests right now. Weatherglass will try again on "
+"the next refresh."
+msgstr "{provider} sedang membatasi permintaan saat ini. Weatherglass akan mencoba lagi pada pemuatan ulang berikutnya."
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:145
+msgid ""
+"Could not reach {host}. Weatherglass will try again on the next refresh."
+msgstr "Tidak dapat menjangkau {host}. Weatherglass akan mencoba lagi pada pemuatan ulang berikutnya."
+
+#: aqi-view.js:146
+msgid "Keyring unavailable or locked"
+msgstr "Gantungan kunci tidak tersedia atau terkunci"
+
+#. TRANSLATORS: Do not translate "GNOME Keyring".
+#: aqi-view.js:148
+msgid ""
+"Weatherglass keeps API keys only in your keyring. Unlock it, or install "
+"GNOME Keyring, then try again. Nothing was saved."
+msgstr "Weatherglass hanya menyimpan kunci API di gantungan kunci Anda. Buka kuncinya atau pasang GNOME Keyring, lalu coba lagi. Tidak ada yang disimpan."
+
+#: aqi-view.js:150
+msgid "Test Again"
+msgstr "Uji Lagi"
+
+#: aqi-view.js:151
+msgid "Remove Key"
+msgstr "Hapus Kunci"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:153
+msgid "Remove the {provider} key from your keyring?"
+msgstr "Hapus kunci {provider} dari gantungan kunci Anda?"
+
+#: aqi-view.js:154
+msgid "Air quality stays hidden until you add a key again."
+msgstr "Kualitas udara tetap tersembunyi hingga Anda menambahkan kunci lagi."
+
+#. TRANSLATORS: Button that cancels removing the API key.
+#: aqi-view.js:156
+msgid "Keep"
+msgstr "Pertahankan"
+
+#: aqi-view.js:157
+msgid "Confirm Remove"
+msgstr "Konfirmasi Hapus"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:159
+msgid "Get a free {provider} API key"
+msgstr "Dapatkan kunci API {provider} gratis"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:161
+msgid "Opens docs.airnowapi.org · the key arrives by email"
+msgstr "Membuka docs.airnowapi.org · kunci dikirim melalui email"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:163
+msgid "Opens explore.openaq.org · free account"
+msgstr "Membuka explore.openaq.org · akun gratis"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow". "Regulatory use" means official compliance reporting.
+#: aqi-view.js:165
+msgid ""
+"Data from federal, state, local and tribal air quality agencies and the US "
+"EPA AirNow program. Preliminary and not for regulatory use."
+msgstr "Data dari badan kualitas udara federal, negara bagian, lokal, dan suku serta program US EPA AirNow. Bersifat awal dan bukan untuk keperluan regulasi."
+
+#. TRANSLATORS: Data credit. Do not translate "OpenAQ" or "EPA". "AQI" abbreviates "Air Quality Index".
+#: aqi-view.js:167
+msgid ""
+"Data from OpenAQ and its open data providers, under each station's license. "
+"Weatherglass estimates the AQI on this computer from the latest reading, "
+"using the US EPA scale."
+msgstr "Data dari OpenAQ dan penyedia data terbukanya, di bawah lisensi masing-masing stasiun. Weatherglass memperkirakan AQI di komputer ini dari pembacaan terbaru, menggunakan skala US EPA."
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (0-50). Use the established translation in your language if one exists.
+#: aqi.js:51
+msgid "Good"
+msgstr "Baik"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (51-100). Use the established translation in your language if one exists.
+#: aqi.js:53
+msgid "Moderate"
+msgstr "Sedang"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (101-150). Use the established translation in your language if one exists.
+#: aqi.js:55
+msgid "Unhealthy for Sensitive Groups"
+msgstr "Tidak Sehat bagi Kelompok Sensitif"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (151-200). Use the established translation in your language if one exists.
+#: aqi.js:57
+msgid "Unhealthy"
+msgstr "Tidak Sehat"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (201-300). Use the established translation in your language if one exists.
+#: aqi.js:59
+msgid "Very Unhealthy"
+msgstr "Sangat Tidak Sehat"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (301 and above). Use the established translation in your language if one exists.
+#: aqi.js:61
+msgid "Hazardous"
+msgstr "Berbahaya"
+
+#: extension.js:343 prefs.js:1417
 msgid "Weatherglass"
 msgstr "Weatherglass"
 
-#: extension.js:318 menu.js:419
+#: extension.js:364 menu.js:471
 msgid "Fetching weather…"
 msgstr "Mengambil cuaca…"
 
-#: extension.js:410
+#: extension.js:463 prefs.js:855
 msgid "My location"
 msgstr "Lokasi saya"
 
-#: extension.js:411
+#: extension.js:464
 msgid "Custom location"
 msgstr "Lokasi kustom"
 
-#: menu.js:28
+#: menu.js:29
 msgid "Temperature"
 msgstr "Suhu"
 
-#: menu.js:29
+#: menu.js:30
 msgid "Precipitation"
 msgstr "Presipitasi"
 
-#: menu.js:30
+#: menu.js:31
 msgid "Wind"
 msgstr "Angin"
 
-#: menu.js:247 menu.js:1183
+#: menu.js:296 menu.js:1585
 msgid "Now"
 msgstr "Sekarang"
 
-#: menu.js:458 menu.js:762 menu.js:766
+#: menu.js:510 menu.js:1162 menu.js:1166
 msgid "Weather"
 msgstr "Cuaca"
 
-#: menu.js:471
+#: menu.js:523
 msgid "Refresh now"
 msgstr "Muat ulang sekarang"
 
-#: menu.js:477
+#: menu.js:529
 msgid "Preferences"
 msgstr "Preferensi"
 
-#: menu.js:516
+#: menu.js:629
 msgid "Show"
 msgstr "Tampilkan"
 
-#: menu.js:516
+#: menu.js:629
 msgid "chart"
 msgstr "grafik"
 
-#: menu.js:534
+#: menu.js:647
 msgid "Previous hours"
 msgstr ""
 
-#: menu.js:535
+#: menu.js:648
 #, fuzzy
 msgid "Next hours"
 msgstr "Di atas jam"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Orange"
 msgstr "Oranye"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Red"
 msgstr "Merah"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Yellow"
 msgstr "Kuning"
 
-#: menu.js:585
+#: menu.js:698
 msgid "in effect now"
 msgstr "berlaku sekarang"
 
-#: menu.js:586 menu.js:591 menu.js:593
+#: menu.js:699 menu.js:704 menu.js:706
 msgid "starts"
 msgstr "mulai"
 
-#: menu.js:589
+#: menu.js:702
 msgid "now until"
 msgstr "sekarang hingga"
 
-#: menu.js:594
+#: menu.js:707
 msgid "until"
 msgstr "hingga"
 
-#: menu.js:660
+#: menu.js:775
 msgid "Issued by"
 msgstr "Diterbitkan oleh"
 
-#: menu.js:668
+#: menu.js:783
 msgid "Full advisory"
 msgstr "Peringatan lengkap"
 
-#: menu.js:736
+#: menu.js:867
 msgid "more advisories"
 msgstr "peringatan lainnya"
 
-#: menu.js:767
+#: menu.js:1167
 msgid "Could not load the forecast"
 msgstr "Prakiraan gagal dimuat"
 
-#: menu.js:1106
+#: menu.js:1507
 msgid "Refresh forecast — updated"
 msgstr "Muat ulang prakiraan — diperbarui"
 
-#: menu.js:1358 menu.js:1421
+#: menu.js:1760 menu.js:1823
 msgid "Today"
 msgstr "Hari ini"
 
-#: menu.js:1421
+#: menu.js:1823
 msgid "advisory"
 msgstr "peringatan"
 
-#: prefs.js:105
+#: prefs.js:121
 #, fuzzy
 msgid "Use Location"
 msgstr "Lokasi"
 
-#: prefs.js:276
+#: prefs.js:292
 msgid "Location"
 msgstr "Lokasi"
 
-#: prefs.js:303
+#: prefs.js:319
 msgid "Automatic"
 msgstr "Otomatis"
 
-#: prefs.js:304
+#: prefs.js:320
 msgid "Uses system location when available, otherwise your public IP address"
 msgstr ""
 
-#: prefs.js:307
+#: prefs.js:323
 msgid "Detect location automatically"
 msgstr "Deteksi lokasi secara otomatis"
 
-#: prefs.js:317
+#: prefs.js:333
 msgid "Search a city"
 msgstr "Cari kota"
 
-#: prefs.js:319
+#: prefs.js:335
 msgid "City name — press Enter to search"
 msgstr "Nama kota — tekan Enter untuk mencari"
 
-#: prefs.js:324
+#: prefs.js:340
 msgid "Results"
 msgstr "Hasil"
 
-#: prefs.js:355
+#: prefs.js:371
 msgid "No matches"
 msgstr "Tidak ada yang cocok"
 
-#: prefs.js:381
+#: prefs.js:397
 msgid "Manual"
 msgstr "Manual"
 
-#: prefs.js:382
+#: prefs.js:398
 msgid "Saved when you press Enter in a field"
 msgstr "Tersimpan saat Anda menekan Enter di suatu kolom"
 
-#: prefs.js:385
+#: prefs.js:401
 msgid "Latitude"
 msgstr "Lintang"
 
-#: prefs.js:386
+#: prefs.js:402
 msgid "Longitude"
 msgstr "Bujur"
 
-#: prefs.js:387
+#: prefs.js:403
 msgid "Display name"
 msgstr "Nama tampilan"
 
-#: prefs.js:435
+#: prefs.js:451
 msgid "Display"
 msgstr "Tampilan"
 
-#: prefs.js:445
+#: prefs.js:461
 msgid "Units"
 msgstr "Satuan"
 
-#: prefs.js:447
+#: prefs.js:463
 msgid "Measurement system"
 msgstr "Sistem pengukuran"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Imperial (°F, mph)"
 msgstr "Imperial (°F, mph)"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Metric (°C, km/h)"
 msgstr "Metrik (°C, km/h)"
 
-#: prefs.js:458
+#: prefs.js:474
 msgid "Hour format"
 msgstr "Format jam"
 
-#: prefs.js:459
+#: prefs.js:475
 msgid "Clock style for chart hours and the preview clock"
 msgstr "Gaya jam untuk jam di grafik dan pratinjau"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "12-hour"
 msgstr "12 jam"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "24-hour"
 msgstr "24 jam"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "Automatic (system)"
 msgstr "Otomatis (sistem)"
 
-#: prefs.js:472
+#: prefs.js:488
 msgid "Panel indicator"
 msgstr "Indikator panel"
 
-#: prefs.js:473
+#: prefs.js:489
 msgid "Show weather icon"
 msgstr "Tampilkan ikon cuaca"
 
-#: prefs.js:474
+#: prefs.js:490
 msgid "Show temperature"
 msgstr "Tampilkan suhu"
 
-#: prefs.js:476
+#: prefs.js:492
 msgid "Animate the icon"
 msgstr "Animasikan ikon"
 
-#: prefs.js:477
+#: prefs.js:493
 msgid "Turn off for zero idle GPU and battery use"
 msgstr "Matikan agar penggunaan GPU dan baterai nol saat diam"
 
-#: prefs.js:489
+#: prefs.js:505
 msgid "Menu background"
 msgstr "Latar menu"
 
-#: prefs.js:492
+#: prefs.js:508
 msgid "Use system theme"
 msgstr "Gunakan tema sistem"
 
-#: prefs.js:493
+#: prefs.js:509
 msgid "Match GNOME popup background and system accent color"
 msgstr "Sesuaikan latar belakang popup GNOME dan warna aksen sistem"
 
-#: prefs.js:497
+#: prefs.js:513
 msgid "Background style"
 msgstr "Gaya latar"
 
-#: prefs.js:498
+#: prefs.js:514
 msgid "How the dropdown fills itself behind the forecast"
 msgstr "Bagaimana dropdown mengisi dirinya di belakang prakiraan"
 
-#: prefs.js:501
+#: prefs.js:517
 msgid "Animated sky"
 msgstr "Langit beranimasi"
 
-#: prefs.js:502
+#: prefs.js:518
 msgid "Animated sky with theme tint"
 msgstr "Langit beranimasi dengan rona tema"
 
-#: prefs.js:509
+#: prefs.js:525
 msgid "Show ground scenes"
 msgstr "Tampilkan pemandangan dasar"
 
-#: prefs.js:510
+#: prefs.js:526
 msgid "Weather landscapes and animations along the bottom of the sky"
 msgstr "Lanskap cuaca dan animasi di bagian bawah langit"
 
-#: prefs.js:516
+#: prefs.js:532
 msgid "Ground scene"
 msgstr "Pemandangan daratan"
 
-#: prefs.js:517
+#: prefs.js:533
 msgid "Landscape shown along the bottom when ground scenes are enabled"
 msgstr ""
 "Lanskap yang ditampilkan di bagian bawah saat pemandangan daratan diaktifkan"
 
-#: prefs.js:520
+#: prefs.js:536
 msgid "Automatic (by weather)"
 msgstr "Otomatis (sesuai cuaca)"
 
-#: prefs.js:521
+#: prefs.js:537
 msgid "Pastoral hills & windmill"
 msgstr "Bukit pedesaan & kincir angin"
 
-#: prefs.js:522
+#: prefs.js:538
 msgid "Cape Cod seashore"
 msgstr "Pesisir pantai Cape Cod"
 
-#: prefs.js:523
+#: prefs.js:539
 msgid "Alpine chalet & snowman"
 msgstr "Chalet Alpen & manusia salju"
 
-#: prefs.js:524
+#: prefs.js:540
 msgid "Nishikigoi koi pond"
 msgstr "Kolam ikan koi Nishikigoi"
 
-#: prefs.js:525
+#: prefs.js:541
 msgid "Lotus & tree frog pond"
 msgstr "Kolam teratai & katak pohon"
 
-#: prefs.js:551
+#: prefs.js:567
 msgid "Animate menu sky"
 msgstr "Animasikan langit menu"
 
-#: prefs.js:552
+#: prefs.js:568
 msgid "Animate the sky backdrop and chart transitions when open"
 msgstr "Animasikan latar langit dan transisi grafik saat menu dibuka"
 
-#: prefs.js:560
+#: prefs.js:576
 msgid "Text emboss"
 msgstr "Tekstil teks"
 
-#: prefs.js:561
+#: prefs.js:577
 msgid "Soft shadow under card text and icons over the sky"
 msgstr "Bayangan lembut di bawah teks dan ikon kartu di atas langit"
 
-#: prefs.js:568
+#: prefs.js:584
 #, fuzzy
 msgid "Hourly forecast"
 msgstr "Format jam"
 
-#: prefs.js:569
+#: prefs.js:585
 msgid "Line chart or scrollable hourly pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 msgid "All-in-one pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Gauge pills"
 msgstr "Pil berkelompok"
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Line chart"
 msgstr "grafik"
 
-#: prefs.js:580
+#: prefs.js:596
 msgid "Weather conditions"
 msgstr "Kondisi cuaca"
 
-#: prefs.js:581
+#: prefs.js:597
 msgid "How hourly conditions ride the chart"
 msgstr "Bagaimana kondisi per jam melintasi grafik"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Grouped pills"
 msgstr "Pil berkelompok"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Hourly icons"
 msgstr "Ikon per jam"
 
-#: prefs.js:583
-msgid "Off"
-msgstr "Nonaktif"
-
-#: prefs.js:594
+#: prefs.js:610
 msgid "Condition band position"
 msgstr "Posisi pita kondisi"
 
-#: prefs.js:595
+#: prefs.js:611
 msgid "Along the chart top, or above the hour labels"
 msgstr "Di sepanjang bagian atas grafik, atau di atas label jam"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Above hours"
 msgstr "Di atas jam"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Chart top"
 msgstr "Atas grafik"
 
-#: prefs.js:619
+#: prefs.js:635
 msgid "Data text"
 msgstr "Teks data"
 
-#: prefs.js:620
+#: prefs.js:636
 msgid "Bolder or larger metric values and chart hours"
 msgstr "Jadikan nilai metrik dan jam grafik lebih tebal atau besar"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold"
 msgstr "Tebal"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold & large"
 msgstr "Tebal dan besar"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Large"
 msgstr "Besar"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Normal"
 msgstr "Biasa"
 
-#: prefs.js:635
+#: prefs.js:651
 msgid "Data"
 msgstr "Data"
 
-#: prefs.js:644
+#: prefs.js:661
 msgid "Data source"
 msgstr "Sumber data"
 
-#: prefs.js:646
+#: prefs.js:663
 msgid "Weather provider"
 msgstr "Penyedia cuaca"
 
-#: prefs.js:647
+#: prefs.js:664
 msgid "All keyless · MET Norway data licensed CC BY-SA 4.0"
 msgstr "Semua tanpa kunci · data MET Norway berlisensi CC BY-SA 4.0"
 
-#: prefs.js:650
+#: prefs.js:667
 msgid "Open-Meteo (default)"
 msgstr "Open-Meteo (bawaan)"
 
-#: prefs.js:651
+#: prefs.js:668
 msgid "MET Norway (api.met.no)"
 msgstr "MET Norwegia (api.met.no)"
 
-#: prefs.js:652
+#: prefs.js:669
 msgid "NOAA NWS (US locations only)"
 msgstr "NOAA NWS (hanya lokasi AS)"
 
-#: prefs.js:664
+#: prefs.js:681
 msgid "Forecast model"
 msgstr "Model prakiraan"
 
-#: prefs.js:665
+#: prefs.js:682
 msgid ""
 "Open-Meteo only · out to a week models disagree — if the weekend looks off, "
 "try another"
@@ -450,65 +830,65 @@ msgstr ""
 "Hanya Open-Meteo · hingga seminggu ke depan model berbeda — akhir pekan "
 "tampak aneh, coba model lain"
 
-#: prefs.js:668
+#: prefs.js:685
 msgid "Best match (Open-Meteo regional pick; US → GFS)"
 msgstr "Cocok terbaik (pilihan regional Open-Meteo; AS → GFS)"
 
-#: prefs.js:669
+#: prefs.js:686
 #, fuzzy
 msgid "ECMWF IFS high-res (recommended)"
 msgstr "ECMWF IFS (disarankan)"
 
-#: prefs.js:670
+#: prefs.js:687
 #, fuzzy
 msgid "ECMWF IFS (0.25° grid)"
 msgstr "ECMWF IFS (disarankan)"
 
-#: prefs.js:671
+#: prefs.js:688
 msgid "DWD ICON (shorter range)"
 msgstr "DWD ICON (jangkauan lebih pendek)"
 
-#: prefs.js:672
+#: prefs.js:689
 msgid "NOAA GFS"
 msgstr "NOAA GFS"
 
-#: prefs.js:673
+#: prefs.js:690
 msgid "GEM global (Canada)"
 msgstr ""
 
-#: prefs.js:674
+#: prefs.js:691
 msgid "JMA (Japan · rain chance derived)"
 msgstr ""
 
-#: prefs.js:675
+#: prefs.js:692
 msgid "UK Met Office global (10 km)"
 msgstr ""
 
-#: prefs.js:695
+#: prefs.js:1151
 msgid "Updates"
 msgstr "Pembaruan"
 
-#: prefs.js:697
+#: prefs.js:1153
 msgid "Refresh interval (minutes)"
 msgstr "Selang muat ulang (menit)"
 
-#: prefs.js:706
+#: prefs.js:1162
 msgid "Wind animation threshold (km/h)"
 msgstr "Ambang animasi angin (km/h)"
 
-#: prefs.js:707
+#: prefs.js:1163
 msgid "Breezier days swap the icon to the wind animation"
 msgstr "Hari yang lebih berangin menukar ikon ke animasi angin"
 
-#: prefs.js:721
+#: prefs.js:1177
 msgid "Preview"
 msgstr "Pratinjau"
 
-#: prefs.js:745
+#: prefs.js:1201
 msgid "Panel preview"
 msgstr "Pratinjau panel"
 
-#: prefs.js:746
+#: prefs.js:1202
 #, fuzzy
 msgid ""
 "How the panel button looks for this scene — sample temperature, real icon "
@@ -517,56 +897,56 @@ msgstr ""
 "Bagaimana tombol panel tampak untuk adegan ini — suhu simulasi, animasi ikon "
 "asli"
 
-#: prefs.js:751
+#: prefs.js:1207
 msgid "Menu backdrop preview"
 msgstr "Pratinjau latar menu"
 
-#: prefs.js:752
+#: prefs.js:1208
 msgid ""
 "Your menu's current sky, live — pick a condition above to animate it here"
 msgstr ""
 "Langit menu Anda saat ini, langsung — pilih kondisi di atas untuk "
 "menganimasikannya di sini"
 
-#: prefs.js:794
+#: prefs.js:1250
 msgid "Preview scene"
 msgstr "Adegan pratinjau"
 
-#: prefs.js:795
+#: prefs.js:1251
 msgid "Loops right here for ~12 s — your real panel stays put"
 msgstr "Berulang di sini selama ~12 d — panel asli Anda tetap seperti adanya"
 
-#: prefs.js:837
+#: prefs.js:1293
 msgid "Scene"
 msgstr "Adegan"
 
-#: prefs.js:957
+#: prefs.js:1413
 msgid "About"
 msgstr "Tentang"
 
-#: prefs.js:963
+#: prefs.js:1419
 msgid "Version"
 msgstr "Versi"
 
-#: prefs.js:967
+#: prefs.js:1423
 msgid "Contact"
 msgstr "Kontak"
 
-#: prefs.js:971
+#: prefs.js:1427
 msgid "Free and open source"
 msgstr "Gratis dan sumber terbuka"
 
-#: prefs.js:972
+#: prefs.js:1428
 msgid "No ads, no accounts, no data collection — the sky should just work"
 msgstr ""
 "Tanpa iklan, tanpa akun, tanpa pengumpulan data — langit seharusnya cukup "
 "bekerja"
 
-#: prefs.js:977
+#: prefs.js:1433
 msgid "Support the development"
 msgstr "Dukung pengembangannya"
 
-#: prefs.js:978
+#: prefs.js:1434
 msgid ""
 "Weatherglass is free forever. If it makes your desktop nicer, a coffee keeps "
 "the pixels falling."
@@ -574,11 +954,11 @@ msgstr ""
 "Weatherglass gratis selamanya. Jika itu membuat desktop Anda lebih enak "
 "dilihat, secangkir kopi membuat piksel tetap berjatuhan."
 
-#: prefs.js:991
+#: prefs.js:1447
 msgid "Buy me a coffee"
 msgstr "Traktir saya kopi"
 
-#: prefs.js:992
+#: prefs.js:1448
 msgid "PayPal"
 msgstr ""
 
@@ -714,11 +1094,11 @@ msgstr "Sab"
 msgid "Thu"
 msgstr "Kam"
 
-#: weather.js:703
+#: weather.js:735
 msgid "NOAA NWS covers US locations only — pick another provider"
 msgstr "NOAA NWS hanya mencakup lokasi di AS — pilih penyedia lain"
 
-#: weather.js:708
+#: weather.js:740
 msgid "NOAA NWS returned no forecast for this location"
 msgstr "NOAA NWS tidak mengembalikan prakiraan untuk lokasi ini"
 

@@ -113,6 +113,7 @@ What's inside:
 * The moon carries the real lunar phase at night; sunrise and sunset bathe the card in golden-hour light
 * Eight days of forecast tiles, current conditions at a glance
 * Official weather advisories where a public source covers your location (US, Canada, Norway, most of Europe)
+* Optional air quality from US EPA AirNow or OpenAQ: the index, its category and the main pollutant on today's card - off by default
 * 21 languages with full bidirectional support: the entire card mirrors in Arabic, Hebrew, Persian and Urdu
 * Metric or imperial units, 12- or 24-hour clock, live scene previews in preferences
 * Three backdrop styles: animated sky, solid, or theme background with accent charts
@@ -120,6 +121,8 @@ What's inside:
 Weather data from Open-Meteo (global), Met.no (ECMWF) and NOAA NWS - choose your favourite forecaster, no API keys needed. Location: detected automatically through GNOME's own location service (IP lookup where none is available), or a city you pick.
 
 No accounts, no tracking, no analytics: weather requests go straight from your machine to the provider you choose. Official weather advisories are fetched for your location from the responsible public services (NOAA NWS, Met.no, Environment Canada or MeteoAlarm) - also keyless and direct. Automatic detection prefers the system location service, with the standard GNOME prompt naming this extension; its IP-lookup and city-label fallbacks each contact one free keyless endpoint and are used only when needed. Nothing is cached on disk.
+
+Air quality is optional and off by default. If you turn it on, you add your own free API key from AirNow or OpenAQ. The key is kept in your GNOME keyring, never in settings or logs, and your location and key go straight from your machine to the provider you chose, only while it is on.
 
 Demo: https://github.com/vijaybala-lang/weatherglass/releases/download/v8/weatherglass-demo-card.mp4
 
@@ -166,6 +169,32 @@ Demo: https://github.com/vijaybala-lang/weatherglass/releases/download/v8/weathe
   desktop entry yields the standard named prompt; where it does not,
   the attempt is capped at 5 s, falls back to the IP lookup (the
   pre-v7 behavior), and backs off -- never a hang, never a wrong label.
+- Air quality (optional): off by default (`aqi-provider = 'none'`);
+  when off, no network request is made and `gi://Secret` is never loaded
+  or touched. When enabled, the user chooses either US EPA AirNow or
+  OpenAQ v3 and supplies their own free personal API key. Keys are stored
+  only through `libsecret` (`gi://Secret?version=1`, dynamically imported
+  on first use, schema `dev.vijaybala.weatherglass.AirQualityKey` in
+  `Secret.COLLECTION_DEFAULT`) using asynchronous calls only (no `*_sync`
+  methods, no `Gio._promisify` on `Secret`, and no `Secret.Service.get`
+  or `Secret.Collection.for_alias`). In the shell process, keys are
+  looked up non-interactively via `Secret.password_search` with
+  `SearchFlags.LOAD_SECRETS` and without `UNLOCK`, so a locked login
+  keyring never triggers an unlock prompt; interactive unlock, store,
+  and clear happen only in `prefs.js` on explicit user action. Keys are
+  never written to GSettings (the schema stores only `aqi-provider` and
+  an integer `aqi-credentials-rev` change counter) or logs (errors use
+  status-only `AqiError`, URLs pass through `redactUrl`, the sole log
+  line is `Weatherglass: air quality <status>` on status change, and no
+  AQI path calls `logError`). Requests go over HTTPS only to constant
+  hosts `www.airnowapi.org` or `api.openaq.org` (coordinates rounded to
+  four decimal places) and only while enabled. No timer is created in
+  `enable()`; the single request-deadline `GLib.timeout_add_seconds`
+  source and `Gio.Cancellable` are created only during a fetch and
+  removed/cancelled inline in `AqiClient.destroy()` (plus
+  `AqiSecretStore.cancel()` in `WeatherCoordinator.destroy()` and on
+  prefs close). Nothing is written to disk outside the keyring; all AQI
+  and station caches live in memory only and die with `disable()`.
 
 ## EGO numbers uploads; they are NOT our version integer
 

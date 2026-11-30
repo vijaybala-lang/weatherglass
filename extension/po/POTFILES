@@ -2,3 +2,5 @@ menu.js
 prefs.js
 extension.js
 weather.js
+aqi.js
+aqi-view.js

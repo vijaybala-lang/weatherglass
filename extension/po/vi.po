@@ -2,446 +2,826 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Weatherglass 1.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-09 22:17-0800\n"
+"POT-Creation-Date: 2026-11-28 15:38-0800\n"
 "Language: vi\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 
-#: extension.js:297 prefs.js:961
+#. TRANSLATORS: Badge on the forecast card. "AQI" abbreviates "Air Quality Index": keep it to 4 characters or fewer. {aqi} is a number, or the "500+" string.
+#: aqi-view.js:42
+msgid "AQI {aqi}"
+msgstr "AQI {aqi}"
+
+#. TRANSLATORS: Shown instead of air quality index values above 500, the top of the US EPA scale. Keep the plus sign where your language puts it. 5 characters or fewer.
+#: aqi-view.js:44
+msgid "500+"
+msgstr "500+"
+
+#. TRANSLATORS: Health guidance for the "Good" air quality category, from the US EPA. Keep the meaning exact.
+#: aqi-view.js:48
+msgid "Air quality is satisfactory. Air pollution poses little or no risk."
+msgstr "Chất lượng không khí đạt yêu cầu. Ô nhiễm không khí ít hoặc không gây rủi ro."
+
+#. TRANSLATORS: Health guidance for the "Moderate" category, from the US EPA. Keep the meaning exact; do not soften or strengthen "consider".
+#: aqi-view.js:50
+msgid ""
+"Unusually sensitive people: Consider making outdoor activities shorter and "
+"less intense."
+msgstr "Người đặc biệt nhạy cảm: cân nhắc rút ngắn thời gian và giảm cường độ hoạt động ngoài trời."
+
+#. TRANSLATORS: Health guidance for "Unhealthy for Sensitive Groups", from the US EPA.
+#. "Sensitive groups" means people at higher risk, such as people with heart or lung disease, older adults and children.
+#: aqi-view.js:53
+msgid ""
+"Sensitive groups: Make outdoor activities shorter and less intense, and take "
+"more breaks."
+msgstr "Nhóm nhạy cảm: rút ngắn thời gian, giảm cường độ hoạt động ngoài trời và nghỉ ngơi nhiều hơn."
+
+#. TRANSLATORS: Health guidance for the "Unhealthy" category, from the US EPA. Keep both audiences and keep the meaning exact.
+#: aqi-view.js:55
+msgid ""
+"Sensitive groups: Avoid long or intense outdoor activities, or move them "
+"indoors. Everyone else: Keep outdoor activities shorter and less intense."
+msgstr "Nhóm nhạy cảm: tránh các hoạt động ngoài trời kéo dài hoặc cường độ cao, hoặc chuyển vào trong nhà. Những người khác: giữ hoạt động ngoài trời ngắn hơn và nhẹ hơn."
+
+#. TRANSLATORS: Health guidance for the "Very Unhealthy" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:57
+msgid ""
+"Sensitive groups: Avoid all physical activity outdoors. Everyone else: Avoid "
+"long or intense outdoor activities."
+msgstr "Nhóm nhạy cảm: tránh mọi hoạt động thể chất ngoài trời. Những người khác: tránh các hoạt động ngoài trời kéo dài hoặc cường độ cao."
+
+#. TRANSLATORS: Health guidance for the "Hazardous" category, from the US EPA. Keep both audiences; do not soften "all".
+#: aqi-view.js:59
+msgid ""
+"Everyone: Avoid all physical activity outdoors. Sensitive groups: Stay "
+"indoors and keep activity levels light."
+msgstr "Mọi người: tránh mọi hoạt động thể chất ngoài trời. Nhóm nhạy cảm: ở trong nhà và giữ mức độ vận động nhẹ nhàng."
+
+#. TRANSLATORS: Age of an air quality reading. {hours} is a number from 3 to 23; "h" abbreviates hours. Keep it short.
+#: aqi-view.js:63
+msgid "{hours} h ago"
+msgstr "{hours}g trước"
+
+#. TRANSLATORS: Small tag on the pollutant with the highest index, as in "PM2.5 main 125". Lowercase, 8 characters or fewer.
+#: aqi-view.js:65
+msgid "main"
+msgstr "chính"
+
+#. TRANSLATORS: Distance to the monitoring station, in kilometres. {distance} is a number.
+#: aqi-view.js:67
+msgid "{distance} km"
+msgstr "{distance} km"
+
+#. TRANSLATORS: Distance to the monitoring station, in miles. {distance} is a number.
+#: aqi-view.js:69
+msgid "{distance} mi"
+msgstr "{distance} dặm"
+
+#. TRANSLATORS: When the air quality reading was taken. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:71
+msgid "Observed {time}"
+msgstr "Đo lúc {time}"
+
+#. TRANSLATORS: Required notice for US EPA AirNow data. "Regulatory use" means official compliance reporting.
+#: aqi-view.js:73
+msgid "Preliminary data · not for regulatory use"
+msgstr "Dữ liệu sơ bộ · không dùng cho mục đích quản lý"
+
+#. TRANSLATORS: "Estimated" means calculated by Weatherglass from one reading, not published by the EPA.
+#: aqi-view.js:75
+msgid "Estimated US EPA AQI from latest reading"
+msgstr "Ước tính AQI theo US EPA từ số đo mới nhất"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow".
+#: aqi-view.js:77
+msgid ""
+"Source: federal, state, local and tribal air quality agencies, via US EPA "
+"AirNow"
+msgstr "Nguồn: các cơ quan chất lượng không khí liên bang, tiểu bang, địa phương và bộ lạc, qua US EPA AirNow"
+
+#. TRANSLATORS: Data credit. {upstream} is the name of the organisation that runs the station; {license} is a license name. Both are shown as received.
+#: aqi-view.js:79
+msgid "Source: OpenAQ · {upstream} ({license})"
+msgstr "Nguồn: OpenAQ · {upstream} ({license})"
+
+#. TRANSLATORS: Data credit when the station publishes no license. {upstream} is the name of the organisation that runs the station.
+#: aqi-view.js:81
+msgid "Source: OpenAQ · {upstream}"
+msgstr "Nguồn: OpenAQ · {upstream}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. {aqi} is a number, {category} is an EPA category name, {pollutant} is a code such as PM2.5. Keep the full stops: they are the pauses.
+#: aqi-view.js:84
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Show "
+"details"
+msgstr "Chỉ số chất lượng không khí {aqi}, {category}. Chất gây ô nhiễm chính: {pollutant}. Hiện chi tiết"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the "Show details" string, for the open state.
+#: aqi-view.js:86
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Hide "
+"details"
+msgstr "Chỉ số chất lượng không khí {aqi}, {category}. Chất gây ô nhiễm chính: {pollutant}. Ẩn chi tiết"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Used when the reading is more than 3 hours old. {time} is a clock time such as 2:00 PM or 14:00.
+#: aqi-view.js:88
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Show details"
+msgstr "Chỉ số chất lượng không khí {aqi}, {category}. Chất gây ô nhiễm chính: {pollutant}. Đo lúc {time}. Hiện chi tiết"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the open state.
+#: aqi-view.js:90
+msgid ""
+"Air quality index {aqi}, {category}. Main pollutant: {pollutant}. Observed "
+"at {time}. Hide details"
+msgstr "Chỉ số chất lượng không khí {aqi}, {category}. Chất gây ô nhiễm chính: {pollutant}. Đo lúc {time}. Ẩn chi tiết"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant. {pollutant} is a code such as O3,
+#. "index" is that pollutant's own air quality index value, {aqi} is a number, {category} is an EPA category name.
+#: aqi-view.js:93
+msgid "{pollutant}: index {aqi}, {category}"
+msgstr "{pollutant}: chỉ số {aqi}, {category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:95
+msgid "{pollutant}: index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}: chỉ số {aqi}, {category}, chất gây ô nhiễm chính"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. One pollutant with its measurement. {value} is a number with its unit, such as 35.2 µg/m³.
+#: aqi-view.js:97
+msgid "{pollutant}: {value}, index {aqi}, {category}"
+msgstr "{pollutant}: {value}, chỉ số {aqi}, {category}"
+
+#. TRANSLATORS: Read aloud by screen readers, never shown. Same as the previous string, for the pollutant with the highest index.
+#: aqi-view.js:99
+msgid "{pollutant}: {value}, index {aqi}, {category}, main pollutant"
+msgstr "{pollutant}: {value}, chỉ số {aqi}, {category}, chất gây ô nhiễm chính"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "AirNow.gov".
+#: aqi-view.js:101
+msgid "Open AirNow.gov in your browser"
+msgstr "Mở AirNow.gov trong trình duyệt của bạn"
+
+#. TRANSLATORS: Screen reader name of a link button. Do not translate "OpenAQ".
+#: aqi-view.js:103
+msgid "Open this station on OpenAQ in your browser"
+msgstr "Mở trạm này trên OpenAQ trong trình duyệt của bạn"
+
+#: aqi-view.js:107
+msgid "Air quality"
+msgstr "Chất lượng không khí"
+
+#: aqi-view.js:108
+msgid ""
+"Optional and off by default. When on, Weatherglass sends only your location "
+"and your own API key, straight to the provider you choose."
+msgstr "Tùy chọn và tắt theo mặc định. Khi bật, Weatherglass chỉ gửi vị trí và khóa API của riêng bạn, trực tiếp tới nhà cung cấp bạn chọn."
+
+#: aqi-view.js:109
+msgid "Air quality provider"
+msgstr "Nhà cung cấp chất lượng không khí"
+
+#: aqi-view.js:110 prefs.js:599
+msgid "Off"
+msgstr "Tắt"
+
+#. TRANSLATORS: Provider option. "AirNow" is a name; "US EPA" is the United States Environmental Protection Agency.
+#: aqi-view.js:112
+msgid "AirNow (US EPA)"
+msgstr "AirNow (US EPA)"
+
+#. TRANSLATORS: Provider option. "OpenAQ" is a name.
+#: aqi-view.js:114
+msgid "OpenAQ (worldwide)"
+msgstr "OpenAQ (toàn cầu)"
+
+#: aqi-view.js:115
+msgid "Weatherglass makes no air quality requests"
+msgstr "Weatherglass không gửi yêu cầu chất lượng không khí nào"
+
+#. TRANSLATORS: "AQI" abbreviates "Air Quality Index"; use the same abbreviation as in the "AQI {aqi}" badge.
+#: aqi-view.js:117
+msgid "Official US AQI · covers the US and parts of Canada and Mexico"
+msgstr "AQI chính thức của Mỹ · phủ nước Mỹ và một phần Canada, Mexico"
+
+#: aqi-view.js:118
+msgid "Open data from monitoring stations worldwide"
+msgstr "Dữ liệu mở từ các trạm quan trắc trên toàn thế giới"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:120
+msgid "{provider} API key"
+msgstr "Khóa API {provider}"
+
+#. TRANSLATORS: Tooltip of the button that saves the API key and checks it with the provider.
+#: aqi-view.js:122
+msgid "Save and test"
+msgstr "Lưu và kiểm tra"
+
+#. TRANSLATORS: "Keyring" is the desktop's password store (GNOME Keyring).
+#: aqi-view.js:125
+msgid "Key saved in your keyring"
+msgstr "Đã lưu khóa trong kho khóa của bạn"
+
+#. TRANSLATORS: "Test Again" must match the translation of the "Test Again" button. {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:127
+msgid "Press Test Again to check it with {provider}"
+msgstr "Nhấn Kiểm tra lại để đối chiếu với {provider}"
+
+#: aqi-view.js:128
+msgid "API key required"
+msgstr "Cần có khóa API"
+
+#: aqi-view.js:129
+msgid "Paste your key above, then press Enter to save and test it"
+msgstr "Dán khóa của bạn ở trên, sau đó nhấn Enter để lưu và kiểm tra"
+
+#: aqi-view.js:130
+msgid "Testing your key…"
+msgstr "Đang kiểm tra khóa của bạn…"
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:132
+msgid "Contacting {host}"
+msgstr "Đang kết nối {host}"
+
+#: aqi-view.js:133
+msgid "Key verified and saved"
+msgstr "Đã xác minh và lưu khóa"
+
+#: aqi-view.js:134
+msgid "Stored in your keyring · tested just now"
+msgstr "Lưu trong kho khóa của bạn · vừa kiểm tra xong"
+
+#: aqi-view.js:135
+msgid "Key verified, but no station nearby"
+msgstr "Đã xác minh khóa, nhưng không có trạm nào gần đây"
+
+#. TRANSLATORS: {provider} and {other} are "AirNow" and "OpenAQ", in either order. {place} is the user's city name. Write the sentences so the names need no case ending.
+#: aqi-view.js:137
+msgid ""
+"{provider} has no station within range of {place}. Air quality stays hidden "
+"there. {other} may have coverage."
+msgstr "{provider} không có trạm nào trong phạm vi của {place}. Chất lượng không khí sẽ vẫn ẩn tại đó. {other} có thể có vùng phủ."
+
+#: aqi-view.js:138
+msgid "Invalid or inactive API key"
+msgstr "Khóa API không hợp lệ hoặc chưa kích hoạt"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:140
+msgid ""
+"{provider} did not accept this key. Check for typos, or make sure your "
+"account is activated. The key was not saved."
+msgstr "{provider} không chấp nhận khóa này. Hãy kiểm tra lỗi chính tả hoặc đảm bảo tài khoản của bạn đã được kích hoạt. Khóa chưa được lưu."
+
+#: aqi-view.js:141
+msgid "Key saved, not verified yet"
+msgstr "Đã lưu khóa, chưa được xác minh"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ". The provider is temporarily refusing requests because too many were made.
+#: aqi-view.js:143
+msgid ""
+"{provider} is limiting requests right now. Weatherglass will try again on "
+"the next refresh."
+msgstr "{provider} hiện đang giới hạn yêu cầu. Weatherglass sẽ thử lại ở lần làm mới tiếp theo."
+
+#. TRANSLATORS: {host} is an internet host name such as api.openaq.org.
+#: aqi-view.js:145
+msgid ""
+"Could not reach {host}. Weatherglass will try again on the next refresh."
+msgstr "Không thể kết nối tới {host}. Weatherglass sẽ thử lại ở lần làm mới tiếp theo."
+
+#: aqi-view.js:146
+msgid "Keyring unavailable or locked"
+msgstr "Kho khóa không khả dụng hoặc đang bị khóa"
+
+#. TRANSLATORS: Do not translate "GNOME Keyring".
+#: aqi-view.js:148
+msgid ""
+"Weatherglass keeps API keys only in your keyring. Unlock it, or install "
+"GNOME Keyring, then try again. Nothing was saved."
+msgstr "Weatherglass chỉ lưu khóa API trong kho khóa của bạn. Hãy mở khóa hoặc cài đặt GNOME Keyring, rồi thử lại. Chưa có gì được lưu."
+
+#: aqi-view.js:150
+msgid "Test Again"
+msgstr "Kiểm tra lại"
+
+#: aqi-view.js:151
+msgid "Remove Key"
+msgstr "Xóa khóa"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:153
+msgid "Remove the {provider} key from your keyring?"
+msgstr "Xóa khóa {provider} khỏi kho khóa của bạn?"
+
+#: aqi-view.js:154
+msgid "Air quality stays hidden until you add a key again."
+msgstr "Chất lượng không khí sẽ vẫn ẩn cho đến khi bạn thêm lại khóa."
+
+#. TRANSLATORS: Button that cancels removing the API key.
+#: aqi-view.js:156
+msgid "Keep"
+msgstr "Giữ lại"
+
+#: aqi-view.js:157
+msgid "Confirm Remove"
+msgstr "Xác nhận xóa"
+
+#. TRANSLATORS: {provider} is "AirNow" or "OpenAQ".
+#: aqi-view.js:159
+msgid "Get a free {provider} API key"
+msgstr "Lấy khóa API {provider} miễn phí"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:161
+msgid "Opens docs.airnowapi.org · the key arrives by email"
+msgstr "Mở docs.airnowapi.org · khóa sẽ được gửi qua email"
+
+#. TRANSLATORS: Do not translate the host name.
+#: aqi-view.js:163
+msgid "Opens explore.openaq.org · free account"
+msgstr "Mở explore.openaq.org · tài khoản miễn phí"
+
+#. TRANSLATORS: Data credit. Do not translate "EPA" or "AirNow". "Regulatory use" means official compliance reporting.
+#: aqi-view.js:165
+msgid ""
+"Data from federal, state, local and tribal air quality agencies and the US "
+"EPA AirNow program. Preliminary and not for regulatory use."
+msgstr "Dữ liệu từ các cơ quan chất lượng không khí liên bang, tiểu bang, địa phương và bộ lạc cùng chương trình US EPA AirNow. Dữ liệu sơ bộ và không dùng cho mục đích quản lý."
+
+#. TRANSLATORS: Data credit. Do not translate "OpenAQ" or "EPA". "AQI" abbreviates "Air Quality Index".
+#: aqi-view.js:167
+msgid ""
+"Data from OpenAQ and its open data providers, under each station's license. "
+"Weatherglass estimates the AQI on this computer from the latest reading, "
+"using the US EPA scale."
+msgstr "Dữ liệu từ OpenAQ và các nhà cung cấp dữ liệu mở của OpenAQ, theo giấy phép của từng trạm. Weatherglass ước tính AQI trên máy tính này từ số đo mới nhất theo thang đo US EPA."
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (0-50). Use the established translation in your language if one exists.
+#: aqi.js:51
+msgid "Good"
+msgstr "Tốt"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (51-100). Use the established translation in your language if one exists.
+#: aqi.js:53
+msgid "Moderate"
+msgstr "Trung bình"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (101-150). Use the established translation in your language if one exists.
+#: aqi.js:55
+msgid "Unhealthy for Sensitive Groups"
+msgstr "Không tốt cho nhóm nhạy cảm"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (151-200). Use the established translation in your language if one exists.
+#: aqi.js:57
+msgid "Unhealthy"
+msgstr "Không tốt cho sức khỏe"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (201-300). Use the established translation in your language if one exists.
+#: aqi.js:59
+msgid "Very Unhealthy"
+msgstr "Rất không tốt cho sức khỏe"
+
+#. TRANSLATORS: Official US EPA Air Quality Index category (301 and above). Use the established translation in your language if one exists.
+#: aqi.js:61
+msgid "Hazardous"
+msgstr "Nguy hại"
+
+#: extension.js:343 prefs.js:1417
 msgid "Weatherglass"
 msgstr "Weatherglass"
 
-#: extension.js:318 menu.js:419
+#: extension.js:364 menu.js:471
 msgid "Fetching weather…"
 msgstr "Đang tải thời tiết…"
 
-#: extension.js:410
+#: extension.js:463 prefs.js:855
 msgid "My location"
 msgstr "Vị trí của tôi"
 
-#: extension.js:411
+#: extension.js:464
 msgid "Custom location"
 msgstr "Vị trí tự chọn"
 
-#: menu.js:28
+#: menu.js:29
 msgid "Temperature"
 msgstr "Nhiệt độ"
 
-#: menu.js:29
+#: menu.js:30
 msgid "Precipitation"
 msgstr "Lượng mưa"
 
-#: menu.js:30
+#: menu.js:31
 msgid "Wind"
 msgstr "Gió"
 
-#: menu.js:247 menu.js:1183
+#: menu.js:296 menu.js:1585
 msgid "Now"
 msgstr "Bây giờ"
 
-#: menu.js:458 menu.js:762 menu.js:766
+#: menu.js:510 menu.js:1162 menu.js:1166
 msgid "Weather"
 msgstr "Thời tiết"
 
-#: menu.js:471
+#: menu.js:523
 msgid "Refresh now"
 msgstr "Làm mới ngay"
 
-#: menu.js:477
+#: menu.js:529
 msgid "Preferences"
 msgstr "Tùy chọn"
 
-#: menu.js:516
+#: menu.js:629
 msgid "Show"
 msgstr "Xem"
 
-#: menu.js:516
+#: menu.js:629
 msgid "chart"
 msgstr "biểu đồ"
 
-#: menu.js:534
+#: menu.js:647
 msgid "Previous hours"
 msgstr ""
 
-#: menu.js:535
+#: menu.js:648
 #, fuzzy
 msgid "Next hours"
 msgstr "Trên nhãn giờ"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Orange"
 msgstr "Cam"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Red"
 msgstr "Đỏ"
 
-#: menu.js:569 menu.js:1419
+#: menu.js:682 menu.js:1821
 msgid "Yellow"
 msgstr "Vàng"
 
-#: menu.js:585
+#: menu.js:698
 msgid "in effect now"
 msgstr "đang có hiệu lực"
 
-#: menu.js:586 menu.js:591 menu.js:593
+#: menu.js:699 menu.js:704 menu.js:706
 msgid "starts"
 msgstr "bắt đầu"
 
-#: menu.js:589
+#: menu.js:702
 msgid "now until"
 msgstr "đến"
 
-#: menu.js:594
+#: menu.js:707
 msgid "until"
 msgstr "đến"
 
-#: menu.js:660
+#: menu.js:775
 msgid "Issued by"
 msgstr "Ban hành bởi"
 
-#: menu.js:668
+#: menu.js:783
 msgid "Full advisory"
 msgstr "Toàn bộ cảnh báo"
 
-#: menu.js:736
+#: menu.js:867
 msgid "more advisories"
 msgstr "cảnh báo khác"
 
-#: menu.js:767
+#: menu.js:1167
 msgid "Could not load the forecast"
 msgstr "Không tải được dự báo"
 
-#: menu.js:1106
+#: menu.js:1507
 msgid "Refresh forecast — updated"
 msgstr "Làm mới dự báo — cập nhật"
 
-#: menu.js:1358 menu.js:1421
+#: menu.js:1760 menu.js:1823
 msgid "Today"
 msgstr "Hôm nay"
 
-#: menu.js:1421
+#: menu.js:1823
 msgid "advisory"
 msgstr "cảnh báo"
 
-#: prefs.js:105
+#: prefs.js:121
 #, fuzzy
 msgid "Use Location"
 msgstr "Vị trí"
 
-#: prefs.js:276
+#: prefs.js:292
 msgid "Location"
 msgstr "Vị trí"
 
-#: prefs.js:303
+#: prefs.js:319
 msgid "Automatic"
 msgstr "Tự động"
 
-#: prefs.js:304
+#: prefs.js:320
 msgid "Uses system location when available, otherwise your public IP address"
 msgstr ""
 
-#: prefs.js:307
+#: prefs.js:323
 msgid "Detect location automatically"
 msgstr "Tự động xác định vị trí"
 
-#: prefs.js:317
+#: prefs.js:333
 msgid "Search a city"
 msgstr "Tìm thành phố"
 
-#: prefs.js:319
+#: prefs.js:335
 msgid "City name — press Enter to search"
 msgstr "Tên thành phố — nhấn Enter để tìm"
 
-#: prefs.js:324
+#: prefs.js:340
 msgid "Results"
 msgstr "Kết quả"
 
-#: prefs.js:355
+#: prefs.js:371
 msgid "No matches"
 msgstr "Không có kết quả"
 
-#: prefs.js:381
+#: prefs.js:397
 msgid "Manual"
 msgstr "Thủ công"
 
-#: prefs.js:382
+#: prefs.js:398
 msgid "Saved when you press Enter in a field"
 msgstr "Được lưu khi bạn nhấn Enter trong một trường"
 
-#: prefs.js:385
+#: prefs.js:401
 msgid "Latitude"
 msgstr "Vĩ độ"
 
-#: prefs.js:386
+#: prefs.js:402
 msgid "Longitude"
 msgstr "Kinh độ"
 
-#: prefs.js:387
+#: prefs.js:403
 msgid "Display name"
 msgstr "Tên hiển thị"
 
-#: prefs.js:435
+#: prefs.js:451
 msgid "Display"
 msgstr "Hiển thị"
 
-#: prefs.js:445
+#: prefs.js:461
 msgid "Units"
 msgstr "Đơn vị"
 
-#: prefs.js:447
+#: prefs.js:463
 msgid "Measurement system"
 msgstr "Hệ đo lường"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Imperial (°F, mph)"
 msgstr "Hệ Anh (°F, mph)"
 
-#: prefs.js:449
+#: prefs.js:465
 msgid "Metric (°C, km/h)"
 msgstr "Hệ mét (°C, km/h)"
 
-#: prefs.js:458
+#: prefs.js:474
 msgid "Hour format"
 msgstr "Định dạng giờ"
 
-#: prefs.js:459
+#: prefs.js:475
 msgid "Clock style for chart hours and the preview clock"
 msgstr "Kiểu đồng hồ cho các giờ trên biểu đồ và đồng hồ xem trước"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "12-hour"
 msgstr "12 giờ"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "24-hour"
 msgstr "24 giờ"
 
-#: prefs.js:461
+#: prefs.js:477
 msgid "Automatic (system)"
 msgstr "Tự động (hệ thống)"
 
-#: prefs.js:472
+#: prefs.js:488
 msgid "Panel indicator"
 msgstr "Chỉ báo trên bảng"
 
-#: prefs.js:473
+#: prefs.js:489
 msgid "Show weather icon"
 msgstr "Hiện biểu tượng thời tiết"
 
-#: prefs.js:474
+#: prefs.js:490
 msgid "Show temperature"
 msgstr "Hiển thị nhiệt độ"
 
-#: prefs.js:476
+#: prefs.js:492
 msgid "Animate the icon"
 msgstr "Làm biểu tượng chuyển động"
 
-#: prefs.js:477
+#: prefs.js:493
 msgid "Turn off for zero idle GPU and battery use"
 msgstr "Tắt để không dùng GPU và pin khi nghỉ"
 
-#: prefs.js:489
+#: prefs.js:505
 msgid "Menu background"
 msgstr "Nền menu"
 
-#: prefs.js:492
+#: prefs.js:508
 msgid "Use system theme"
 msgstr "Dùng giao diện hệ thống"
 
-#: prefs.js:493
+#: prefs.js:509
 msgid "Match GNOME popup background and system accent color"
 msgstr "Khớp nền menu bật lên của GNOME và màu nhấn hệ thống"
 
-#: prefs.js:497
+#: prefs.js:513
 msgid "Background style"
 msgstr "Kiểu nền"
 
-#: prefs.js:498
+#: prefs.js:514
 msgid "How the dropdown fills itself behind the forecast"
 msgstr "Cách danh sách thả phủ nền phía sau dự báo"
 
-#: prefs.js:501
+#: prefs.js:517
 msgid "Animated sky"
 msgstr "Bầu trời động"
 
-#: prefs.js:502
+#: prefs.js:518
 msgid "Animated sky with theme tint"
 msgstr "Bầu trời động pha màu giao diện"
 
-#: prefs.js:509
+#: prefs.js:525
 msgid "Show ground scenes"
 msgstr "Hiện cảnh mặt đất"
 
-#: prefs.js:510
+#: prefs.js:526
 msgid "Weather landscapes and animations along the bottom of the sky"
 msgstr "Phong cảnh thời tiết và hiệu ứng động ở phía dưới bầu trời"
 
-#: prefs.js:516
+#: prefs.js:532
 msgid "Ground scene"
 msgstr "Cảnh mặt đất"
 
-#: prefs.js:517
+#: prefs.js:533
 msgid "Landscape shown along the bottom when ground scenes are enabled"
 msgstr "Phong cảnh hiển thị ở phía dưới khi bật cảnh mặt đất"
 
-#: prefs.js:520
+#: prefs.js:536
 msgid "Automatic (by weather)"
 msgstr "Tự động (theo thời tiết)"
 
-#: prefs.js:521
+#: prefs.js:537
 msgid "Pastoral hills & windmill"
 msgstr "Đồi thảo nguyên & cối xay gió"
 
-#: prefs.js:522
+#: prefs.js:538
 msgid "Cape Cod seashore"
 msgstr "Bờ biển Cape Cod"
 
-#: prefs.js:523
+#: prefs.js:539
 msgid "Alpine chalet & snowman"
 msgstr "Nhà gỗ trên núi & người tuyết"
 
-#: prefs.js:524
+#: prefs.js:540
 msgid "Nishikigoi koi pond"
 msgstr "Hồ cá koi Nishikigoi"
 
-#: prefs.js:525
+#: prefs.js:541
 msgid "Lotus & tree frog pond"
 msgstr "Đầm sen & ếch cây"
 
-#: prefs.js:551
+#: prefs.js:567
 msgid "Animate menu sky"
 msgstr "Hiệu ứng động bầu trời menu"
 
-#: prefs.js:552
+#: prefs.js:568
 msgid "Animate the sky backdrop and chart transitions when open"
 msgstr "Tạo chuyển động nền trời và biểu đồ khi mở menu"
 
-#: prefs.js:560
+#: prefs.js:576
 msgid "Text emboss"
 msgstr "Chữ nổi"
 
-#: prefs.js:561
+#: prefs.js:577
 msgid "Soft shadow under card text and icons over the sky"
 msgstr "Bóng mờ dịu dưới chữ và biểu tượng của thẻ trên nền trời"
 
-#: prefs.js:568
+#: prefs.js:584
 #, fuzzy
 msgid "Hourly forecast"
 msgstr "Định dạng giờ"
 
-#: prefs.js:569
+#: prefs.js:585
 msgid "Line chart or scrollable hourly pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 msgid "All-in-one pills"
 msgstr ""
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Gauge pills"
 msgstr "Nhãn nhóm"
 
-#: prefs.js:571
+#: prefs.js:587
 #, fuzzy
 msgid "Line chart"
 msgstr "biểu đồ"
 
-#: prefs.js:580
+#: prefs.js:596
 msgid "Weather conditions"
 msgstr "Điều kiện thời tiết"
 
-#: prefs.js:581
+#: prefs.js:597
 msgid "How hourly conditions ride the chart"
 msgstr "Cách điều kiện theo giờ chạy trên biểu đồ"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Grouped pills"
 msgstr "Nhãn nhóm"
 
-#: prefs.js:583
+#: prefs.js:599
 msgid "Hourly icons"
 msgstr "Biểu tượng theo giờ"
 
-#: prefs.js:583
-msgid "Off"
-msgstr "Tắt"
-
-#: prefs.js:594
+#: prefs.js:610
 msgid "Condition band position"
 msgstr "Vị trí dải điều kiện"
 
-#: prefs.js:595
+#: prefs.js:611
 msgid "Along the chart top, or above the hour labels"
 msgstr "Dọc đỉnh biểu đồ, hoặc phía trên nhãn giờ"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Above hours"
 msgstr "Trên nhãn giờ"
 
-#: prefs.js:597
+#: prefs.js:613
 msgid "Chart top"
 msgstr "Đỉnh biểu đồ"
 
-#: prefs.js:619
+#: prefs.js:635
 msgid "Data text"
 msgstr "Văn bản dữ liệu"
 
-#: prefs.js:620
+#: prefs.js:636
 msgid "Bolder or larger metric values and chart hours"
 msgstr "Làm đậm hoặc lớn hơn giá trị và giờ trên biểu đồ"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold"
 msgstr "Đậm"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Bold & large"
 msgstr "Đậm và lớn"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Large"
 msgstr "Lớn"
 
-#: prefs.js:622
+#: prefs.js:638
 msgid "Normal"
 msgstr "Bình thường"
 
-#: prefs.js:635
+#: prefs.js:651
 msgid "Data"
 msgstr "Dữ liệu"
 
-#: prefs.js:644
+#: prefs.js:661
 msgid "Data source"
 msgstr "Nguồn dữ liệu"
 
-#: prefs.js:646
+#: prefs.js:663
 msgid "Weather provider"
 msgstr "Nhà cung cấp thời tiết"
 
-#: prefs.js:647
+#: prefs.js:664
 msgid "All keyless · MET Norway data licensed CC BY-SA 4.0"
 msgstr "Đều không cần khóa · dữ liệu MET Norway theo giấy phép CC BY-SA 4.0"
 
-#: prefs.js:650
+#: prefs.js:667
 msgid "Open-Meteo (default)"
 msgstr "Open-Meteo (mặc định)"
 
-#: prefs.js:651
+#: prefs.js:668
 msgid "MET Norway (api.met.no)"
 msgstr "MET Na Uy (api.met.no)"
 
-#: prefs.js:652
+#: prefs.js:669
 msgid "NOAA NWS (US locations only)"
 msgstr "NOAA NWS (chỉ vị trí ở Mỹ)"
 
-#: prefs.js:664
+#: prefs.js:681
 msgid "Forecast model"
 msgstr "Mô hình dự báo"
 
-#: prefs.js:665
+#: prefs.js:682
 msgid ""
 "Open-Meteo only · out to a week models disagree — if the weekend looks off, "
 "try another"
@@ -449,65 +829,65 @@ msgstr ""
 "Chỉ Open-Meteo · xa một tuần các mô hình bất đồng — nếu cuối tuần trông kỳ "
 "lạ, thử mô hình khác"
 
-#: prefs.js:668
+#: prefs.js:685
 msgid "Best match (Open-Meteo regional pick; US → GFS)"
 msgstr "Khớp nhất (Open-Meteo chọn theo vùng; Mỹ → GFS)"
 
-#: prefs.js:669
+#: prefs.js:686
 #, fuzzy
 msgid "ECMWF IFS high-res (recommended)"
 msgstr "ECMWF IFS (được khuyên dùng)"
 
-#: prefs.js:670
+#: prefs.js:687
 #, fuzzy
 msgid "ECMWF IFS (0.25° grid)"
 msgstr "ECMWF IFS (được khuyên dùng)"
 
-#: prefs.js:671
+#: prefs.js:688
 msgid "DWD ICON (shorter range)"
 msgstr "DWD ICON (dự báo ngắn hơn)"
 
-#: prefs.js:672
+#: prefs.js:689
 msgid "NOAA GFS"
 msgstr "NOAA GFS"
 
-#: prefs.js:673
+#: prefs.js:690
 msgid "GEM global (Canada)"
 msgstr ""
 
-#: prefs.js:674
+#: prefs.js:691
 msgid "JMA (Japan · rain chance derived)"
 msgstr ""
 
-#: prefs.js:675
+#: prefs.js:692
 msgid "UK Met Office global (10 km)"
 msgstr ""
 
-#: prefs.js:695
+#: prefs.js:1151
 msgid "Updates"
 msgstr "Cập nhật"
 
-#: prefs.js:697
+#: prefs.js:1153
 msgid "Refresh interval (minutes)"
 msgstr "Khoảng cách làm mới (phút)"
 
-#: prefs.js:706
+#: prefs.js:1162
 msgid "Wind animation threshold (km/h)"
 msgstr "Ngưỡng hiệu ứng gió (km/h)"
 
-#: prefs.js:707
+#: prefs.js:1163
 msgid "Breezier days swap the icon to the wind animation"
 msgstr "Ngày nhiều gió đổi biểu tượng sang hiệu ứng gió"
 
-#: prefs.js:721
+#: prefs.js:1177
 msgid "Preview"
 msgstr "Xem trước"
 
-#: prefs.js:745
+#: prefs.js:1201
 msgid "Panel preview"
 msgstr "Xem trước bảng"
 
-#: prefs.js:746
+#: prefs.js:1202
 #, fuzzy
 msgid ""
 "How the panel button looks for this scene — sample temperature, real icon "
@@ -516,56 +896,56 @@ msgstr ""
 "Nút bảng trông thế nào với cảnh này — nhiệt độ mô phỏng, hiệu ứng biểu tượng "
 "thật"
 
-#: prefs.js:751
+#: prefs.js:1207
 msgid "Menu backdrop preview"
 msgstr "Xem trước nền menu"
 
-#: prefs.js:752
+#: prefs.js:1208
 msgid ""
 "Your menu's current sky, live — pick a condition above to animate it here"
 msgstr ""
 "Bầu trời hiện tại trong menu của bạn, trực tiếp — chọn một điều kiện phía "
 "trên để xem động ở đây"
 
-#: prefs.js:794
+#: prefs.js:1250
 msgid "Preview scene"
 msgstr "Cảnh xem trước"
 
-#: prefs.js:795
+#: prefs.js:1251
 msgid "Loops right here for ~12 s — your real panel stays put"
 msgstr "Lặp lại ở đây ~12 giây — bảng thật của bạn không đổi"
 
-#: prefs.js:837
+#: prefs.js:1293
 msgid "Scene"
 msgstr "Cảnh"
 
-#: prefs.js:957
+#: prefs.js:1413
 msgid "About"
 msgstr "Giới thiệu"
 
-#: prefs.js:963
+#: prefs.js:1419
 msgid "Version"
 msgstr "Phiên bản"
 
-#: prefs.js:967
+#: prefs.js:1423
 msgid "Contact"
 msgstr "Liên hệ"
 
-#: prefs.js:971
+#: prefs.js:1427
 msgid "Free and open source"
 msgstr "Miễn phí và mã nguồn mở"
 
-#: prefs.js:972
+#: prefs.js:1428
 msgid "No ads, no accounts, no data collection — the sky should just work"
 msgstr ""
 "Không quảng cáo, không tài khoản, không thu thập dữ liệu — bầu trời chỉ nên "
 "vận hành"
 
-#: prefs.js:977
+#: prefs.js:1433
 msgid "Support the development"
 msgstr "Hỗ trợ phát triển"
 
-#: prefs.js:978
+#: prefs.js:1434
 msgid ""
 "Weatherglass is free forever. If it makes your desktop nicer, a coffee keeps "
 "the pixels falling."
@@ -573,11 +953,11 @@ msgstr ""
 "Weatherglass miễn phí mãi mãi. Nếu nó làm màn hình của bạn đẹp hơn, một ly "
 "cà phê sẽ giữ cho các điểm ảnh tiếp tục rơi."
 
-#: prefs.js:991
+#: prefs.js:1447
 msgid "Buy me a coffee"
 msgstr "Mua cho tôi ly cà phê"
 
-#: prefs.js:992
+#: prefs.js:1448
 msgid "PayPal"
 msgstr ""
 
@@ -713,11 +1093,11 @@ msgstr "T7"
 msgid "Thu"
 msgstr "T5"
 
-#: weather.js:703
+#: weather.js:735
 msgid "NOAA NWS covers US locations only — pick another provider"
 msgstr "NOAA NWS chỉ phủ các vị trí ở Mỹ — hãy chọn nhà cung cấp khác"
 
-#: weather.js:708
+#: weather.js:740
 msgid "NOAA NWS returned no forecast for this location"
 msgstr "NOAA NWS không trả dự báo cho vị trí này"
 
