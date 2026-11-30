@@ -3,19 +3,30 @@
 A weather dropdown for the GNOME Shell top panel. The panel icon animates
 with the current conditions (sun, moon, clouds, fog, wind, rain, sleet,
 snow, hail, storm...) next to the live temperature; clicking it opens a
-forecast card with an animated sky, an hourly chart (temperature,
-precipitation or wind), and eight days of forecast tiles.
+forecast card with an animated sky, an hourly forecast (all-in-one pills by
+default, or gauge pills / a line chart for temperature, precipitation, and
+wind), and eight days of forecast tiles.
 
-- **Data models:** Open-Meteo (global), MET Norway (ECMWF AIFS) and NOAA
-  NWS -- pick your favourite forecaster in prefs; no API key for any of them
+- **Weather models:** Open-Meteo (global, with 8 selectable forecast models
+  including ECMWF IFS, DWD ICON, NOAA GFS, GEM, JMA, and UK Met Office),
+  MET Norway (`api.met.no`), and NOAA NWS (US locations) -- pick your
+  favourite weather forecaster in prefs; no API key needed for weather or
+  advisories
+- **Optional air quality:** US EPA AirNow or OpenAQ v3 (off by default; uses
+  your own free personal API key stored in GNOME Keyring)
 - **Location:** automatic (GeoClue or IP-based) or city search / manual
   coordinates
 - **21 languages** including RTL (Arabic, Hebrew, Persian, Urdu); the whole
   card mirrors in RTL sessions
-- 12- or 24-hour clock, bolder/larger chart text, panel-icon toggles,
+- Three hourly forecast views (all-in-one pills, gauge pills, line chart),
+  optional animated ground scenes along the bottom of the sky (off by
+  default), 12- or 24-hour clock, bolder/larger data text, optional text
+  emboss shadows, independent panel-icon and menu-sky animation toggles, and
   live scene previews in preferences
-- Animations drawn with cairo on `St.DrawingArea` (~20 fps, pauses when
-  unmapped), HiDPI aware, adaptive ink for legibility over any sky
+- Animations drawn with cairo on `St.DrawingArea` (~20 fps menu sky, pauses
+  when unmapped; 5 fps calm / 10 fps active panel icon, toggleable
+  independently for zero idle GPU and battery use), HiDPI aware, adaptive
+  ink for legibility over any sky
 - GNOME Shell **45–51** (ES modules)
 
 ## Gallery
@@ -142,11 +153,15 @@ family somewhere in the middle, and the chart language never changes:
 
 ### Backdrop styles
 
-Three backdrop styles, one chart language. *Sky* is the default: the card
-is a live animated sky (every card above this row uses it). *Solid* paints
-a flat sky-appropriate wash behind the card; *accent* (a.k.a. themed) lets
-the card take the system theme's colors and charts adopt the user's GNOME
-accent:
+Three backdrop styles, one chart language. *Animated sky* (`animated`) is
+the default: the card is a live animated sky (every card above this row
+uses it), with optional **Ground scenes** (`Show ground scenes`, off by
+default -- weather-matched or pinned to Pastoral hills & windmill, Cape
+Cod seashore, Alpine chalet & snowman, Nishikigoi koi pond, or Lotus &
+tree frog pond, with winter snow adaptations at ≤ 0 °C). *Solid*
+(*Animated sky with theme tint* in prefs) dims the live sky under a dark
+or light theme wash; *accent* (*Use system theme*) lets the card take the
+GNOME popup background and draws charts in the system accent color:
 
 <table>
 <tr>
@@ -157,6 +172,24 @@ accent:
 <td><img src="tools/golden/shell/style-accent-light.png" width="160" height="220" alt="Accent style, light theme"></td>
 </tr>
 <tr><td align="middle"><b>Sky, animated</b><br>(default)</td><td align="middle"><b>Solid, dark theme</b></td><td align="middle"><b>Solid, light theme</b></td><td align="middle"><b>Accent, dark theme</b></td><td align="middle"><b>Accent, light theme</b></td></tr>
+</table>
+
+### Hourly forecast views
+
+Switch between three hourly layouts in **Preferences -> Display -> Hourly
+forecast**: *All-in-one pills* (default, showing temperature, precipitation
+chance, and wind together in horizontally scrollable cards), *Gauge pills*
+(scrollable pills with a lower gauge chamber and metric tabs), or the
+*Line chart* (continuous curve with metric tabs and an optional condition
+strip):
+
+<table>
+<tr>
+<td><img src="tools/golden/shell/hourly-rich-pills.png" width="160" height="220" alt="All-in-one hourly pills (default)"></td>
+<td><img src="tools/golden/shell/hourly-gauge-pills.png" width="160" height="220" alt="Gauge hourly pills"></td>
+<td><img src="tools/golden/shell/cov-clear-day.png" width="160" height="220" alt="Hourly line chart"></td>
+</tr>
+<tr><td align="middle"><b>All-in-one pills</b><br>(default)</td><td align="middle"><b>Gauge pills</b></td><td align="middle"><b>Line chart</b></td></tr>
 </table>
 
 ### Real cities
@@ -174,11 +207,13 @@ accent:
 
 ### Weather advisories
 
-Active weather alerts (NOAA NWS, MET Norway, MeteoAlarm / CAP) appear as
-expandable rows directly under the header (collapsed by default) and place
-severity dots on overlapped forecast days -- Yellow (level&nbsp;1),
+Active weather alerts (NOAA NWS, MET Norway, Environment Canada,
+MeteoAlarm / CAP) appear as expandable rows directly under the header
+(collapsed by default, opening one at a time in a unified accordion) and
+place severity dots on overlapped forecast days -- Yellow (level&nbsp;1),
 Orange (level&nbsp;2), Red (level&nbsp;3), Neutral (unknown severity),
-and multi-alert stacks with overflow:
+and multi-alert stacks with overflow (when optional air quality is enabled,
+its collapsible row sits at the bottom of the same stack):
 
 <table>
 <tr valign="top">
@@ -216,7 +251,7 @@ toggle Weatherglass on and you're done. From a checkout:
 ./install.sh
 ```
 
-Then tweak it from the panel icon ->  (or
+Then tweak it from the panel menu's Preferences button (or
 `gnome-extensions prefs weatherglass@vijaybala.dev`).
 
 ## Uninstall
@@ -230,28 +265,39 @@ rm -rf ~/.local/share/gnome-shell/extensions/weatherglass@vijaybala.dev
 
 | file | role |
 |---|---|
-| `painter.js` | pure cairo scene painter (all icon animation logic) |
-| `sky.js` | the animated menu sky (drift, particles, aurora, lightning) |
-| `chart.js` | hourly curve, labels and condition strip |
-| `animation.js` | panel-icon `St.DrawingArea` frame driver |
-| `weather.js` | provider adapters (Open-Meteo / MET Norway / NOAA), WMO -> scenes, formatting |
-| `menu.js` | the dropdown card |
-| `extension.js` | panel button, timers, settings glue |
-| `prefs.js` | Adw preferences window |
-| `moon.js` | moon phases |
+| `painter.js` | pure cairo scene painter (icon animation logic and ground-aware ink palettes) |
+| `sky.js` | the animated menu sky (drift, particles, aurora, lightning, and optional ground scenes) |
+| `chart.js` | hourly line chart, scrollable hourly pills, labels, and condition strip |
+| `animation.js` | panel-icon and advisory-icon `St.DrawingArea` frame drivers |
+| `weather.js` | weather providers (Open-Meteo / MET Norway / NOAA NWS), advisory feeds, location detection, WMO -> scenes, formatting |
+| `aqi.js` | US EPA AQI calculator, unit normalization, AirNow / OpenAQ v3 parsers |
+| `aqi-client.js` | AirNow / OpenAQ HTTP adapters, AQI cache and back-off state machine, key validation |
+| `aqi-secret.js` | async `libsecret` keyring store for air quality API keys |
+| `aqi-view.js` | air quality gettext string table and card / prefs view models |
+| `ink-policy.js` | contrast-aware ink geometry over sampled sky surfaces |
+| `theme.js` | dark/light system theme resolution |
+| `menu.js` | the dropdown card (header, advisory/AQI stack, hourly view, 8-day grid) |
+| `extension.js` | panel button, coordinator, timers, settings glue |
+| `prefs.js` | Adw preferences window (Location, Display, Data, Preview) |
+| `moon.js` | lunar phase calculation and rendering |
 | `tools/preview.mjs` | renders every scene to PNG outside the shell (`gjs -m tools/preview.mjs`) |
+
+For architecture diagrams and contributor workflows, see
+[docs/onboarding.md](docs/onboarding.md),
+[docs/air-quality.md](docs/air-quality.md), and
+[CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Editing the code? Restart the shell session
 
-GNOME Shell 50 caches an extension's ES modules inside the long-lived
+GNOME Shell (45–51) caches an extension's ES modules inside the long-lived
 `gnome-shell` process. `gnome-extensions disable/enable` (and even the
 Extensions app's toggle) re-run `enable()` on the **already-imported** module
 objects -- they do **not** re-read `weather.js`, `menu.js`, etc. from disk. So
 after editing any file, **log out and back in** (Wayland can't Alt-F2 restart).
 The prefs window is exempt: it runs in a fresh process each time you open it.
 
-The `Weatherglass v...` line in `journalctl --user -o cat` tells you which
-build the running shell actually loaded.
+The `Weatherglass enabled from ...` line in `journalctl --user -o cat`
+confirms which path the running shell actually loaded.
 
 ## Scenes & how they map to real weather
 
@@ -264,8 +310,8 @@ return in the same request -- no extra calls:
 |---|---|---|
 | sun / moon / partly / cloud | 0-3 | -- |
 | fog | 45, 48 | **visibility < 1 km** when not precipitating (codes often lag) |
-| wind | -- (no dedicated code) | wind speed >= threshold, clear/overcast sky |
-| rain | 51-65, 80-82 | -- |
+| wind | -- (no dedicated code) | wind speed >= threshold (default 30 km/h; 0 disables), clear/cloudy/foggy sky |
+| rain | 51-55, 61-65, 80-82 | -- |
 | sleet | 56, 57, 66, 67 (freezing rain/drizzle) | -- |
 | snow | 71-77, 85, 86 | -- |
 | storm | 95 (thunderstorm) | **CAPE >= 1200 J/kg** with liquid precip (embedded convection) |
@@ -277,17 +323,51 @@ was mostly lumped into plain rain, and freezing rain (56-67) is winter-only.
 `visibility` and `cape` catch those events reliably and cost nothing extra, so
 the thunderstorm, hail, and fog animations actually appear at the right times.
 
-Previews: **prefs -> Preview** plays any scene on the panel icon for ~12 s
-(via the transient `preview-scene` setting) -- useful for scenes your local
+Previews: **Preferences -> Preview** loops any of the 11 scenes right inside
+the preferences window -- showing both a live **Panel preview** and **Menu
+backdrop preview** (reflecting your current backdrop style and ground scene)
+for ~12 s without altering your real panel -- useful for scenes your local
 sky rarely shows.
+
+## Air quality
+
+Air quality is **optional and off by default**. To turn it on, open
+**Preferences -> Data -> Air quality**
+(`gnome-extensions prefs weatherglass@vijaybala.dev`), choose a provider,
+paste your own free personal API key, and press **Enter** (or click
+**Save and test**):
+
+- **AirNow (US EPA)** -- official US EPA AQI covering the US and parts of
+  Canada and Mexico. Request a free key at
+  https://docs.airnowapi.org/account/request/ (the key arrives by email).
+- **OpenAQ (worldwide)** -- open data from monitoring stations worldwide;
+  Weatherglass estimates the US EPA AQI locally on your machine from the
+  latest reading. Create a free account and key at
+  https://explore.openaq.org/register.
+
+Each provider keeps its own key in your GNOME keyring independently, so
+switching providers does not delete the other key. When a reading is
+available, today's card shows a collapsed air quality row at the bottom of
+the advisory stack (opening it reveals EPA health guidance, the 6-step
+scale, per-pollutant breakdown and source attribution; selecting a future
+day hides the row). Air quality is independent of your weather provider and
+never blocks or delays weather forecasts. See
+[docs/air-quality.md](docs/air-quality.md) for the architecture and data
+contracts.
 
 ## Privacy
 
 No accounts, no tracking, no analytics. Weather requests go straight from
-your machine to the chosen provider's public API (api.open-meteo.com,
-api.met.no, or api.weather.gov). With *Detect location automatically*,
-IP detection sends your public IP to the geolocation endpoint (that is
-how the lookup works); pick a city in prefs if you'd rather not. The
+your machine to the chosen provider's public API (`api.open-meteo.com`,
+`api.met.no`, or `api.weather.gov`), and city search in preferences queries
+`geocoding-api.open-meteo.com`. Official weather advisories are fetched
+directly from the responsible keyless public services for your location
+(NOAA NWS `api.weather.gov`, MET Norway `api.met.no`, Environment Canada
+`geo.weather.gc.ca`, or MeteoAlarm `feeds.meteoalarm.org`).
+
+With *Detect location automatically*, IP detection sends your public IP to
+the geolocation endpoint (`ipinfo.io`, with `ipapi.co` as fallback -- that
+is how the lookup works); pick a city in prefs if you'd rather not. The
 preferred GeoClue path uses GNOME's own location service, which you
 control from system settings: while automatic detection is on, the
 extension registers a hidden (NoDisplay) "Weatherglass" app entry in
@@ -298,9 +378,20 @@ system location prompt never appears, the GeoClue attempt is time-boxed
 to a few seconds and detection falls back to the IP lookup on its own.
 To label a GeoClue fix with a
 city name, the fix's coordinates (not your IP) go to BigDataCloud's
-free reverse-geocode endpoint; if it declines, the menu simply says
-"My location".
-No forecasts are cached on disk; settings and preferences stay local.
+free reverse-geocode endpoint (`api.bigdatacloud.net`); if it declines,
+the menu simply says "My location".
+
+**Air quality:** optional and off by default. While the air quality provider
+is set to **Off**, Weatherglass makes no air quality requests and never
+touches your keyring. If you enable air quality, Weatherglass sends only
+your location's coordinates (rounded to four decimal places) and your own
+API key straight from your machine over HTTPS to the provider you chose --
+`www.airnowapi.org` (US EPA AirNow) or `api.openaq.org` (OpenAQ v3). Your
+API key is stored only in your GNOME keyring via `libsecret`, never in
+GSettings, config files, or logs.
+
+No forecasts or air quality readings are cached on disk; settings and
+preferences stay local.
 
 ## Contact
 
