@@ -1,0 +1,7 @@
+{
+  "correlationId": "00000000-0000-0000-0000-000000000500",
+  "title": "Unexpected Problem",
+  "type": "https://api.weather.gov/problems/UnexpectedProblem",
+  "status": 500,
+  "detail": "An unexpected problem has occurred."
+}

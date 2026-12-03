@@ -1,164 +1,411 @@
-// addcity.js — geocoder-powered "add city" dialog plus a manual lat/lon
-// escape hatch (mirrors the extension prefs' search + manual entry rows).
+// addcity.js — Geocoder-powered Add City dialog plus manual lat/lon coordinates
+// (PRD screen 3, design-spec.md §2.4, AC-2). Valid for libadwaita 1.9+: uses
+// add_suffix() clear button and Adw.Spinner, 350 ms clock.setTimeout debounce,
+// duplicate coordinate guard, and submit-only coordinate validation.
 
-import GLib from 'gi://GLib?version=2.0';
 import GObject from 'gi://GObject?version=2.0';
 import Gtk from 'gi://Gtk?version=4.0';
+import Pango from 'gi://Pango?version=1.0';
 import Adw from 'gi://Adw?version=1';
-import { geocode, locationLabel } from './weather.js';
+import { clock } from './clock.js';
+import { geocode, locationLabel } from './geocode.js';
+import { _, ngettext, pgettext, fmt } from './i18n.js';
+import { cityKey } from './store.js';
 
-const IDLE_HINT = 'Type at least two letters — try “Berlin”, “Bengaluru”, or “Provence”.';
+const SEARCH_DEBOUNCE_MS = 350;
+
+function parseStrictCoord(raw) {
+    const cleaned = String(raw ?? '')
+        .trim()
+        .replace(/\u2212/g, '-')
+        .replace(',', '.');
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned)) return NaN;
+    const num = Number(cleaned);
+    return Number.isFinite(num) ? num : NaN;
+}
+
+function defaultCoordName(lat, lon) {
+    const ns = lat >= 0 ? pgettext('compass', 'N') : pgettext('compass', 'S');
+    const ew = lon >= 0 ? pgettext('compass', 'E') : pgettext('compass', 'W');
+    return `${Math.abs(lat).toFixed(2)}°${ns} ${Math.abs(lon).toFixed(2)}°${ew}`;
+}
 
 export const AddCityDialog = GObject.registerClass({ gTypeName: 'WAddCityDialog' },
 class AddCityDialog extends Adw.Dialog {
+    #bus;
     #onPick;
-    #entry; #results; #hint; #spinner; #debounce = 0;
-    #latEntry; #lonEntry; #nameEntry; #manualAddBtn;
+    #entry;
+    #clearBtn;
+    #spinner;
+    #hint;
+    #results;
+    #manual;
+    #nameEntry;
+    #latEntry;
+    #lonEntry;
+    #coordError;
+    #manualAddBtn;
+    #debounce = 0;
     #searchToken = 0;
+    #closed = false;
 
-    constructor(onPick) {
-        super({ title: 'Add a City or Region', content_width: 380, content_height: 460 });
-        this.#onPick = onPick;
+    constructor(busOrOnPick, maybeOnPick = null) {
+        super({
+            title: _('Add a City or Region'),
+            content_width: 380,
+            content_height: 460,
+        });
+        if (typeof busOrOnPick === 'function' && maybeOnPick === null) {
+            this.#bus = null;
+            this.#onPick = busOrOnPick;
+        } else {
+            this.#bus = busOrOnPick ?? null;
+            this.#onPick = maybeOnPick;
+        }
 
-        const root = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL });
+        const toolbarView = new Adw.ToolbarView();
+        const header = new Adw.HeaderBar();
+        toolbarView.add_top_bar(header);
 
-        const toolbar = new Adw.HeaderBar();
-        toolbar.pack_start(new Gtk.Button({
-            icon_name: 'window-close-symbolic',
-            action_name: 'dialog.close',
-        }));
-        root.append(toolbar);
+        const scroller = new Gtk.ScrolledWindow({
+            hscrollbar_policy: Gtk.PolicyType.NEVER,
+            vscrollbar_policy: Gtk.PolicyType.AUTOMATIC,
+            vexpand: true,
+            hexpand: true,
+        });
 
         const clamp = new Adw.Clamp({
             maximum_size: 460,
-            margin_top: 8, margin_bottom: 8,
-            margin_start: 12, margin_end: 12,
+            tightening_threshold: 320,
+            margin_top: 12,
+            margin_bottom: 16,
+            margin_start: 12,
+            margin_end: 12,
         });
-        const box = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL, spacing: 8 });
+        const box = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            spacing: 12,
+        });
 
-        // search row with inline spinner
-        const searchOverlay = new Gtk.Overlay();
-        this.#entry = new Adw.EntryRow({ title: 'Search cities or regions', show_clear_icon: true });
-        searchOverlay.set_child(this.#entry);
-        this.#spinner = new Gtk.Spinner({
+        // Search row inside boxed-list with flat suffix clear button + Adw.Spinner
+        const searchList = new Gtk.ListBox({
+            css_classes: ['boxed-list'],
+            selection_mode: Gtk.SelectionMode.NONE,
+        });
+        this.#entry = new Adw.EntryRow({
+            title: _('Search cities or regions'),
+        });
+        this.#spinner = new Adw.Spinner({
             valign: Gtk.Align.CENTER,
-            halign: Gtk.Align.END,
-            margin_end: 10,
             visible: false,
         });
-        searchOverlay.add_overlay(this.#spinner);
-        searchOverlay.set_measure_child(this.#entry, true);
-        box.append(searchOverlay);
+        this.#clearBtn = new Gtk.Button({
+            icon_name: 'edit-clear-symbolic',
+            css_classes: ['flat', 'addcity-clear'],
+            valign: Gtk.Align.CENTER,
+            tooltip_text: _('Clear search'),
+            visible: false,
+        });
+        this.#clearBtn.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            [_('Clear search')]);
+        this.#entry.add_suffix(this.#spinner);
+        this.#entry.add_suffix(this.#clearBtn);
+        searchList.append(this.#entry);
+        box.append(searchList);
 
         this.#hint = new Gtk.Label({
-            label: IDLE_HINT,
+            label: this.#idleHintText(),
             css_classes: ['dim-label', 'caption'],
             wrap: true,
+            wrap_mode: Pango.WrapMode.WORD_CHAR,
             xalign: 0,
         });
         box.append(this.#hint);
 
-        this.#results = new Gtk.ListBox({ vexpand: true });
-        this.#results.add_css_class('boxed-list');
-        const scroller = new Gtk.ScrolledWindow({ vexpand: true });
-        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC);
-        scroller.set_child(this.#results);
-        box.append(scroller);
+        this.#results = new Gtk.ListBox({
+            css_classes: ['boxed-list'],
+            selection_mode: Gtk.SelectionMode.NONE,
+            visible: false,
+        });
+        box.append(this.#results);
 
-        // manual coordinates
-        const manual = new Adw.ExpanderRow({ title: 'Add by coordinates' });
-        this.#nameEntry = new Adw.EntryRow({ title: 'Name (optional)' });
-        this.#latEntry = new Adw.EntryRow({ title: 'Latitude (-90 … 90)' });
-        this.#lonEntry = new Adw.EntryRow({ title: 'Longitude (-180 … 180)' });
+        // Manual coordinates expander inside a boxed-list
+        const manualList = new Gtk.ListBox({
+            css_classes: ['boxed-list'],
+            selection_mode: Gtk.SelectionMode.NONE,
+        });
+        this.#manual = new Adw.ExpanderRow({
+            title: _('Add by coordinates'),
+            subtitle: _("For places the search can't find"),
+        });
+        this.#nameEntry = new Adw.EntryRow({ title: _('Name (optional)') });
+        this.#latEntry = new Adw.EntryRow({ title: _('Latitude (−90 … 90)') });
+        this.#lonEntry = new Adw.EntryRow({ title: _('Longitude (−180 … 180)') });
         for (const r of [this.#nameEntry, this.#latEntry, this.#lonEntry])
-            manual.add_row(r);
-        this.#manualAddBtn = new Gtk.Button({ label: 'Add this point', margin_top: 6 });
-        this.#manualAddBtn.add_css_class('suggested-action');
-        const btnWrap = new Gtk.Box({ margin_start: 12 });
-        btnWrap.append(this.#manualAddBtn);
-        manual.add_row(btnWrap);
-        box.append(manual);
+            this.#manual.add_row(r);
+
+        const footerBox = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            spacing: 8,
+            margin_top: 10,
+            margin_bottom: 12,
+            margin_start: 12,
+            margin_end: 12,
+        });
+        this.#coordError = new Gtk.Label({
+            label: _('Enter valid latitude (−90…90) and longitude (−180…180).'),
+            css_classes: ['error', 'caption'],
+            wrap: true,
+            wrap_mode: Pango.WrapMode.WORD_CHAR,
+            xalign: 0,
+            visible: false,
+            accessible_role: Gtk.AccessibleRole.ALERT,
+        });
+        footerBox.append(this.#coordError);
+
+        this.#manualAddBtn = new Gtk.Button({
+            label: _('Add this point'),
+            css_classes: ['suggested-action', 'addcity-submit'],
+            halign: Gtk.Align.START,
+        });
+        footerBox.append(this.#manualAddBtn);
+
+        const footerRow = new Gtk.ListBoxRow({
+            activatable: false,
+            selectable: false,
+            child: footerBox,
+        });
+        this.#manual.add_row(footerRow);
+        manualList.append(this.#manual);
+        box.append(manualList);
 
         clamp.set_child(box);
-        root.append(clamp);
-        this.set_child(root);
+        scroller.set_child(clamp);
+        toolbarView.set_content(scroller);
+        this.set_child(toolbarView);
+        this.set_focus(this.#entry);
 
-        this.#entry.connect('changed', () => this.#scheduleSearch());
-        this.#entry.connect('activated', () => this.#runSearch());
-        this.#manualAddBtn.connect('clicked', () => this.#addManual());
-        this.#results.connect('row-activated', (_l, row) => {
-            if (row.result) this.#pick(row.result);
+        // Signals
+        this.#entry.connect('changed', () => {
+            const raw = this.#entry.get_text();
+            this.#clearBtn.visible = raw.length > 0;
+            this.#scheduleSearch();
         });
+        this.#entry.connect('entry-activated', () => this.#runSearch());
+        this.#clearBtn.connect('clicked', () => this.#clearSearch());
+        this.#manualAddBtn.connect('clicked', () => this.#addManual());
+        this.#latEntry.connect('entry-activated', () => this.#addManual());
+        this.#lonEntry.connect('entry-activated', () => this.#addManual());
+        this.#nameEntry.connect('entry-activated', () => this.#addManual());
+
+        this.connect('closed', () => this.#cleanup());
+        this.connect('unmap', () => this.#cancelDebounce());
+    }
+
+    // Public handles for focused behavioral T1 tests
+    get searchEntry() { return this.#entry; }
+    get clearButton() { return this.#clearBtn; }
+    get spinner() { return this.#spinner; }
+    get hintLabel() { return this.#hint; }
+    get resultsList() { return this.#results; }
+    get manualExpander() { return this.#manual; }
+    get nameEntry() { return this.#nameEntry; }
+    get latEntry() { return this.#latEntry; }
+    get lonEntry() { return this.#lonEntry; }
+    get coordErrorLabel() { return this.#coordError; }
+    get manualAddButton() { return this.#manualAddBtn; }
+
+    #idleHintText() {
+        return _('Type at least two letters — try “Berlin”, “Bengaluru”, or “Provence”.');
+    }
+
+    #cancelDebounce() {
+        if (this.#debounce) {
+            clock.clearTimeout(this.#debounce);
+            this.#debounce = 0;
+        }
+    }
+
+    #cleanup() {
+        this.#closed = true;
+        this.#cancelDebounce();
+        this.#searchToken++;
+        this.#spinner.visible = false;
+    }
+
+    #clearResults() {
+        let child = this.#results.get_first_child();
+        while (child) {
+            const next = child.get_next_sibling();
+            this.#results.remove(child);
+            child = next;
+        }
+        this.#results.visible = false;
+    }
+
+    #clearSearch() {
+        this.#cancelDebounce();
+        this.#searchToken++;
+        this.#entry.set_text('');
+        this.#clearBtn.visible = false;
+        this.#spinner.visible = false;
+        this.#clearResults();
+        this.#hint.label = this.#idleHintText();
+        this.#entry.grab_focus();
     }
 
     #scheduleSearch() {
-        if (this.#debounce) GLib.Source.remove(this.#debounce);
-        this.#debounce = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 350, () => {
+        this.#cancelDebounce();
+        const text = this.#entry.get_text().trim();
+        if (text.length < 2) {
+            this.#searchToken++;
+            this.#clearResults();
+            this.#spinner.visible = false;
+            this.#hint.label = this.#idleHintText();
+            return;
+        }
+        this.#debounce = clock.setTimeout(SEARCH_DEBOUNCE_MS, () => {
             this.#debounce = 0;
             this.#runSearch();
-            return GLib.SOURCE_REMOVE;
         });
     }
 
+    #isSavedCoord(lat, lon) {
+        const cfg = this.#bus?.config;
+        if (!cfg) return false;
+        const key = cityKey(lat, lon);
+        if (!key) return false;
+        if (typeof cfg.findCityByCoords === 'function')
+            return Boolean(cfg.findCityByCoords(lat, lon));
+        return Array.isArray(cfg.cities)
+            && cfg.cities.some(c => cityKey(c.latitude, c.longitude) === key);
+    }
+
     async #runSearch() {
+        this.#cancelDebounce();
+        if (this.#closed) return;
+
         const text = this.#entry.get_text().trim();
-        if (this.#debounce) {
-            GLib.Source.remove(this.#debounce);
-            this.#debounce = 0;
-        }
         const token = ++this.#searchToken;
-        while (this.#results.get_first_child())
-            this.#results.remove(this.#results.get_first_child());
+        this.#clearResults();
 
         if (text.length < 2) {
-            this.#hint.label = IDLE_HINT;
+            this.#hint.label = this.#idleHintText();
             this.#spinner.visible = false;
             return;
         }
+
         this.#spinner.visible = true;
-        this.#hint.label = `Searching for “${text}”…`;
+        this.#hint.label = fmt(_('Searching for “{query}”…'), { query: text });
+
         try {
             const hits = await geocode(text);
-            if (token !== this.#searchToken) return; // a newer query won
-            this.#hint.label = hits.length
-                ? `${hits.length} match${hits.length > 1 ? 'es' : ''} — pick one:`
-                : 'No matches. Try another spelling, or add coordinates below.';
+            if (this.#closed || token !== this.#searchToken) return;
+
+            if (!hits.length) {
+                this.#hint.label = _('No matches. Try another spelling, or add coordinates below.');
+                return;
+            }
+
+            this.#hint.label = fmt(
+                ngettext('{n} match — pick one:', '{n} matches — pick one:', hits.length),
+                { n: hits.length });
+
             for (const r of hits) {
-                const row = new Adw.ActionRow({
-                    title: r.countryCode ? `${r.name} · ${r.countryCode}` : r.name,
-                });
-                row.subtitle = [
+                const already = this.#isSavedCoord(r.latitude, r.longitude);
+                const title = r.countryCode ? `${r.name} · ${r.countryCode}` : r.name;
+                const subtitle = [
                     locationLabel(r),
                     `${r.latitude.toFixed(2)}, ${r.longitude.toFixed(2)}`,
                 ].filter(Boolean).join(' · ');
+
+                const row = new Adw.ActionRow({
+                    title,
+                    subtitle,
+                    use_markup: false,
+                    title_lines: 0,
+                    subtitle_lines: 0,
+                });
                 row.result = r;
+
+                if (already) {
+                    row.set_sensitive(false);
+                    row.set_activatable(false);
+                    const pill = new Gtk.Box({
+                        orientation: Gtk.Orientation.HORIZONTAL,
+                        spacing: 4,
+                        valign: Gtk.Align.CENTER,
+                        css_classes: ['added-pill'],
+                    });
+                    pill.append(new Gtk.Image({
+                        icon_name: 'object-select-symbolic',
+                        pixel_size: 12,
+                    }));
+                    pill.append(new Gtk.Label({ label: _('Added') }));
+                    row.add_suffix(pill);
+                    row.update_property(
+                        [Gtk.AccessibleProperty.DESCRIPTION],
+                        [_('Already in your list')]);
+                } else {
+                    row.set_activatable(true);
+                    row.add_suffix(new Gtk.Image({
+                        icon_name: 'list-add-symbolic',
+                        valign: Gtk.Align.CENTER,
+                    }));
+                    row.connect('activated', () => this.#pick(r));
+                }
+
                 this.#results.append(row);
             }
+            this.#results.visible = true;
         } catch (e) {
-            if (token === this.#searchToken)
-                this.#hint.label = `Search failed: ${e.message}`;
+            if (this.#closed || token !== this.#searchToken) return;
+            const reason = e?.userMessage || e?.message || _('Could not reach geocoding service');
+            this.#hint.label = fmt(_('Search failed: {reason}'), { reason });
         } finally {
-            if (token === this.#searchToken) this.#spinner.visible = false;
+            if (!this.#closed && token === this.#searchToken)
+                this.#spinner.visible = false;
         }
     }
 
     #addManual() {
-        const lat = parseFloat(this.#latEntry.get_text().replace(',', '.'));
-        const lon = parseFloat(this.#lonEntry.get_text().replace(',', '.'));
-        if (!Number.isFinite(lat) || lat < -90 || lat > 90
-            || !Number.isFinite(lon) || lon < -180 || lon > 180) {
-            this.#hint.label = 'Enter valid latitude (-90…90) and longitude (-180…180).';
+        const lat = parseStrictCoord(this.#latEntry.get_text());
+        const lon = parseStrictCoord(this.#lonEntry.get_text());
+        const latValid = Number.isFinite(lat) && lat >= -90 && lat <= 90;
+        const lonValid = Number.isFinite(lon) && lon >= -180 && lon <= 180;
+
+        if (latValid) this.#latEntry.remove_css_class('error');
+        else this.#latEntry.add_css_class('error');
+
+        if (lonValid) this.#lonEntry.remove_css_class('error');
+        else this.#lonEntry.add_css_class('error');
+
+        if (!latValid || !lonValid) {
+            this.#coordError.visible = true;
+            (!latValid ? this.#latEntry : this.#lonEntry).grab_focus();
             return;
         }
-        const name = this.#nameEntry.get_text().trim()
-            || `${Math.abs(lat).toFixed(2)}°${lat >= 0 ? 'N' : 'S'} ${Math.abs(lon).toFixed(2)}°${lon >= 0 ? 'E' : 'W'}`;
+
+        this.#coordError.visible = false;
+        const safeLat = lat || 0;
+        const safeLon = lon || 0;
+        const name = this.#nameEntry.get_text().trim() || defaultCoordName(safeLat, safeLon);
         this.#pick({
-            name, admin1: '', country: '', countryCode: '', latitude: lat, longitude: lon,
+            name,
+            admin1: '',
+            country: '',
+            countryCode: '',
+            latitude: safeLat,
+            longitude: safeLon,
+            timezone: '',
         });
     }
 
     #pick(result) {
-        this.#onPick(result);
-        this.dismiss();
+        if (this.#closed) return;
+        this.#cleanup();
+        this.#onPick?.(result);
+        this.close();
     }
 });

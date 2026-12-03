@@ -1,6 +1,8 @@
-// window.js — AdwApplicationWindow with a city sidebar (split view):
-// per-city rows (glyph · name · local clock · temperature); Organize
-// Cities owns move/remove, header menu owns units / refresh / motion.
+// window.js — AdwApplicationWindow shell: whole-window sky backdrop,
+// Adw.ToastOverlay around Adw.NavigationSplitView, responsive breakpoints
+// (600sp collapsed push navigation + 1100px medium tier), glass nav/close
+// plates, lazy CityPage construction, startup milestone marks, empty state
+// with Undo gating, geometry restore/clamping/persistence, and shell actions.
 
 import GLib from 'gi://GLib?version=2.0';
 import Gio from 'gi://Gio?version=2.0';
@@ -9,490 +11,663 @@ import Gdk from 'gi://Gdk?version=4.0';
 import Gtk from 'gi://Gtk?version=4.0';
 import Adw from 'gi://Adw?version=1';
 import { CityPage } from './citypage.js';
+import { SidebarView } from './sidebar.js';
 import { AddCityDialog } from './addcity.js';
-import { makeWeatherIcon, makeSkyBackdrop } from './glyph.js';
-import { fmtTemp, cityWallMs, fmtClock, sceneFor, brandTexture } from './weather.js';
+import { buildShortcutsDialog, showAbout } from './shortcuts.js';
+import { presentPreferences } from './prefs.js';
+import {
+    makeWeatherIcon, makeSkyBackdrop, uiMotionEnabled, skyMotionEnabled,
+} from './glyph.js';
+import { sampleSky } from './sky.js';
+import { judgeInk, applyInk } from './ink.js';
+import { SOLID_SCRIM_DARK, SOLID_SCRIM_LIGHT } from './tokens.js';
+import { MY_LOCATION_ID } from './location.js';
+import { mark } from './startup.js';
+import { clock } from './clock.js';
+import { _, fmt } from './i18n.js';
 
-const CityRow = GObject.registerClass({ gTypeName: 'WCityRow' },
-class CityRow extends Gtk.ListBoxRow {
-    city;
+const MIN_WIDTH = 360;
+const MIN_HEIGHT = 480;
+const DEFAULT_WIDTH = 1040;
+const DEFAULT_HEIGHT = 740;
+const SIDEBAR_MIN_WIDTH = 220;
+const SIDEBAR_ORGANIZE_MIN_WIDTH = 296;
+const SIDEBAR_MAX_WIDTH = 296;
+const GEOM_SAVE_DEBOUNCE_MS = 300;
 
-    #bus;
-    #organize;
-    #glyphState = { scene: 'partly', night: false };
-    #nameLabel; #tempLabel; #timeLabel; #revealer;
-    #handleLabel; #removePill;
-    #dragInert = true;
-    #dragLastY = 0;
-    #ticker = 0;
-
-    constructor(bus, city, organize = null) {
-        super();
-        this.city = city;
-        this.#bus = bus;
-        this.#organize = organize;
-
-        const outer = new Gtk.Box({ orientation: Gtk.Orientation.VERTICAL });
-
-        const row = new Gtk.Box({
-            orientation: Gtk.Orientation.HORIZONTAL,
-            spacing: 10,
-            margin_top: 6, margin_bottom: 6,
-            margin_start: 8, margin_end: 12,
-        });
-
-        // Organize mode only: the grip says "drag from anywhere on the
-        // row"; it stays dead to the pointer so the row gesture owns it.
-        this.#handleLabel = new Gtk.Label({
-            label: '‖',
-            valign: Gtk.Align.CENTER,
-            css_classes: ['city-organize-handle'],
-            can_target: false,
-            visible: false,
-        });
-        row.append(this.#handleLabel);
-
-        const glyph = makeWeatherIcon(26, () => this.#glyphState,
-            () => bus.config.animate);
-        row.append(glyph);
-
-        const text = new Gtk.Box({
-            orientation: Gtk.Orientation.VERTICAL,
-            valign: Gtk.Align.CENTER,
-            hexpand: true,
-        });
-        this.#nameLabel = new Gtk.Label({ label: city.name, xalign: 0 });
-        this.#nameLabel.set_ellipsize(3);
-        this.#nameLabel.set_can_target(false);
-        text.append(this.#nameLabel);
-        const subtitle = [city.admin1, city.countryCode].filter(Boolean).join(' · ');
-        if (subtitle) {
-            const sub = new Gtk.Label({ label: subtitle, xalign: 0, css_classes: ['dim-label', 'caption'] });
-            sub.set_ellipsize(3);
-            sub.set_can_target(false);
-            text.append(sub);
-        }
-        row.append(text);
-
-        const trailing = new Gtk.Box({
-            orientation: Gtk.Orientation.VERTICAL,
-            valign: Gtk.Align.CENTER,
-        });
-        this.#tempLabel = new Gtk.Label({ label: '', css_classes: ['city-temp'] });
-        this.#timeLabel = new Gtk.Label({ label: '', css_classes: ['dim-label', 'caption'] });
-        this.#tempLabel.set_can_target(false);
-        this.#timeLabel.set_can_target(false);
-        trailing.append(this.#tempLabel);
-        trailing.append(this.#timeLabel);
-        row.append(trailing);
-
-        const trashImage = new Gtk.Image({ icon_name: 'user-trash-symbolic' });
-        trashImage.set_pixel_size(16);
-        this.#removePill = new Gtk.Button({
-            child: trashImage,
-            valign: Gtk.Align.CENTER,
-            tooltip_text: `Remove ${city.name}`,
-            css_classes: ['city-remove-pill'],
-            visible: false,
-        });
-        try {
-            this.#removePill.set_cursor(Gdk.Cursor.new_from_name('pointer', null));
-        } catch { /* themed cursors are polish */ }
-        this.#removePill.connect('clicked', () =>
-            this.#revealer.set_reveal_child(true));
-        row.append(this.#removePill);
-
-        outer.append(row);
-
-        // inline confirm-before-delete
-        this.#revealer = new Gtk.Revealer({
-            transition_type: Gtk.RevealerTransitionType.SLIDE_DOWN,
-        });
-        const confirmBox = new Gtk.Box({
-            orientation: Gtk.Orientation.HORIZONTAL,
-            spacing: 8,
-            margin_start: 12, margin_end: 12, margin_bottom: 8,
-        });
-        const del = new Gtk.Button({ label: 'Confirm Remove', hexpand: true });
-        del.add_css_class('destructive-action');
-        del.connect('clicked', () => bus.emit('remove-city', city.id));
-        const cancel = new Gtk.Button({ label: 'Keep' });
-        cancel.connect('clicked', () => this.#revealer.set_reveal_child(false));
-        confirmBox.append(del);
-        confirmBox.append(cancel);
-        this.#revealer.set_child(confirmBox);
-        outer.append(this.#revealer);
-
-        this.set_child(outer);
-
-        // One client-side vertical drag, claimed only in Organize mode.
-        // Like TickerGlass, avoid GtkDragSource: the row tree is never
-        // reparented under the live grab; a data-level move lands on release.
-        const drag = new Gtk.GestureDrag();
-        drag.connect('drag-begin', (_g, _x, _y, seq) => {
-            this.#dragLastY = 0;
-            this.#dragInert = !this.#organize?.isEnabled();
-            if (this.#dragInert) return;
-            const sequence = seq ?? drag.get_last_updated_sequence();
-            if (sequence)
-                drag.set_sequence_state(sequence, Gtk.EventSequenceState.CLAIMED);
-            this.#organize.begin(this);
-        });
-        drag.connect('drag-update', (_g, _x, y) => {
-            if (this.#dragInert) return;
-            this.#dragLastY = y;
-            this.#organize.update(this, y);
-        });
-        drag.connect('drag-end', (_g, _x, y) => {
-            if (this.#dragInert) return;
-            this.#dragInert = true;
-            this.#organize.end(this, y ?? this.#dragLastY);
-        });
-        this.add_controller(drag);
-
-        const motion = new Gtk.EventControllerMotion();
-        motion.connect('enter', () => {
-            try {
-                if (this.#organize?.isEnabled())
-                    this.set_cursor(Gdk.Cursor.new_from_name('all-scroll', null));
-            } catch { /* cursor is polish, not function */ }
-        });
-        motion.connect('leave', () => {
-            try { this.set_cursor(null); } catch { /* ditto */ }
-        });
-        this.add_controller(motion);
-
-        bus.on('forecast-updated', (id, data) => {
-            if (id !== city.id) return;
-            this.#hydrate(data);
-        });
-        bus.on('units-changed', () => this.#relabel());
-        bus.on('locale-props', () => this.#refreshTime());
-        bus.on('config-changed', kind => { if (kind === 'animate') glyph.queue_draw(); });
-
-        const cached = bus.forecasts?.getState(city.id);
-        if (cached?.data) this.#hydrate(cached.data);
-    }
-
-    setOrganizeMode(on) {
-        this.#handleLabel.set_visible(on);
-        this.#removePill.set_visible(on);
-        if (!on) {
-            this.#revealer.set_reveal_child(false);
-            this.setDragging(false);
-        }
-        try {
-            this.set_cursor(on
-                ? Gdk.Cursor.new_from_name('all-scroll', null)
-                : null);
-        } catch { /* cursor is polish */ }
-    }
-
-    setDragging(on) {
-        this.set_opacity(on ? 0.35 : 1);
-    }
-
-    dragLabel() {
-        const temp = this.#tempLabel.label;
-        return temp ? `${this.city.name}  ${temp}` : this.city.name;
-    }
-
-    #hydrate(data) {
-        const s = sceneFor(data.current.code, data.current.isDay);
-        this.#glyphState = { scene: s.scene, night: s.night, variant: s.variant ?? null };
-        this.#relabel();
-    }
-
-    #relabel() {
-        const state = this.#bus.forecasts?.getState(this.city.id);
-        if (state?.data)
-            this.#tempLabel.label = fmtTemp(state.data.current.temp, this.#bus.config.units);
-        this.#refreshTime();
-    }
-
-    #refreshTime() {
-        const state = this.#bus.forecasts?.getState(this.city.id);
-        this.#timeLabel.label = state?.data
-            ? fmtClock(cityWallMs(state.data), this.#bus.locale.h12)
-            : '';
-    }
-
-    vfunc_map() {
-        super.vfunc_map();
-        if (!this.#ticker) {
-            this.#ticker = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 20, () => {
-                this.#refreshTime();
-                return GLib.SOURCE_CONTINUE;
-            });
-            this.#refreshTime();
-        }
-    }
-
-    vfunc_unmap() {
-        if (this.#ticker) {
-            GLib.Source.remove(this.#ticker);
-            this.#ticker = 0;
-        }
-        super.vfunc_unmap();
-    }
+const EMPTY_SKY_VIEW = Object.freeze({
+    scene: 'sun', night: false, phase: 0.62, glow: 0, solar: null,
 });
+
+function monitorBounds(surface = null) {
+    try {
+        const display = Gdk.Display.get_default();
+        if (!display) return null;
+        let mon = null;
+        if (surface && typeof display.get_monitor_at_surface === 'function')
+            mon = display.get_monitor_at_surface(surface);
+        if (!mon && typeof display.get_monitors === 'function') {
+            const list = display.get_monitors();
+            if (list && list.get_n_items() > 0)
+                mon = list.get_item(0);
+        }
+        const geo = mon?.get_geometry?.();
+        if (geo && geo.width > 0 && geo.height > 0)
+            return { width: geo.width, height: geo.height };
+    } catch { /* headless fallback */ }
+    return null;
+}
+
+function clampGeometryToMonitor(saved, surface = null) {
+    let width = Math.max(MIN_WIDTH, Math.round(saved?.width ?? DEFAULT_WIDTH));
+    let height = Math.max(MIN_HEIGHT, Math.round(saved?.height ?? DEFAULT_HEIGHT));
+    const mon = monitorBounds(surface);
+    if (mon) {
+        if (mon.width >= MIN_WIDTH)
+            width = Math.min(width, mon.width);
+        if (mon.height >= MIN_HEIGHT)
+            height = Math.min(height, mon.height);
+    }
+    return {
+        width,
+        height,
+        maximized: Boolean(saved?.maximized),
+    };
+}
 
 export const MainWindow = GObject.registerClass({ gTypeName: 'WMainWindow' },
 class MainWindow extends Adw.ApplicationWindow {
     #bus;
-    #sidebarList; #contentStack; #navPage; #emptyNavPage; #split;
+    #appMenuModel;
+    #sidebar;
+    #contentStack;
+    #contentOverlay;
+    #navPage;
+    #emptyPage;
+    #emptyCopyBox;
+    #emptyPrivacyBox;
+    #locatingPage;
+    #locatingSpinner;
+    #locatingLabel;
+    #blankPage;
+    #shellStack;
+    #split;
+    #toastOverlay;
     #windowSky;
-    #listOverlay; #dropBar; #ghost; #ghostLabel; #appMenuButton;
-    #organizeAction = null;
-    #organizeMode = false;
-    #dragState = null;
-    #rows = new Map();
+    #closeButton;
+    #backPlate;
+    #plateMenu;
+    #plateMenuMounted = false;
+    #mediumBp;
+    #narrowBp;
     #pages = new Map();
-    #suspendSelectionSignal = false;
+    #toasts = new Map();
+    #unitsAct = null;
+    #backAct = null;
+    #windowMappedMarked = false;
+    #firstContentMarked = false;
+    #frameClock = null;
+    #afterPaintId = 0;
+    #frameClockRetryId = 0;
+    #lazyIdleId = 0;
+    #geomSaveTimer = 0;
+    #lastNormalWidth = DEFAULT_WIDTH;
+    #lastNormalHeight = DEFAULT_HEIGHT;
+    #unsubs = [];
+    #styleManager = null;
+    #styleDarkId = 0;
+    #gtkSettings = null;
+    #decoLayoutId = 0;
+    #disposed = false;
 
     constructor(app) {
-        super({ application: app, default_width: 1040, default_height: 740 });
+        const initGeom = clampGeometryToMonitor(app?.bus?.config?.window);
+        super({
+            application: app,
+            default_width: initGeom.width,
+            default_height: initGeom.height,
+        });
         this.#bus = app.bus;
+        this.#lastNormalWidth = initGeom.width;
+        this.#lastNormalHeight = initGeom.height;
 
-        this.#contentStack = new Gtk.Stack({ vhomogeneous: false });
+        this.set_size_request(MIN_WIDTH, MIN_HEIGHT);
+        if (initGeom.maximized)
+            this.maximize();
+
+        this.#appMenuModel = this.#buildAppMenu();
+
+        // City-page content stack + locating / undo-blank helper pages
+        this.#contentStack = new Gtk.Stack({
+            vhomogeneous: false,
+            hhomogeneous: false,
+        });
+        this.#blankPage = new Gtk.Box();
+        this.#contentStack.add_named(this.#blankPage, '__blank__');
+        this.#locatingPage = this.#buildLocatingPage();
+        this.#contentStack.add_named(this.#locatingPage, '__locating__');
+
+        // Content overlay hosts the city stack plus narrow glass navigation plates
+        this.#contentOverlay = new Gtk.Overlay();
+        this.#contentOverlay.set_child(this.#contentStack);
+
+        this.#backPlate = new Gtk.Button({
+            icon_name: 'go-previous-symbolic',
+            valign: Gtk.Align.START,
+            halign: Gtk.Align.START,
+            margin_top: 6,
+            margin_start: 8,
+            tooltip_text: _('Back to city list (Alt+Left)'),
+            css_classes: ['back-plate'],
+            action_name: 'win.back',
+            visible: false,
+        });
+        this.#backPlate.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            [_('Back to city list')]);
+        this.#contentOverlay.add_overlay(this.#backPlate);
+
+        // Mounted on contentOverlay ONLY while collapsed on a city page so
+        // wide mode keeps a single Gtk.MenuButton (in the sidebar header).
+        this.#plateMenu = new Gtk.MenuButton({
+            icon_name: 'open-menu-symbolic',
+            menu_model: this.#appMenuModel,
+            valign: Gtk.Align.START,
+            halign: Gtk.Align.END,
+            margin_top: 6,
+            margin_end: 58,
+            tooltip_text: _('WeatherGlass menu'),
+            css_classes: ['plate-menu'],
+        });
+        this.#plateMenu.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            [_('WeatherGlass menu')]);
+
         this.#navPage = new Adw.NavigationPage({
-            title: 'WeatherGlass',
-            child: this.#contentStack,
+            title: _('WeatherGlass'),
+            child: this.#contentOverlay,
         });
 
-        const emptyBox = new Gtk.Box({
+        this.#sidebar = new SidebarView(this.#bus, { menuModel: this.#appMenuModel });
+        this.#sidebar.connect('city-activated', (_s, id) => {
+            this.#bus.config.setActiveCity(id);
+            if (this.#split.collapsed)
+                this.#split.set_show_content(true);
+        });
+        this.#sidebar.connect('organize-changed', () => this.#syncSidebarWidth());
+
+        this.#split = new Adw.NavigationSplitView({
+            sidebar: new Adw.NavigationPage({
+                title: _('Cities'),
+                child: this.#sidebar,
+            }),
+            content: this.#navPage,
+            collapsed: false,
+            min_sidebar_width: SIDEBAR_MIN_WIDTH,
+            max_sidebar_width: SIDEBAR_MAX_WIDTH,
+        });
+        this.#split.add_css_class('sky-split');
+        this.#split.connect('notify::collapsed', () => {
+            this.#syncSidebarWidth();
+            this.#syncChrome();
+        });
+        this.#split.connect('notify::show-content', () => {
+            if (!this.#split.show_content)
+                this.#sidebar?.clearPendingActivation?.();
+            this.#syncChrome();
+        });
+
+        this.#emptyPage = this.#buildEmptyPage();
+
+        // Top-level shell stack switches cleanly between split view and full-window
+        // Empty first-run state ("No sidebar until a city exists", design-spec §2.6).
+        this.#shellStack = new Gtk.Stack({
+            vhomogeneous: false,
+            hhomogeneous: false,
+        });
+        this.#shellStack.add_named(this.#split, 'split');
+        this.#shellStack.add_named(this.#emptyPage, 'empty');
+
+        this.#toastOverlay = new Adw.ToastOverlay();
+        this.#toastOverlay.set_child(this.#shellStack);
+
+        // One sky behind the WHOLE window: the toast overlay and split view
+        // float over it, with the sidebar darkened by its tinted-glass shell.
+        this.#windowSky = makeSkyBackdrop(
+            () => this.#activeSkyView(),
+            () => skyMotionEnabled(this.#bus));
+
+        const rootOverlay = new Gtk.Overlay();
+        rootOverlay.set_child(this.#windowSky);
+        rootOverlay.add_overlay(this.#toastOverlay);
+        rootOverlay.set_measure_overlay(this.#toastOverlay, true);
+
+        this.#closeButton = new Gtk.Button({
+            icon_name: 'window-close-symbolic',
+            valign: Gtk.Align.START,
+            halign: Gtk.Align.END,
+            margin_top: 7,
+            margin_end: 7,
+            tooltip_text: _('Close (Ctrl+W)'),
+            css_classes: ['win-close'],
+            action_name: 'win.close',
+        });
+        this.#closeButton.update_property(
+            [Gtk.AccessibleProperty.LABEL],
+            [_('Close window')]);
+        rootOverlay.add_overlay(this.#closeButton);
+        this.set_content(rootOverlay);
+
+        // Responsive breakpoints (medium added before narrow so narrow wins
+        // whenever both match, including under text-scaling-factor > 1).
+        const initTier = initGeom.width <= 600
+            ? 'narrow'
+            : (initGeom.width <= 1100 ? 'medium' : 'wide');
+        this.#bus.layout = { tier: initTier, collapsed: false };
+
+        this.#mediumBp = new Adw.Breakpoint({
+            condition: Adw.BreakpointCondition.parse('max-width: 1100px'),
+        });
+        this.#narrowBp = new Adw.Breakpoint({
+            condition: Adw.BreakpointCondition.parse('max-width: 600sp'),
+        });
+        this.#narrowBp.add_setter(this.#split, 'collapsed', true);
+        this.add_breakpoint(this.#mediumBp);
+        this.add_breakpoint(this.#narrowBp);
+        this.connect('notify::current-breakpoint', () => this.#syncBreakpoint());
+
+        this.#registerActions();
+        this.#applyThemeClass();
+        this.#applyEmbossClass();
+        this.#applyWindowSkyMode();
+        this.#hookBus();
+        this.#hookChromeAndGeometry();
+        this.#hookStartupMarks();
+        this.#showStartupNotices();
+        this.sync();
+        this.#syncChrome();
+    }
+
+    /** Number of constructed CityPage instances (used by lazy-build tests). */
+    get pageCount() {
+        return this.#pages.size;
+    }
+
+    /** True when a toast with `id` is currently active in the ToastOverlay. */
+    hasToast(id) {
+        return this.#toasts.has(id);
+    }
+
+    /** Public helper matching AddCityDialog's onPick contract (also testable directly). */
+    addCityFromPicker(loc) {
+        return this.#onCityPicked(loc);
+    }
+
+    #buildEmptyPage() {
+        const page = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            hexpand: true,
+            vexpand: true,
+            valign: Gtk.Align.FILL,
+            halign: Gtk.Align.FILL,
+            css_classes: ['empty-state-page'],
+        });
+
+        const clamp = new Adw.Clamp({
+            maximum_size: 420,
+            tightening_threshold: 300,
+            valign: Gtk.Align.CENTER,
+            vexpand: true,
+            margin_start: 24,
+            margin_end: 24,
+            margin_top: 24,
+            margin_bottom: 24,
+        });
+
+        const box = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
             spacing: 12,
             valign: Gtk.Align.CENTER,
             halign: Gtk.Align.CENTER,
         });
-        emptyBox.append(makeWeatherIcon(84, () => ({ scene: 'partly' }),
-            () => this.#bus.config.animate));
-        emptyBox.append(new Gtk.Label({
-            label: 'No cities yet.\nAdd a city or region to see its forecast here.',
-            justify: Gtk.Justification.CENTER,
-            css_classes: ['dim-label'],
-        }));
-        const emptyAdd = new Gtk.Button({ label: 'Add a City', halign: Gtk.Align.CENTER });
-        emptyAdd.add_css_class('suggested-action');
-        emptyAdd.connect('clicked', () => this.offerAddCity());
-        emptyBox.append(emptyAdd);
-        this.#emptyNavPage = new Adw.NavigationPage({ title: 'WeatherGlass', child: emptyBox });
 
-        // sidebar
-        this.#sidebarList = new Gtk.ListBox({ vexpand: true });
-        this.#sidebarList.set_selection_mode(Gtk.SelectionMode.SINGLE);
-        this.#sidebarList.add_css_class('navigation-sidebar');
-        this.#sidebarList.connect('row-selected', (_l, row) => {
-            if (!row?.city || this.#suspendSelectionSignal) return;
-            this.#bus.config.setActiveCity(row.city.id);
-        });
+        box.append(makeWeatherIcon(84, () => ({ scene: 'partly' }),
+            () => uiMotionEnabled(this.#bus)));
 
-        const sidebarBottom = new Gtk.Box({
-            orientation: Gtk.Orientation.HORIZONTAL,
-            spacing: 6,
-            margin_top: 6, margin_bottom: 8,
-            margin_start: 8, margin_end: 8,
-        });
-        const addBtn = new Gtk.Button({ label: 'Add City', hexpand: true });
-        addBtn.add_css_class('flat');
-        addBtn.add_css_class('sidebar-add');
-        addBtn.connect('clicked', () => this.offerAddCity());
-        sidebarBottom.append(addBtn);
-
-        const sidebarToolbar = new Adw.HeaderBar({ css_classes: ['sidebar-toolbar'] });
-        this.#appMenuButton = new Gtk.MenuButton({
-            icon_name: 'open-menu-symbolic',
-            tooltip_text: 'WeatherGlass menu · organize cities',
-        });
-        this.#appMenuButton.set_menu_model(this.#buildAppMenu());
-        sidebarToolbar.pack_end(this.#appMenuButton);
-        sidebarToolbar.set_title_widget(new Gtk.Label({
-            label: 'WeatherGlass',
-            css_classes: ['title'],
-        }));
-
-        const sidebarBox = new Gtk.Box({
+        this.#emptyCopyBox = new Gtk.Box({
             orientation: Gtk.Orientation.VERTICAL,
-            css_classes: ['sidebar-shell'],
+            spacing: 6,
+            halign: Gtk.Align.CENTER,
         });
-        sidebarBox.append(sidebarToolbar);
-        const listScroll = new Gtk.ScrolledWindow({ vexpand: true });
-        listScroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC);
-        listScroll.set_child(this.#sidebarList);
 
-        // Organize drag rides an overlay OUTSIDE the scroller, like
-        // TickerGlass: the ghost/drop bar float over the viewport while
-        // the real row tree remains untouched under the pointer grab.
-        this.#listOverlay = new Gtk.Overlay({ vexpand: true });
-        this.#listOverlay.set_child(listScroll);
-        this.#dropBar = new Gtk.Box({
-            css_classes: ['city-dropbar'],
-            halign: Gtk.Align.FILL,
-            valign: Gtk.Align.START,
-            height_request: 2,
-            can_target: false,
-            visible: false,
+        const heading = new Gtk.Label({
+            label: _('No cities yet.'),
+            justify: Gtk.Justification.CENTER,
+            wrap: true,
+            css_classes: ['title-2'],
         });
-        this.#listOverlay.add_overlay(this.#dropBar);
-        this.#ghost = new Gtk.Box({
-            css_classes: ['city-drag-ghost'],
-            halign: Gtk.Align.START,
-            valign: Gtk.Align.START,
-            can_target: false,
-            visible: false,
+        const subtitle = new Gtk.Label({
+            label: _('Add a city or region to see its forecast here.'),
+            justify: Gtk.Justification.CENTER,
+            wrap: true,
+            css_classes: ['hero-cond'],
         });
-        this.#ghostLabel = new Gtk.Label({ label: '', valign: Gtk.Align.CENTER });
-        this.#ghost.append(this.#ghostLabel);
-        this.#listOverlay.add_overlay(this.#ghost);
-        sidebarBox.append(this.#listOverlay);
-        sidebarBox.append(sidebarBottom);
+        this.#emptyCopyBox.append(heading);
+        this.#emptyCopyBox.append(subtitle);
+        box.append(this.#emptyCopyBox);
 
-        this.#split = new Adw.NavigationSplitView({
-            sidebar: new Adw.NavigationPage({ title: 'Cities', child: sidebarBox }),
-            content: this.#navPage,
-            collapsed: false,
+        const actions = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            spacing: 10,
+            halign: Gtk.Align.CENTER,
+            margin_top: 8,
         });
-        this.#split.add_css_class('sky-split');
-        // One sky behind the WHOLE window: the split view floats over it,
-        // with the sidebar darkened by its tinted-glass shell in CSS. The
-        // backdrop paints whichever scene the active city page reports.
-        this.#windowSky = makeSkyBackdrop(
-            () => this.#activeSkyView(),
-            () => this.#bus.config.animate);
-        // Permanent ✕ furniture, top-right. Doctrine says chrome over the
-        // animated sky is ALWAYS dark glass with white ink (menu.js
-        // THEME_CONFIG), so unlike the day tiles this one needs no .sky-on
-        // variant: the plate itself carries the contrast on any ground.
-        const rootOverlay = new Gtk.Overlay();
-        rootOverlay.set_child(this.#windowSky);
-        rootOverlay.add_overlay(this.#split);
-        rootOverlay.set_measure_overlay(this.#split, true);
-        const closeButton = new Gtk.Button({
-            iconName: 'window-close-symbolic',
-            valign: Gtk.Align.START,
-            halign: Gtk.Align.END,
-            marginTop: 7,
-            marginEnd: 7,
-            tooltipText: 'Close (Ctrl+W)',
-            cssClasses: ['win-close'],
+
+        const emptyAdd = new Gtk.Button({
+            label: _('Add a City'),
+            halign: Gtk.Align.CENTER,
+            height_request: 44,
+            action_name: 'win.add-city',
+            css_classes: ['suggested-action', 'pill'],
         });
-        closeButton.connect('clicked', () => this.close());
-        rootOverlay.add_overlay(closeButton);
-        this.set_content(rootOverlay);
-        this.#applyWindowSkyMode();
+        actions.append(emptyAdd);
 
-        this.#registerActions(app);
-        this.#installOrganizeEscape();
+        const enableLoc = new Gtk.Button({
+            label: _('Enable My Location'),
+            halign: Gtk.Align.CENTER,
+            height_request: 44,
+            css_classes: ['empty-secondary'],
+        });
+        enableLoc.connect('clicked', () => {
+            this.#bus.config.set('autoLocation', true);
+        });
+        actions.append(enableLoc);
+        box.append(actions);
 
-        this.application.set_accels_for_action('win.close', ['<Primary>W']);
-        this.application.set_accels_for_action('win.refresh', ['<Primary>R']);
-        this.application.set_accels_for_action('win.add-city', ['<Primary>N']);
+        const privacy = new Gtk.Label({
+            label: _('Uses GNOME Location Services, or an IP lookup if they are off. '
+                + 'You can turn it off in Preferences.'),
+            justify: Gtk.Justification.CENTER,
+            wrap: true,
+            css_classes: ['hero-loc', 'caption'],
+        });
+        this.#emptyPrivacyBox = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            halign: Gtk.Align.CENTER,
+            margin_top: 4,
+        });
+        this.#emptyPrivacyBox.append(privacy);
+        box.append(this.#emptyPrivacyBox);
 
-        this.#hookBus();
-        this.sync();
+        clamp.set_child(box);
+        page.append(clamp);
+        return page;
+    }
+
+    #buildLocatingPage() {
+        const box = new Gtk.Box({
+            orientation: Gtk.Orientation.VERTICAL,
+            spacing: 12,
+            valign: Gtk.Align.CENTER,
+            halign: Gtk.Align.CENTER,
+            margin_start: 24,
+            margin_end: 24,
+        });
+        this.#locatingSpinner = new Adw.Spinner({
+            width_request: 32,
+            height_request: 32,
+        });
+        this.#locatingLabel = new Gtk.Label({
+            label: _('Finding your location…'),
+            justify: Gtk.Justification.CENTER,
+            wrap: true,
+            css_classes: ['hero-cond'],
+        });
+        box.append(this.#locatingSpinner);
+        box.append(this.#locatingLabel);
+        return box;
+    }
+
+    #allCities() {
+        const cfg = this.#bus.config;
+        const locCity = cfg.autoLocation ? (this.#bus.location?.city?.() ?? null) : null;
+        return locCity ? [locCity, ...cfg.cities] : cfg.cities;
+    }
+
+    #isEmptyState() {
+        const cfg = this.#bus.config;
+        const undoPending = Boolean(this.#bus.undo?.pending);
+        return cfg.cities.length === 0 && !cfg.autoLocation && !undoPending;
+    }
+
+    #activeCityId() {
+        const cfg = this.#bus.config;
+        const all = this.#allCities();
+        if (all.some(c => c.id === cfg.activeCityId))
+            return cfg.activeCityId;
+        return all[0]?.id ?? '';
     }
 
     #activeSkyView() {
-        const cities = this.#bus.config.cities;
-        const activeId = cities.some(c => c.id === this.#bus.config.activeCityId)
-            ? this.#bus.config.activeCityId : cities[0]?.id;
-        return this.#pages.get(activeId)?.skyView()
-            ?? { scene: 'partly', night: false, phase: 0.62, glow: 0, solar: null };
+        const baseView = this.#isEmptyState()
+            ? EMPTY_SKY_VIEW
+            : (this.#pages.get(this.#activeCityId())?.skyView()
+                ?? { scene: 'partly', night: false, phase: 0.62, glow: 0, solar: null });
+        const cfg = this.#bus.config;
+        const dark = Boolean(Adw.StyleManager.get_default()?.dark);
+        const scrim = cfg.backdropStyle === 'solid'
+            ? (dark ? SOLID_SCRIM_DARK : SOLID_SCRIM_LIGHT)
+            : null;
+        return {
+            ...baseView,
+            scrim,
+            floor: Boolean(cfg.skyFloor),
+            floorScene: cfg.skyFloorScene,
+        };
+    }
+
+    #applyThemeClass() {
+        const dark = Boolean(Adw.StyleManager.get_default()?.dark);
+        if (dark) {
+            this.add_css_class('wg-dark');
+            this.remove_css_class('wg-light');
+        } else {
+            this.add_css_class('wg-light');
+            this.remove_css_class('wg-dark');
+        }
+    }
+
+    #applyEmbossClass() {
+        if (this.#bus.config.textEmboss === false)
+            this.add_css_class('aw-flat');
+        else
+            this.remove_css_class('aw-flat');
+    }
+
+    #applyEmptySkyStyle() {
+        if (!this.#emptyPage) return;
+        const style = this.#bus.config.backdropStyle;
+        this.#emptyPage.remove_css_class('sky-on');
+        this.#emptyPage.remove_css_class('sky-solid');
+        if (style === 'animated') {
+            this.#emptyPage.add_css_class('sky-on');
+            const samples = [0.42, 0.50, 0.58, 0.66].map(fy =>
+                sampleSky(EMPTY_SKY_VIEW.scene, EMPTY_SKY_VIEW.night, fy,
+                    EMPTY_SKY_VIEW.glow, EMPTY_SKY_VIEW.solar));
+            const verdict = judgeInk(samples);
+            applyInk(this.#emptyCopyBox, verdict, true);
+            applyInk(this.#emptyPrivacyBox, verdict, true);
+        } else if (style === 'solid') {
+            this.#emptyPage.add_css_class('sky-solid');
+            applyInk(this.#emptyCopyBox, null, false);
+            applyInk(this.#emptyPrivacyBox, null, false);
+        } else {
+            applyInk(this.#emptyCopyBox, null, false);
+            applyInk(this.#emptyPrivacyBox, null, false);
+        }
     }
 
     #applyWindowSkyMode() {
-        const on = this.#bus.config.sky;
+        const style = this.#bus.config.backdropStyle;
+        const on = style !== 'accent';
         if (on) this.add_css_class('sky-window');
         else this.remove_css_class('sky-window');
+
+        for (const cls of ['backdrop-animated', 'backdrop-solid', 'backdrop-accent'])
+            this.remove_css_class(cls);
+        this.add_css_class(`backdrop-${style}`);
+
         this.#windowSky?.set_visible(on);
+        this.#applyEmptySkyStyle();
         if (on) this.#invalidateWindowSky();
     }
 
     #invalidateWindowSky() {
-        if (this.#bus.config.sky) this.#windowSky?.invalidateState?.();
+        if (this.#bus.config.backdropStyle !== 'accent')
+            this.#windowSky?.invalidateState?.();
+    }
+
+    #syncBreakpoint() {
+        const cur = this.get_current_breakpoint();
+        const collapsed = cur === this.#narrowBp;
+        const tier = collapsed ? 'narrow' : (cur === this.#mediumBp ? 'medium' : 'wide');
+
+        if (collapsed) this.add_css_class('narrow');
+        else this.remove_css_class('narrow');
+
+        this.#sidebar.setCollapsed(collapsed);
+        this.#syncSidebarWidth();
+
+        const prev = this.#bus.layout;
+        const changed = !prev || prev.tier !== tier || prev.collapsed !== collapsed;
+        this.#bus.layout = { tier, collapsed };
+        this.#syncChrome();
+
+        if (changed)
+            this.#bus.emit('layout-changed', { tier, collapsed });
+    }
+
+    #syncSidebarWidth() {
+        if (!this.#split || this.#disposed) return;
+        const organizeWide = Boolean(this.#sidebar?.organizing) && !this.#split.collapsed;
+        const targetMin = organizeWide ? SIDEBAR_ORGANIZE_MIN_WIDTH : SIDEBAR_MIN_WIDTH;
+        if (this.#split.min_sidebar_width !== targetMin)
+            this.#split.min_sidebar_width = targetMin;
+    }
+
+    #isCloseAllowed() {
+        if (this.fullscreened) return false;
+        try {
+            const gs = Gtk.Settings.get_default();
+            const layout = gs?.gtk_decoration_layout;
+            if (typeof layout === 'string') {
+                const tokens = layout.split(/[:,]/).map(s => s.trim()).filter(Boolean);
+                return tokens.includes('close');
+            }
+        } catch { /* default visible */ }
+        return true;
+    }
+
+    #syncChrome() {
+        if (this.#disposed) return;
+        const collapsed = Boolean(this.#split?.collapsed);
+        const empty = this.#isEmptyState();
+        const onCityPage = !empty && Boolean(this.#split?.show_content);
+        const closeAllowed = this.#isCloseAllowed();
+
+        // Back plate & win.back are active ONLY when collapsed on a city page.
+        const showBack = collapsed && onCityPage;
+        this.#backPlate.set_visible(showBack);
+        this.#backAct?.set_enabled(showBack);
+
+        // Mount plate-menu ONLY when collapsed on a city page.
+        if (showBack && !this.#plateMenuMounted) {
+            this.#contentOverlay.add_overlay(this.#plateMenu);
+            this.#plateMenuMounted = true;
+        } else if (!showBack && this.#plateMenuMounted) {
+            this.#contentOverlay.remove_overlay(this.#plateMenu);
+            this.#plateMenuMounted = false;
+        }
+        if (this.#plateMenuMounted) {
+            this.#plateMenu.set_margin_end(closeAllowed ? 58 : 8);
+            this.#plateMenu.set_visible(true);
+        }
+
+        // Propagate close affordance policy to SidebarView's narrow header close
+        // button so it honors gtk-decoration-layout and fullscreen state too.
+        this.#sidebar?.setCloseAllowed?.(closeAllowed);
+
+        // Window close plate: hidden if decoration-layout omits close or window
+        // is fullscreen, and hidden on the narrow city-list root (where the
+        // sidebar header owns the 44 px close button).
+        const showClosePlate = closeAllowed && (!collapsed || onCityPage || empty);
+        this.#closeButton.set_visible(showClosePlate);
+        this.#closeButton.set_margin_top(collapsed ? 6 : 7);
+        this.#closeButton.set_margin_end(collapsed ? 8 : 7);
     }
 
     #buildAppMenu() {
         const menu = new Gio.Menu();
-        const cities = new Gio.Menu();
-        cities.append('Organize Cities', 'win.organize');
-        menu.append_section(null, cities);
+
+        const actions = new Gio.Menu();
+        actions.append(_('Organize Cities'), 'win.organize');
+        actions.append(_('Refresh All'), 'win.refresh');
+        menu.append_section(null, actions);
 
         const units = new Gio.Menu();
-        units.append('Metric (°C · km/h)', 'win.units::metric');
-        units.append('Imperial (°F · mph)', 'win.units::imperial');
-        menu.append_submenu('Units', units);
+        units.append(_('Metric (°C · km/h)'), 'win.units::metric');
+        units.append(_('Imperial (°F · mph)'), 'win.units::imperial');
+        menu.append_submenu(_('Units'), units);
 
-        const refresh = new Gio.Menu();
-        for (const m of this.#bus.config.refreshChoices)
-            refresh.append(`${m} min`, `win.interval::${m}`);
-        menu.append_submenu('Refresh every', refresh);
+        const appSection = new Gio.Menu();
+        appSection.append(_('Preferences…'), 'win.preferences');
+        appSection.append(_('Keyboard Shortcuts'), 'win.shortcuts');
+        appSection.append(_('About WeatherGlass'), 'win.about');
+        menu.append_section(null, appSection);
 
-        const misc = new Gio.Menu();
-        misc.append('Sky Background', 'win.sky');
-        misc.append('Animated Icons', 'win.animate');
-        misc.append('Keyboard Shortcuts', 'win.shortcuts');
-        misc.append('About WeatherGlass', 'win.about');
-        menu.append_section(null, misc);
         return menu;
     }
 
-    #registerActions(app) {
+    #registerActions() {
         const cfg = this.#bus.config;
 
-        const unitsAct = new Gio.SimpleAction({
+        this.#sidebar.installActions(this);
+
+        this.#unitsAct = new Gio.SimpleAction({
             name: 'units',
             parameter_type: new GLib.VariantType('s'),
             state: new GLib.Variant('s', cfg.units),
         });
-        unitsAct.connect('change-state', (a, v) => {
+        this.#unitsAct.connect('change-state', (a, v) => {
             cfg.setUnits(v.get_string()[0]);
             a.state = v;
         });
-        this.add_action(unitsAct);
+        this.add_action(this.#unitsAct);
 
-        const intervalAct = new Gio.SimpleAction({
-            name: 'interval',
-            parameter_type: new GLib.VariantType('s'),
-            state: new GLib.Variant('s', String(cfg.refreshMinutes)),
+        const selectCityAct = new Gio.SimpleAction({
+            name: 'select-city',
+            parameter_type: new GLib.VariantType('i'),
         });
-        intervalAct.connect('change-state', (a, v) => {
-            cfg.setRefreshMinutes(parseInt(v.get_string()[0], 10));
-            a.state = v;
+        selectCityAct.connect('activate', (_a, v) => {
+            const idx = v.get_int32() - 1;
+            const city = this.#allCities()[idx];
+            if (city) {
+                cfg.setActiveCity(city.id);
+                if (this.#split.collapsed)
+                    this.#split.set_show_content(true);
+            }
         });
-        this.add_action(intervalAct);
+        this.add_action(selectCityAct);
 
-        const animateAct = new Gio.SimpleAction({
-            name: 'animate',
-            state: new GLib.Variant('b', cfg.animate),
+        this.#backAct = new Gio.SimpleAction({
+            name: 'back',
+            enabled: false,
         });
-        animateAct.connect('activate', a => {
-            const on = !a.state.get_boolean();
-            cfg.setAnimate(on);
-            a.state = new GLib.Variant('b', on);
-            this.#bus.emit('config-changed', 'animate');
+        this.#backAct.connect('activate', () => {
+            if (this.#split.collapsed && this.#split.show_content)
+                this.#split.set_show_content(false);
         });
-        this.add_action(animateAct);
-
-        const skyAct = new Gio.SimpleAction({
-            name: 'sky',
-            state: new GLib.Variant('b', cfg.sky),
-        });
-        skyAct.connect('activate', a => {
-            const on = !a.state.get_boolean();
-            cfg.setSky(on); // emits config-changed 'sky'; pages react
-            a.state = new GLib.Variant('b', on);
-        });
-        this.add_action(skyAct);
-
-        this.#organizeAction = new Gio.SimpleAction({
-            name: 'organize',
-            state: new GLib.Variant('b', false),
-        });
-        this.#organizeAction.connect('activate', a =>
-            this.#setOrganizeMode(!a.state.get_boolean()));
-        this.add_action(this.#organizeAction);
+        this.add_action(this.#backAct);
 
         const simple = (name, cb) => {
             const a = new Gio.SimpleAction({ name });
@@ -501,255 +676,440 @@ class MainWindow extends Adw.ApplicationWindow {
         };
         simple('close', () => this.close());
         simple('refresh',
-            () => this.#bus.forecasts.kick(this.#bus.config.activeCityId, true));
+            () => this.#bus.forecasts.kick(this.#activeCityId() || null, true));
         simple('add-city', () => this.offerAddCity());
+        simple('preferences', () => presentPreferences(this, this.#bus));
         simple('about', () => showAbout(this));
-        simple('shortcuts', () => showShortcuts(this));
+        simple('shortcuts', () => buildShortcutsDialog().present(this));
+    }
+
+    #syncActionStates(kind) {
+        const cfg = this.#bus.config;
+        if (kind === 'units' && this.#unitsAct)
+            this.#unitsAct.state = new GLib.Variant('s', cfg.units);
+    }
+
+    #showToast(opts) {
+        if (!opts || this.#disposed) return;
+        const id = opts.id ?? null;
+        if (id !== null && this.#toasts.has(id))
+            this.#dismissToast(id);
+
+        const toast = new Adw.Toast({ title: String(opts.title ?? '') });
+        if (typeof opts.timeoutSec === 'number' && Number.isFinite(opts.timeoutSec))
+            toast.set_timeout(Math.max(0, Math.round(opts.timeoutSec)));
+        if (opts.button) {
+            toast.set_button_label(String(opts.button));
+            if (typeof opts.onAction === 'function')
+                toast.connect('button-clicked', () => opts.onAction());
+        }
+
+        if (id !== null)
+            this.#toasts.set(id, toast);
+        toast.connect('dismissed', () => {
+            if (id !== null && this.#toasts.get(id) === toast)
+                this.#toasts.delete(id);
+        });
+        this.#toastOverlay.add_toast(toast);
+    }
+
+    #dismissToast(id) {
+        if (id === undefined || id === null) {
+            for (const toast of [...this.#toasts.values()])
+                toast.dismiss();
+            this.#toasts.clear();
+            return;
+        }
+        const toast = this.#toasts.get(id);
+        if (!toast) return;
+        this.#toasts.delete(id);
+        toast.dismiss();
+    }
+
+    #showSaveFailedToast() {
+        this.#showToast({
+            id: 'config-save-failed',
+            title: _('Could not save settings — changes apply for this session only.'),
+            timeoutSec: 6,
+        });
+    }
+
+    #showStartupNotices() {
+        const cfg = this.#bus.config;
+        if (cfg.loadNotice?.kind === 'corrupt-backup') {
+            this.#showToast({
+                id: 'config-load-notice',
+                title: _('Settings file was unreadable — reset to defaults (backup saved).'),
+                timeoutSec: 6,
+            });
+        }
+        if (cfg.saveError)
+            this.#showSaveFailedToast();
     }
 
     #hookBus() {
         const bus = this.#bus;
-        bus.on('config-changed', kind => {
-            if (kind === 'active-city' || kind === 'units') this.sync();
-            if (kind === 'sky' || kind === 'animate') this.#applyWindowSkyMode();
-            if (kind === 'active-city') this.#invalidateWindowSky();
-        });
-        bus.on('cities-changed', () => this.sync());
-        bus.on('sky-invalidated', id => {
-            if (id === bus.config.activeCityId) this.#invalidateWindowSky();
-        });
-        bus.on('remove-city', id => bus.config.removeCity(id));
-        bus.on('move-city', (id, delta) => bus.config.moveCity(id, delta));
-        bus.on('move-city-to', (id, to) => bus.config.moveCityTo(id, to));
-        bus.on('request-refresh', id => bus.forecasts.kick(id, true));
+        this.#unsubs.push(
+            bus.on('config-changed', kind => {
+                this.#syncActionStates(kind);
+                if (kind === 'active-city' || kind === 'units' || kind === 'autoLocation')
+                    this.sync();
+                if (kind === 'backdropStyle' || kind === 'animateSky' || kind === 'animateIcons'
+                    || kind === 'skyFloor' || kind === 'skyFloorScene'
+                    || kind === 'sky' || kind === 'animate')
+                    this.#applyWindowSkyMode();
+                if (kind === 'textEmboss')
+                    this.#applyEmbossClass();
+                if (kind === 'active-city')
+                    this.#invalidateWindowSky();
+            }),
+            bus.on('cities-changed', () => this.sync()),
+            bus.on('location-changed', () => this.sync()),
+            bus.on('undo-settled', () => this.sync()),
+            bus.on('sky-invalidated', id => {
+                if (id === this.#activeCityId()) this.#invalidateWindowSky();
+            }),
+            bus.on('remove-city', id => bus.config.removeCity(id)),
+            bus.on('move-city', (id, delta) => bus.config.moveCity(id, delta)),
+            bus.on('move-city-to', (id, to) => bus.config.moveCityTo(id, to)),
+            bus.on('request-refresh', id => bus.forecasts.kick(id, true)),
+            bus.on('toast', opts => this.#showToast(opts)),
+            bus.on('toast-dismiss', id => this.#dismissToast(id)),
+            bus.on('config-save-failed', () => this.#showSaveFailedToast()),
+        );
 
-        Adw.StyleManager.get_default().connect('notify::dark', sm => {
-            for (const page of this.#pages.values())
-                page.dark = sm.dark;
-        });
-    }
-
-    #rowIndexOf(row) {
-        let i = 0;
-        for (let c = this.#sidebarList.get_first_child(); c; c = c.get_next_sibling()) {
-            if (c === row) return i;
-            i++;
+        this.#styleManager = Adw.StyleManager.get_default();
+        if (this.#styleManager) {
+            this.#styleDarkId = this.#styleManager.connect('notify::dark', sm => {
+                this.#applyThemeClass();
+                for (const page of this.#pages.values())
+                    page.dark = sm.dark;
+                this.#applyEmptySkyStyle();
+                this.#invalidateWindowSky();
+            });
         }
-        return -1;
     }
 
-    #installOrganizeEscape() {
-        const keys = new Gtk.EventControllerKey();
-        keys.set_propagation_phase(Gtk.PropagationPhase.CAPTURE);
-        keys.connect('key-pressed', (_c, keyval) => {
-            if (keyval === Gdk.KEY_Escape && this.#organizeMode) {
-                this.#setOrganizeMode(false);
-                return true;
+    #hookChromeAndGeometry() {
+        try {
+            this.#gtkSettings = Gtk.Settings.get_default();
+            if (this.#gtkSettings) {
+                this.#decoLayoutId = this.#gtkSettings.connect(
+                    'notify::gtk-decoration-layout', () => this.#syncChrome());
             }
+        } catch {
+            this.#gtkSettings = null;
+        }
+
+        this.connect('notify::fullscreened', () => this.#syncChrome());
+        this.connect('notify::default-width', () => this.#onGeometryChanged());
+        this.connect('notify::default-height', () => this.#onGeometryChanged());
+        this.connect('notify::maximized', () => this.#onGeometryChanged());
+        this.connect('close-request', () => {
+            this.#saveWindowGeometryNow();
             return false;
         });
-        this.add_controller(keys);
+        this.connect('unrealize', () => this.#teardown());
     }
 
-    #setOrganizeMode(on) {
-        on = !!on;
-        this.#organizeMode = on;
-        if (this.#organizeAction
-            && this.#organizeAction.state.get_boolean() !== on)
-            this.#organizeAction.state = new GLib.Variant('b', on);
-        if (this.#appMenuButton) {
-            if (on) this.#appMenuButton.add_css_class('organize-active');
-            else this.#appMenuButton.remove_css_class('organize-active');
+    #captureNormalSize() {
+        if (this.maximized || this.fullscreened) return;
+        const [dw, dh] = this.get_default_size();
+        if (dw >= MIN_WIDTH && dh >= MIN_HEIGHT) {
+            this.#lastNormalWidth = dw;
+            this.#lastNormalHeight = dh;
         }
-        if (!on) {
-            this.#ghost?.set_visible(false);
-            this.#dropBar?.set_visible(false);
-            this.#dragState?.row.setDragging(false);
-            this.#dragState = null;
-        }
-        for (const row of this.#rows.values())
-            row.setOrganizeMode(on);
     }
 
-    #organizeController() {
-        return {
-            isEnabled: () => this.#organizeMode,
-            begin: row => this.#beginCityDrag(row),
-            update: (row, dy) => this.#updateCityDrag(row, dy),
-            end: (row, dy) => this.#endCityDrag(row, dy),
+    #onGeometryChanged() {
+        if (this.#disposed) return;
+        this.#captureNormalSize();
+        if (this.#geomSaveTimer) {
+            clock.clearTimeout(this.#geomSaveTimer);
+            this.#geomSaveTimer = 0;
+        }
+        this.#geomSaveTimer = clock.setTimeout(GEOM_SAVE_DEBOUNCE_MS, () => {
+            this.#geomSaveTimer = 0;
+            this.#saveWindowGeometryNow();
+        });
+    }
+
+    #saveWindowGeometryNow() {
+        if (this.#geomSaveTimer) {
+            clock.clearTimeout(this.#geomSaveTimer);
+            this.#geomSaveTimer = 0;
+        }
+        if (this.#disposed) return;
+        this.#captureNormalSize();
+        this.#bus.config.setWindowGeometry({
+            width: this.#lastNormalWidth,
+            height: this.#lastNormalHeight,
+            maximized: Boolean(this.maximized),
+        });
+    }
+
+    #clampMappedGeometryToMonitor() {
+        if (this.maximized || this.fullscreened) return;
+        const surface = this.get_surface?.() ?? null;
+        const [dw, dh] = this.get_default_size();
+        const clamped = clampGeometryToMonitor(
+            { width: dw || this.#lastNormalWidth, height: dh || this.#lastNormalHeight, maximized: false },
+            surface);
+        if (clamped.width !== dw || clamped.height !== dh) {
+            this.#lastNormalWidth = clamped.width;
+            this.#lastNormalHeight = clamped.height;
+            this.set_default_size(clamped.width, clamped.height);
+        }
+    }
+
+    #hookStartupMarks() {
+        const detachFrameClock = () => {
+            if (this.#frameClockRetryId) {
+                clock.clearTimeout(this.#frameClockRetryId);
+                this.#frameClockRetryId = 0;
+            }
+            if (this.#frameClock && this.#afterPaintId) {
+                this.#frameClock.disconnect(this.#afterPaintId);
+                this.#afterPaintId = 0;
+            }
+            this.#frameClock = null;
         };
+
+        const checkFirstContent = () => {
+            if (this.#firstContentMarked) return;
+            const activeId = this.#activeCityId();
+            const page = activeId ? this.#pages.get(activeId) : null;
+            const state = activeId ? this.#bus.forecasts?.getState(activeId) : null;
+            if (!page?.hasData || !state?.data) return;
+            this.#firstContentMarked = true;
+            detachFrameClock();
+            const contentSource = state.source === 'cache' ? 'cache' : 'network';
+            mark('first-content', { contentSource, cityId: activeId });
+            this.#scheduleLazyPages();
+        };
+
+        const attachFrameClock = () => {
+            if (this.#firstContentMarked || this.#afterPaintId) return;
+            const fc = this.get_frame_clock();
+            if (!fc) {
+                if (!this.#frameClockRetryId) {
+                    this.#frameClockRetryId = clock.setTimeout(16, () => {
+                        this.#frameClockRetryId = 0;
+                        if (this.get_mapped()) attachFrameClock();
+                    });
+                }
+                return;
+            }
+            this.#frameClock = fc;
+            this.#afterPaintId = fc.connect('after-paint', () => checkFirstContent());
+        };
+
+        this.connect('map', () => {
+            this.#clampMappedGeometryToMonitor();
+            if (!this.#windowMappedMarked) {
+                this.#windowMappedMarked = true;
+                mark('window-mapped');
+            }
+            attachFrameClock();
+        });
+        this.connect('unmap', () => {
+            this.#saveWindowGeometryNow();
+            detachFrameClock();
+            this.#cancelLazyPages();
+        });
     }
 
-    #beginCityDrag(row) {
-        if (!this.#organizeMode) return;
-        const cities = this.#bus.config.cities;
-        const from = cities.findIndex(c => c.id === row.city.id);
-        if (from < 0) return;
-        const rowH = row.get_height() >= 24 ? row.get_height() : 48;
-        const translated = row.translate_coordinates(this.#listOverlay, 0, 0);
-        const startY = translated?.[0] ? translated[2] : from * rowH;
-        this.#dragState = { row, from, to: from, rowH, startY };
-        row.setDragging(true);
-        this.#ghostLabel.label = row.dragLabel();
-        this.#ghost.set_size_request(-1, Math.max(rowH - 6, 24));
-        this.#ghost.set_margin_top(Math.max(0, Math.round(startY)));
-        this.#ghost.set_visible(true);
-        this.#positionDropBar(from, from);
-    }
-
-    #dragTarget(dy) {
-        const state = this.#dragState;
-        const count = this.#bus.config.cities.length;
-        const steps = Math.sign(dy) * Math.floor(Math.abs(dy) / state.rowH);
-        return Math.max(0, Math.min(count - 1, state.from + steps));
-    }
-
-    #positionDropBar(from, to) {
-        const cities = this.#bus.config.cities;
-        const target = this.#rows.get(cities[to]?.id);
-        if (!target) {
-            this.#dropBar.set_visible(false);
-            return;
+    #ensurePage(city) {
+        if (!city?.id) return null;
+        let page = this.#pages.get(city.id);
+        if (page) {
+            if (city.id === MY_LOCATION_ID && page.city
+                && (page.city.name !== city.name
+                    || page.city.latitude !== city.latitude
+                    || page.city.longitude !== city.longitude)) {
+                page.dispose?.();
+                this.#contentStack.remove(page);
+                this.#pages.delete(city.id);
+                page = null;
+            } else {
+                return page;
+            }
         }
-        const translated = target.translate_coordinates(this.#listOverlay, 0, 0);
-        if (!translated?.[0]) {
-            this.#dropBar.set_visible(false);
-            return;
+        page = new CityPage(this.#bus, city);
+        page.dark = Boolean(Adw.StyleManager.get_default()?.dark);
+        this.#contentStack.add_named(page, city.id);
+        this.#pages.set(city.id, page);
+        return page;
+    }
+
+    #cancelLazyPages() {
+        if (this.#lazyIdleId) {
+            GLib.Source.remove(this.#lazyIdleId);
+            this.#lazyIdleId = 0;
         }
-        this.#dropBar.set_margin_top(Math.round(
-            translated[2] + (to > from ? target.get_height() : 0)));
-        this.#dropBar.set_visible(true);
     }
 
-    #updateCityDrag(row, dy) {
-        const state = this.#dragState;
-        if (!state || state.row !== row) return;
-        state.to = this.#dragTarget(dy);
-        this.#ghost.set_margin_top(Math.max(0,
-            Math.round(state.startY + dy - state.rowH / 3)));
-        this.#positionDropBar(state.from, state.to);
+    #scheduleLazyPages() {
+        if (this.#disposed || this.#lazyIdleId || !this.#firstContentMarked)
+            return;
+        const nextMissing = () => this.#allCities().find(c => !this.#pages.has(c.id)) ?? null;
+        if (!nextMissing()) return;
+
+        this.#lazyIdleId = GLib.idle_add(GLib.PRIORITY_LOW, () => {
+            if (this.#disposed || !this.get_mapped()) {
+                this.#lazyIdleId = 0;
+                return GLib.SOURCE_REMOVE;
+            }
+            const city = nextMissing();
+            if (city)
+                this.#ensurePage(city);
+            if (nextMissing())
+                return GLib.SOURCE_CONTINUE;
+            this.#lazyIdleId = 0;
+            return GLib.SOURCE_REMOVE;
+        });
     }
 
-    #endCityDrag(row, dy) {
-        const state = this.#dragState;
-        this.#ghost.set_visible(false);
-        this.#dropBar.set_visible(false);
-        row.setDragging(false);
-        this.#dragState = null;
-        if (!state || state.row !== row) return;
-        const to = Math.max(0, Math.min(
-            this.#bus.config.cities.length - 1,
-            state.from + Math.sign(dy) * Math.floor(Math.abs(dy) / state.rowH)));
-        if (to !== state.from)
-            this.#bus.emit('move-city-to', row.city.id, to);
+    #onCityPicked(loc) {
+        const res = this.#bus.config.addCity(loc);
+        if (!res) return null;
+        const cityName = res.city?.name || loc?.name || '';
+        if (res.created) {
+            this.#bus.emit('toast', {
+                id: 'add-city',
+                title: fmt(_('Added {city}'), { city: cityName }),
+                timeoutSec: 4,
+            });
+        } else {
+            this.#bus.emit('toast', {
+                id: 'add-city',
+                title: fmt(_('{city} is already in your list'), { city: cityName }),
+                timeoutSec: 4,
+            });
+        }
+        return res;
     }
 
     offerAddCity() {
-        const dlg = new AddCityDialog(loc => this.#bus.config.addCity(loc));
-        this.present_dialog(null, null, dlg, () => {});
+        const current = this.get_visible_dialog?.();
+        if (current instanceof AddCityDialog) return current;
+        const dlg = new AddCityDialog(this.#bus, loc => this.#onCityPicked(loc));
+        dlg.present(this);
+        return dlg;
     }
 
     sync() {
+        if (this.#disposed) return;
         const bus = this.#bus;
-        const cities = bus.config.cities;
+        const allCities = this.#allCities();
 
-        for (const city of cities) {
-            if (!this.#rows.has(city.id)) {
-                const row = new CityRow(bus, city, this.#organizeController());
-                this.#sidebarList.append(row);
-                this.#rows.set(city.id, row);
-            }
-            if (!this.#pages.has(city.id)) {
-                const page = new CityPage(bus, city);
-                page.dark = Adw.StyleManager.get_default().dark;
-                this.#contentStack.add_named(page, city.id);
-                this.#pages.set(city.id, page);
-            }
-        }
-        for (const [id, row] of [...this.#rows]) {
-            if (cities.some(c => c.id === id)) continue;
-            row.parent?.remove(row);
-            this.#rows.delete(id);
-            const pg = this.#pages.get(id);
-            if (pg) {
-                this.#contentStack.remove(pg);
-                this.#pages.delete(id);
-            }
-        }
-        cities.forEach((c, i) => {
-            const row = this.#rows.get(c.id);
-            if (row && this.#rowIndexOf(row) !== i) {
-                // Reinsert from unparented: insert() on a live row reorders
-                // siblings but leaves its old allocation behind as whitespace.
-                this.#sidebarList.remove(row);
-                this.#sidebarList.insert(row, i);
-            }
-        });
-        for (const row of this.#rows.values())
-            row.setOrganizeMode(this.#organizeMode);
-        this.#organizeAction?.set_enabled(cities.length > 0);
-        if (!cities.length && this.#organizeMode)
-            this.#setOrganizeMode(false);
+        this.#sidebar.sync();
 
-        if (!cities.length) {
-            this.#split.set_content(this.#emptyNavPage);
+        for (const [id, pg] of [...this.#pages]) {
+            if (allCities.some(c => c.id === id)) continue;
+            pg.dispose?.();
+            this.#contentStack.remove(pg);
+            this.#pages.delete(id);
+        }
+
+        if (this.#isEmptyState()) {
+            this.#cancelLazyPages();
+            this.#shellStack.set_visible_child_name('empty');
+            this.#applyEmptySkyStyle();
+            this.#sidebar.selectCity(null);
+            this.title = _('WeatherGlass');
+            this.#invalidateWindowSky();
+            this.#syncChrome();
             return;
         }
-        this.#split.set_content(this.#navPage);
-        const activeId = cities.some(c => c.id === bus.config.activeCityId)
-            ? bus.config.activeCityId : cities[0].id;
-        this.#contentStack.set_visible_child_name(activeId);
-        this.#invalidateWindowSky();
-        this.#suspendSelectionSignal = true;
-        this.#sidebarList.select_row(this.#rows.get(activeId) ?? null);
-        this.#suspendSelectionSignal = false;
 
-        const city = cities.find(c => c.id === activeId);
-        if (city) {
-            this.#navPage.title = city.name;
-            this.title = `${city.name} — WeatherGlass`;
+        this.#shellStack.set_visible_child_name('split');
+        this.#split.set_content(this.#navPage);
+
+        if (!allCities.length) {
+            this.#cancelLazyPages();
+            this.#sidebar.selectCity(null);
+            if (bus.config.autoLocation) {
+                const st = bus.location?.state?.status;
+                const locating = st !== 'unavailable';
+                this.#locatingSpinner.visible = locating;
+                this.#locatingLabel.label = locating
+                    ? _('Finding your location…')
+                    : _('Could not determine your location.');
+                this.#contentStack.set_visible_child_name('__locating__');
+            } else {
+                // Pending Undo removal of the last city: wait for undo-settled.
+                this.#contentStack.set_visible_child_name('__blank__');
+            }
+            this.title = _('WeatherGlass');
+            this.#invalidateWindowSky();
+            this.#syncChrome();
+            return;
         }
+
+        const activeId = this.#activeCityId();
+        const activeCity = allCities.find(c => c.id === activeId);
+        if (activeCity) {
+            // Lazy pages: synchronously build ONLY the active city page here;
+            // remaining cities build one per idle after first-content.
+            this.#ensurePage(activeCity);
+            this.#contentStack.set_visible_child_name(activeId);
+            const displayName = activeCity.name || _('My location');
+            this.#navPage.title = displayName;
+            this.title = fmt(_('{city} — WeatherGlass'), { city: displayName });
+        }
+
+        this.#invalidateWindowSky();
+        this.#sidebar.selectCity(activeId);
+        this.#syncChrome();
+
+        if (this.#firstContentMarked)
+            this.#scheduleLazyPages();
+    }
+
+    #teardown() {
+        if (this.#disposed) return;
+        this.#disposed = true;
+        if (this.#geomSaveTimer) {
+            clock.clearTimeout(this.#geomSaveTimer);
+            this.#geomSaveTimer = 0;
+        }
+        if (this.#frameClockRetryId) {
+            clock.clearTimeout(this.#frameClockRetryId);
+            this.#frameClockRetryId = 0;
+        }
+        if (this.#frameClock && this.#afterPaintId) {
+            this.#frameClock.disconnect(this.#afterPaintId);
+            this.#afterPaintId = 0;
+        }
+        this.#frameClock = null;
+        this.#cancelLazyPages();
+        for (const off of this.#unsubs.splice(0))
+            off?.();
+        if (this.#styleManager && this.#styleDarkId) {
+            this.#styleManager.disconnect(this.#styleDarkId);
+            this.#styleDarkId = 0;
+        }
+        this.#styleManager = null;
+        if (this.#gtkSettings && this.#decoLayoutId) {
+            this.#gtkSettings.disconnect(this.#decoLayoutId);
+            this.#decoLayoutId = 0;
+        }
+        this.#gtkSettings = null;
+        this.#sidebar?.dispose?.();
+        for (const pg of this.#pages.values())
+            pg.dispose?.();
+        this.#pages.clear();
+        this.#toasts.clear();
+    }
+
+    destroy() {
+        this.#teardown();
+        super.destroy();
+    }
+
+    vfunc_dispose() {
+        this.#teardown();
+        super.vfunc_dispose();
     }
 });
-
-function showAbout(window) {
-    const about = new Adw.AboutDialog({
-        application_name: 'WeatherGlass',
-        application_icon: 'dev.vijaybala.weatherglassapp',
-        version: '0.1.0',
-        developer_name: 'vijaybala',
-        license: Gtk.License.GPL_3_0,
-        website: 'https://github.com/vsbala/weatherglass',
-        comments: 'A standalone weather app for GNOME — multiple cities, '
-            + 'procedural animated icons, powered by Open-Meteo. '
-            + 'Companion to the WeatherGlass GNOME Shell extension.',
-        copyright: '© 2026 vijaybala',
-    });
-    const brand = brandTexture(256);
-    if (brand)
-        about.set_logo(brand);
-    about.present(window);
-}
-
-function buildShortcutsGroup(title, keys) {
-    const grp = new Gtk.ShortcutsGroup({ visible: true, title });
-    for (const [accel, text] of keys)
-        grp.append(new Gtk.ShortcutsShortcut({ visible: true, accelerator: accel, title: text }));
-    return grp;
-}
-
-function showShortcuts(window) {
-    const win = new Gtk.ShortcutsWindow({ title: 'Keyboard Shortcuts', modal: true });
-    const section = new Gtk.ShortcutsSection({
-        visible: true,
-        section_name: 'shortcuts',
-        max_height: 10,
-    });
-    section.append(buildShortcutsGroup('WeatherGlass', [
-        ['<ctrl>R', 'Refresh forecast'],
-        ['<ctrl>N', 'Add a city'],
-        ['<ctrl>Q', 'Quit'],
-    ]));
-    win.append(section);
-    win.present(window);
-}

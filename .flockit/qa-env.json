@@ -1,13 +1,48 @@
 {
   "auth_helper_script": "",
   "auth_strategy": "none",
-  "bringup_command": "",
+  "bringup_command": "bash scripts/qa/start-ephemeral.sh",
   "default_qa_gate_mode": "feature_branch",
   "deploy_readiness_kind": "",
   "deploy_readiness_ref": "",
   "ephemeral_supported": true,
   "health_check_path": "",
   "helper_scripts": [
+    {
+      "path": "scripts/qa/start-ephemeral.sh",
+      "purpose": "bringup",
+      "description": "Creates an isolated per-run sandbox (private XDG_CONFIG_HOME/DATA/CACHE under scratch, short XDG_RUNTIME_DIR under /tmp), verifies required host tools, and writes instance.env with GDK_BACKEND=x11, GSETTINGS_BACKEND=memory, and NO_AT_BRIDGE=1. Starts no long-lived process."
+    },
+    {
+      "path": "scripts/qa/stop-ephemeral.sh",
+      "purpose": "teardown",
+      "description": "Reaps an ephemeral sandbox: kills only current-user processes whose /proc/<pid>/environ matches the sandbox XDG_RUNTIME_DIR (excluding this script and all caller ancestors), unmounts leaked doc/gvfs FUSE mounts, and removes the runtime and sandbox directories."
+    },
+    {
+      "path": "scripts/qa/seed.sh",
+      "purpose": "seed",
+      "description": "Writes a deterministic v2 weatherglass/config.json (validated against app/src/store.js ENUMS and RANGES) and optional v1 weatherglass/cache.json (--with-cache from app/tests/fixtures/default/ or --cache-file) into the sandbox. Refuses to write to ~/.config or ~/.cache."
+    },
+    {
+      "path": "scripts/qa/app-t0.sh",
+      "purpose": "smoke",
+      "description": "Runs the hermetic no-display app T0 suite from a scratch working directory: scripts/check-design-parity.py, design-tokens.js, smoke.js, chart-render.js, and every app/tests/t0-*.js discovered by glob, with truthful exit and a per-suite PASS/FAIL summary."
+    },
+    {
+      "path": "scripts/qa/app-t1.sh",
+      "purpose": "smoke",
+      "description": "Runs ui-integration.js and every app/tests/t1-*.js discovered by glob (excluding t1-live-canary.js unless --live) in fresh per-suite Xvfb + private D-Bus sandboxes, failing on non-zero exit, missing PASSED sentinel, FAIL lines, or JS ERROR / Adwaita-CRITICAL on stderr, and reaps each sandbox afterwards."
+    },
+    {
+      "path": "scripts/qa/app-session.sh",
+      "purpose": "smoke",
+      "description": "Runs app/tests/offline-app.js or a given GJS driver inside Xvfb + private D-Bus at a requested window size (--size WxH) and theme (--theme light|dark via isolated GSettings keyfile), capturing a PNG screenshot and optional WebM video via ffmpeg x11grab."
+    },
+    {
+      "path": "scripts/qa/fast-gate.sh",
+      "purpose": "smoke",
+      "description": "One-command hermetic gate combining the extension hermetic stages (syntax, imports, unit locks, scenario/grid/motion pixel certify) with scripts/qa/app-t0.sh, returning a truthful exit code."
+    },
     {
       "path": "extension/tools/shell-golden.sh",
       "purpose": "smoke",
@@ -21,7 +56,7 @@
     {
       "path": "extension/tools/zipcheck.sh",
       "purpose": "smoke",
-      "description": "Installs dist/\u003cuuid\u003e.zip via gnome-extensions, boots a headless shell, toggles the popup ten times and greps the log. Requires tools/package.sh first (needs gettext); uses hardcoded /tmp/opencode paths."
+      "description": "Installs dist/<uuid>.zip via gnome-extensions, boots a headless shell, toggles the popup ten times and greps the log. Requires tools/package.sh first (needs gettext); uses hardcoded /tmp/opencode paths."
     },
     {
       "path": "extension/tools/shot-diff",
@@ -41,12 +76,12 @@
     {
       "path": "app/tests/ui-integration.js",
       "purpose": "smoke",
-      "description": "Boots the real GTK4 app, waits for the first live fetch cycle, asserts city CRUD, layout plumbing and config persistence. Always exits 0: grade on the stdout sentinel UI INTEGRATION PASSED."
+      "description": "Boots the real GTK4 app and asserts city CRUD, layout plumbing, and config persistence. Run via scripts/qa/app-t1.sh, which grades on truthful exit code (S7 harness), the UI INTEGRATION PASSED stdout sentinel, absence of FAIL/FAILURE(S) lines, and zero JS ERROR or Adwaita-CRITICAL on stderr."
     },
     {
       "path": "app/tests/smoke.js",
       "purpose": "smoke",
-      "description": "Hermetic app logic and glyph/chart render checks; exits 1 on failure. Writes PNGs into the current directory, so run from a scratch dir."
+      "description": "Hermetic app logic and glyph/chart render checks; exits 1 on failure. Writes PNGs into the current directory, so run from a scratch dir (wrapped by scripts/qa/app-t0.sh)."
     },
     {
       "path": "scripts/check-design-parity.py",
@@ -58,34 +93,9 @@
   "project": "vijaybala-lang/weatherglass",
   "recommended_helpers": [
     {
-      "path": "scripts/qa/stop-ephemeral.sh",
-      "purpose": "teardown",
-      "description": "Reap a sandbox: kill only processes whose environment carries the sandbox's unique XDG_RUNTIME_DIR (excluding the caller's own ancestors), unmount the leaked doc/gvfs FUSE mounts, remove the dirs. Without it every headless-shell run leaks a dbus-daemon and 8-18 helpers."
-    },
-    {
-      "path": "scripts/qa/start-ephemeral.sh",
-      "purpose": "bringup",
-      "description": "Create the per-run sandbox (private XDG_CONFIG_HOME/DATA/CACHE under scratch, short XDG_RUNTIME_DIR under /tmp), write instance.env with GDK_BACKEND=x11, GSETTINGS_BACKEND=memory and NO_AT_BRIDGE=1, and verify host tools. Starts no long-lived process."
-    },
-    {
       "path": "scripts/qa/shell-cards.sh",
       "purpose": "smoke",
       "description": "Worker-safe extension card tier: flock on a host-wide lock, private runtime dir, render in a throwaway copy, grade structurally (no fatal, full registry, one PNG per slug, zero JS errors) and differentially against a base ref rendered on the same worker."
-    },
-    {
-      "path": "scripts/qa/app-session.sh",
-      "purpose": "smoke",
-      "description": "Run an app entry or GJS driver under xvfb-run plus dbus-run-session, capture a screenshot and optional WebM via ffmpeg x11grab, and return an exit code derived from the stdout sentinel."
-    },
-    {
-      "path": "scripts/qa/seed.sh",
-      "purpose": "seed",
-      "description": "Write a deterministic weatherglass/config.json (cities, active city, units, refresh, animate, sky) into the sandbox XDG_CONFIG_HOME before the app boots."
-    },
-    {
-      "path": "scripts/qa/fast-gate.sh",
-      "purpose": "smoke",
-      "description": "One-command hermetic tier: extension syntax, imports, unit locks and pixel-property stages, app smoke and design tokens from a scratch cwd, and the design parity gate, with a truthful exit code."
     },
     {
       "path": "scripts/qa/zip-boot.sh",
@@ -98,21 +108,22 @@
     "Never run 'kill $(pgrep -x gjs)' or any unscoped pkill of gjs or gnome-shell; isolate with dbus-run-session and private XDG dirs instead",
     "Never type the headless harness launch string (gnome-shell with --wayland --headless) in an inline shell command; the harness cleanup pkill -9 -f kills any process whose command line contains it. Use script files",
     "Run the headless-shell tiers (shell-golden.sh, zipcheck.sh) one at a time per host under flock /tmp/opencode/wg-shell.lock",
-    "Always export a private short XDG_RUNTIME_DIR under /tmp for shell tiers and reap its processes and FUSE mounts afterwards",
+    "Always export a private short XDG_RUNTIME_DIR under /tmp for shell tiers and reap its processes and FUSE mounts afterwards via scripts/qa/stop-ephemeral.sh",
     "Never run 'card bless' in the worktree or main checkout; bless only inside a throwaway copy",
     "Do not treat a mismatch against the checked-in goldens as a failure on a worker host; they are valid only on the operator's blessed GNOME 51.1 host",
     "Never raise WG_SHELL_BUDGET or WG_SHELL_THRESHOLD to make a check pass",
     "Never run extension/install.sh or app/install.sh, and never write to ~/.local/share/gnome-shell/extensions, ~/.local/bin/weatherglass, ~/.config/weatherglass or real dconf",
     "Never work in the main checkout, and never git push, open a PR or merge from a QA run",
     "Never upload to extensions.gnome.org, bump metadata.json version, or edit shell-version",
-    "Grade app/tests/ui-integration.js on its stdout sentinel, never on its exit code",
-    "Run app tests from a scratch working directory and leave git status --porcelain empty",
+    "Run app/tests/ui-integration.js and app/tests/t1-*.js through scripts/qa/app-t1.sh so failures fail truthfully on non-zero exit code, missing stdout sentinel, FAIL lines, or JS ERROR / Adwaita-CRITICAL on stderr",
+    "Run app tests from a scratch working directory (scripts/qa/app-t0.sh and scripts/qa/app-t1.sh handle this automatically) and leave git status --porcelain empty",
+    "Wrap timeout around xvfb-run with setsid --wait and stdin </dev/null (as scripts/qa/app-t1.sh and scripts/qa/app-session.sh do) so job-control SIGTTIN/SIGTTOU cannot stop Xvfb in a PTY-backed worker shell",
     "No load loops against Open-Meteo, MET Norway or NWS, and do not alter the identifying User-Agent",
     "Delete only files you created in the shared /tmp/opencode directory"
   ],
   "shared_base_url": "",
   "shared_env_kind": "",
-  "summary": "WeatherGlass is a GNOME Shell extension plus a GTK4 desktop app with no server, ports, database, auth or staging, so QA runs in per-run sandboxes: a private D-Bus session, private XDG dirs and a virtual display (Xvfb for the app, headless gnome-shell for the extension). Suites self-boot (no pre-booted stack); hermetic and app tiers are parallel-safe, the headless-shell tiers must be serialized host-wide and need an explicit process/mount reaper.",
-  "teardown_command": "",
+  "summary": "WeatherGlass is a GNOME Shell extension plus a GTK4 desktop app with no server, ports, database, auth or staging, so QA runs in per-run sandboxes managed by scripts/qa/start-ephemeral.sh and scripts/qa/stop-ephemeral.sh: a private D-Bus session, private XDG dirs, and a virtual display (Xvfb for the app, headless gnome-shell for the extension). App T0 (scripts/qa/app-t0.sh) and T1 (scripts/qa/app-t1.sh) discover suites by glob, use offline fixtures (FixtureTransport + TestClock) with truthful exit grading, and are parallel-safe; the headless-shell extension tiers must be serialized host-wide and reaped afterwards.",
+  "teardown_command": "bash scripts/qa/stop-ephemeral.sh",
   "version": 1
 }
