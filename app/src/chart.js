@@ -16,6 +16,7 @@ import { drawScene, addFrameSubscriber, removeFrameSubscriber } from './glyph.js
 import { paintWeather } from './painter.js';
 import {
     READOUT_PILL, READOUT_INK, READOUT_DIM, PILL_BORDER, SOLID_CANVAS,
+    CHART_SERIES_RGB,
 } from './tokens.js';
 import { fontDescriptionFor } from './fontname.js';
 import {
@@ -26,9 +27,9 @@ import { sceneFor, wmoInfo, precipIntensity, variantForCode } from './wmo.js';
 import { _, N_, fmt } from './i18n.js';
 
 export const CHART_SERIES = {
-    temp: { rgb: [0.96, 0.65, 0.14], label: N_('Temperature') },
-    precip: { rgb: [0.30, 0.64, 1.00], label: N_('Precipitation') },
-    wind: { rgb: [0.24, 0.81, 0.56], label: N_('Wind') },
+    temp: { rgb: CHART_SERIES_RGB.temp, label: N_('Temperature') },
+    precip: { rgb: CHART_SERIES_RGB.precip, label: N_('Precipitation') },
+    wind: { rgb: CHART_SERIES_RGB.wind, label: N_('Wind') },
 };
 
 const EM_DASH = '—';

@@ -167,10 +167,15 @@ export const metNorwayAdapter = {
             }
 
             if (temp !== null) bucket.temps.push(temp);
-            const n6Tmax = fin(next6?.details?.air_temperature_max);
-            const n6Tmin = fin(next6?.details?.air_temperature_min);
-            if (n6Tmax !== null) bucket.temps.push(n6Tmax);
-            if (n6Tmin !== null) bucket.temps.push(n6Tmin);
+            // Only fold next_6_hours extrema on coarse rows lacking next_1_hours;
+            // on 1-hourly rows (especially late evening), next_6_hours spans into
+            // the following calendar day and would skew today's high/low.
+            if (!next1) {
+                const n6Tmax = fin(next6?.details?.air_temperature_max);
+                const n6Tmin = fin(next6?.details?.air_temperature_min);
+                if (n6Tmax !== null) bucket.temps.push(n6Tmax);
+                if (n6Tmin !== null) bucket.temps.push(n6Tmin);
+            }
 
             if (feels !== null) bucket.feels.push(feels);
             if (prob !== null)

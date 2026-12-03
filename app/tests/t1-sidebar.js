@@ -646,6 +646,66 @@ const result = runUiTest({
         window.set_direction(Gtk.TextDirection.LTR);
         sidebar.set_direction(Gtk.TextDirection.LTR);
         bus.location.city = origLocCityFn;
+
+        // --------------------------------------------------------------------
+        // 11. N5: Narrow-mode row-selected (Up/Down) + Back + single Enter/click
+        //     must NOT be swallowed by stale #justSelectedId, while a synchronous
+        //     click pair (row-selected + row-activated) still emits once.
+        // --------------------------------------------------------------------
+        await ctx.resize(390, 740, { settleMs: 140 });
+        await ctx.waitFrames(3);
+        const listBox = ctx.findFirst(w => w instanceof Gtk.ListBox, sidebar);
+        const splitView = ctx.findFirst(w => w.constructor?.$gtype?.name === 'AdwNavigationSplitView', window);
+        const activations = [];
+        const actId = sidebar.connect('city-activated', (_s, id) => activations.push(id));
+
+        // Ensure we start on Bengaluru, then select Tokyo via row-selected (arrow-key path:
+        // emits row-selected ONLY, no row-activated). Use live rows from sidebar.rowFor().
+        const liveBlrRow = sidebar.rowFor(blr.id);
+        const liveTyoRow = sidebar.rowFor(tyo.id);
+        const liveSfRow = sidebar.rowFor(sf.id);
+        listBox.select_row(liveBlrRow);
+        await ctx.waitFrames(2);
+        activations.length = 0;
+
+        listBox.select_row(liveTyoRow);
+        await ctx.waitFrames(2);
+        check('N5: narrow row-selected pushes Tokyo content page once',
+            activations.length === 1 && activations[0] === tyo.id
+            && splitView?.show_content === true,
+            `acts=${JSON.stringify(activations)} show=${splitView?.show_content}`);
+
+        // Simulate Alt+Left / win.back back to the city list
+        window.activate_action('back', null);
+        await ctx.waitFrames(2);
+        check('N5: win.back returns to narrow city list with Tokyo still selected',
+            splitView?.show_content === false
+            && listBox.get_selected_row() === liveTyoRow,
+            `show=${splitView?.show_content}`);
+
+        // Single Enter/click on already-selected Tokyo row -> row-activated MUST fire & push
+        // on the VERY FIRST attempt (previously swallowed by stale #justSelectedId).
+        activations.length = 0;
+        liveTyoRow.activate();
+        await ctx.waitFrames(2);
+        check('N5: first Enter/click on already-selected row after Back re-enters content immediately',
+            activations.length === 1 && activations[0] === tyo.id
+            && splitView?.show_content === true,
+            `acts=${JSON.stringify(activations)} show=${splitView?.show_content}`);
+
+        // Also verify synchronous row-selected + immediate row-activated (mouse click on
+        // unselected row) still deduplicates to a single city-activated emission.
+        window.activate_action('back', null);
+        await ctx.waitFrames(2);
+        activations.length = 0;
+        listBox.select_row(liveSfRow);
+        liveSfRow.activate();
+        await ctx.waitFrames(1);
+        check('N5: synchronous click pair (row-selected + row-activated) deduplicates to 1 emission',
+            activations.length === 1 && activations[0] === sf.id,
+            `acts=${JSON.stringify(activations)}`);
+
+        sidebar.disconnect(actId);
     },
 });
 

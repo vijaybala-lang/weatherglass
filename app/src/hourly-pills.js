@@ -13,6 +13,7 @@ import { paintWeather, GLYPH_INK_BAR } from './painter.js';
 import { INK_DARK, lumOf, pickInk } from './ink.js';
 import {
     HOURLY_PILL, HOURLY_PILL_NOW, HOURLY_PILL_INK, PILL_BORDER, SOLID_CANVAS,
+    CHART_SERIES_RGB,
 } from './tokens.js';
 import { fontDescriptionFor } from './fontname.js';
 import { fmtTemp, fmtWind, shortHourLabel } from './format.js';
@@ -21,12 +22,6 @@ import { _, fmt } from './i18n.js';
 
 const NOOP_OBSERVER = () => {};
 const EM_DASH = '—';
-
-const SERIES_RGB = {
-    temp: [0.96, 0.65, 0.14],
-    precip: [0.30, 0.64, 1.00],
-    wind: [0.24, 0.81, 0.56],
-};
 
 const STRIP_PRECIP_INTENSITY = { rain: 2, snow: 2, sleet: 3, hail: 4, storm: 5 };
 
@@ -237,7 +232,7 @@ function expandSliceOpts(raw) {
         ? (_i, v) => (v == null || !Number.isFinite(v) ? '' : (units === 'imperial' ? _('mph') : _('km/h')))
         : null);
     const fmtHour = raw.fmtHour ?? (i => shortHourLabel(slice.time[i], h12));
-    const accent = raw.accent ?? raw.seriesRgb?.[metric] ?? SERIES_RGB[metric] ?? SERIES_RGB.temp;
+    const accent = raw.accent ?? raw.seriesRgb?.[metric] ?? CHART_SERIES_RGB[metric] ?? CHART_SERIES_RGB.temp;
     const isToday = raw.isToday ?? (slice.dayIndex === 0);
     const nowIndex = raw.nowIndex ?? (isToday && n > 0
         ? clamp(Math.round((slice.nowFrac ?? 0) * (n - 1)), 0, n - 1)
@@ -323,7 +318,7 @@ export function paintHourlyPills(cr, optsOrW, maybeH, maybeState) {
         : (optsOrW ?? {});
     const opts = expandSliceOpts(rawOpts);
     const { w: width, values, fmtValue, fmtHour } = opts;
-    const accent = opts.accent ?? SERIES_RGB[opts.metric ?? 'temp'] ?? SERIES_RGB.temp;
+    const accent = opts.accent ?? CHART_SERIES_RGB[opts.metric ?? 'temp'] ?? CHART_SERIES_RGB.temp;
     const mode = opts.mode === 'rich-pills' ? 'rich-pills' : 'gauge-pills';
     const isRich = mode === 'rich-pills';
     const pillData = opts.pillData || null;

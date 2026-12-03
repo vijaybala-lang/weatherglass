@@ -687,11 +687,12 @@ export class Forecasts {
             if (this.#isStaleCityFetch(city, gen))
                 return { ok: false, stale: true };
 
-            // Drop a cached 'in' NWS point record if a gridpoint answered 404.
+            // Drop a cached 'in' NWS point record if a gridpoint answered 404
+            // (including when the follow-up /points re-probe fails with 5xx/timeout).
             if (provider === 'noaa-nws'
                 && nwsPoint?.verdict === 'in'
                 && err instanceof ProviderError
-                && err.status === 404) {
+                && (err.status === 404 || err.invalidateNwsPoint)) {
                 cache?.setNwsPoint?.(city.id, null);
             }
 

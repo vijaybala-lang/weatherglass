@@ -20,6 +20,7 @@ import {
 } from './glyph.js';
 import { sampleSky } from './sky.js';
 import { judgeInk, applyInk } from './ink.js';
+import { SOLID_SCRIM_DARK, SOLID_SCRIM_LIGHT } from './tokens.js';
 import { MY_LOCATION_ID } from './location.js';
 import { mark } from './startup.js';
 import { clock } from './clock.js';
@@ -31,8 +32,6 @@ const DEFAULT_WIDTH = 1040;
 const DEFAULT_HEIGHT = 740;
 const GEOM_SAVE_DEBOUNCE_MS = 300;
 
-const SOLID_SCRIM_DARK = Object.freeze([0.03, 0.045, 0.08, 0.78]);
-const SOLID_SCRIM_LIGHT = Object.freeze([0.97, 0.975, 0.995, 0.80]);
 const EMPTY_SKY_VIEW = Object.freeze({
     scene: 'sun', night: false, phase: 0.62, glow: 0, solar: null,
 });
@@ -205,7 +204,11 @@ class MainWindow extends Adw.ApplicationWindow {
         });
         this.#split.add_css_class('sky-split');
         this.#split.connect('notify::collapsed', () => this.#syncChrome());
-        this.#split.connect('notify::show-content', () => this.#syncChrome());
+        this.#split.connect('notify::show-content', () => {
+            if (!this.#split.show_content)
+                this.#sidebar?.clearPendingActivation?.();
+            this.#syncChrome();
+        });
 
         this.#emptyPage = this.#buildEmptyPage();
 

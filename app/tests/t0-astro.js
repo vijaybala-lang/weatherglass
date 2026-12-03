@@ -13,6 +13,10 @@ import { section, check, finish } from './lib/harness.js';
 import { solarArcModel, paintSolarArc, paintMoonGraphic } from '../src/astro.js';
 import { sunTimes } from '../src/almanac.js';
 import { applyInk, INK_DARK, INK_LIGHT } from '../src/ink.js';
+import { resolveCanvasFont } from '../src/fontname.js';
+import { addFrameSubscriber, removeFrameSubscriber, heartSubscriberCount } from '../src/glyph.js';
+
+const HERE = GLib.filename_from_uri(import.meta.url)[0].replace(/[^/]+$/, '');
 
 const FOUR_VALUE_PATTERNS = [
     /^\d+h \d{2}m · [^—–]+–[^—–]+$/,
@@ -218,6 +222,70 @@ check('solar arc distinguishes polar-day (full solid) from polar-night (empty da
     bytesDiffer(arcPolarDayBytes, arcPolarNightBytes));
 check('solar arc adapts strokes for solid-light card mode',
     bytesDiffer(arcTodayBytes, arcSolidLightBytes));
+
+// N3: PangoCairo system-font & non-Latin / RTL label rendering
+const monoFont = resolveCanvasFont('Monospace 10').description;
+const sansFont = resolveCanvasFont('Sans 10').description;
+const arcMonoBytes = renderToBytes(160, 52,
+    (cr, w, h) => paintSolarArc(cr, w, h, atNoon, { fontDescription: monoFont }), 'mono');
+const arcSansBytes = renderToBytes(160, 52,
+    (cr, w, h) => paintSolarArc(cr, w, h, atNoon, { fontDescription: sansFont }), 'sans');
+check('solar arc respects injected Pango fontDescription (Monospace vs Sans)',
+    bytesDiffer(arcMonoBytes, blankArc) && bytesDiffer(arcMonoBytes, arcSansBytes));
+
+const intlModel = {
+    ...atNoon,
+    sunriseLabel: '٠٦:٠٠ ص',
+    sunsetLabel: '午後6:00',
+};
+const arcIntlBytes = renderToBytes(160, 52,
+    (cr, w, h) => paintSolarArc(cr, w, h, intlModel, { fontDescription: sansFont }), 'intl');
+check('solar arc renders non-Latin & RTL labels via PangoCairo',
+    bytesDiffer(arcIntlBytes, blankArc) && bytesDiffer(arcIntlBytes, arcSansBytes));
+
+const astroSrc = new TextDecoder().decode(GLib.file_get_contents(`${HERE}../src/astro.js`)[1]);
+check('astro.js uses PangoCairo + fontDescriptionFor without Cairo toy selectFontFace/showText',
+    !/selectFontFace|showText/.test(astroSrc)
+    && astroSrc.includes('PangoCairo')
+    && astroSrc.includes('fontDescriptionFor'));
+
+// H2: glyph shared frame heart resets _heart=0 on self-removal and restarts cleanly
+section('glyph.js shared frame heart self-removal & restart (H2)');
+{
+    let firstTicks = 0;
+    let id1 = 0;
+    const loop1 = new GLib.MainLoop(null, false);
+    id1 = addFrameSubscriber(() => {
+        firstTicks++;
+        removeFrameSubscriber(id1);
+        loop1.quit();
+    });
+    const guard1 = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+        loop1.quit();
+        return GLib.SOURCE_REMOVE;
+    });
+    loop1.run();
+    GLib.Source.remove(guard1);
+
+    let secondTicks = 0;
+    let id2 = 0;
+    const loop2 = new GLib.MainLoop(null, false);
+    id2 = addFrameSubscriber(() => {
+        secondTicks++;
+        removeFrameSubscriber(id2);
+        loop2.quit();
+    });
+    const guard2 = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
+        loop2.quit();
+        return GLib.SOURCE_REMOVE;
+    });
+    loop2.run();
+    GLib.Source.remove(guard2);
+
+    check('glyph heart cleanly restarts after last subscriber removes itself during a tick',
+        firstTicks === 1 && secondTicks === 1 && heartSubscriberCount() === 0,
+        `first=${firstTicks} second=${secondTicks} subs=${heartSubscriberCount()}`);
+}
 
 const moonNew = renderToBytes(32, 32, (cr, w, h) => paintMoonGraphic(cr, w, h, 0.0), 'moon_new');
 const moonWax = renderToBytes(32, 32, (cr, w, h) => paintMoonGraphic(cr, w, h, 0.25), 'moon_wax');

@@ -140,255 +140,255 @@ msgstr ""
 msgid "WeatherGlass — multi-city weather for GNOME."
 msgstr ""
 
-#: app/src/astro.js:115
-#: app/src/astro.js:131
-msgid "Daylight from {sunrise} to {sunset}"
-msgstr ""
-
-#: app/src/astro.js:136
-msgid "Before sunrise at {sunrise}"
-msgstr ""
-
-#: app/src/astro.js:138
-msgid "After sunset at {sunset}"
-msgstr ""
-
-#: app/src/astro.js:140
-msgid "Sun is {pct} percent through today's daylight"
-msgstr ""
-
-#: app/src/astro.js:294
-msgid "Daylight · sun"
-msgstr ""
-
-#: app/src/astro.js:348
-#: app/src/astro.js:409
-msgid "Moon phase"
-msgstr ""
-
-#: app/src/astro.js:351
-msgid "Moon"
-msgstr ""
-
-#: app/src/astro.js:406
-msgid "{pct}% illuminated"
-msgstr ""
-
-#: app/src/astro.js:408
-msgid "{phase}, {pct} percent illuminated"
-msgstr ""
-
-#: app/src/astro.js:43
-msgid "Sun stays up all day"
-msgstr ""
-
-#: app/src/astro.js:57
-msgid "Sun stays below the horizon"
-msgstr ""
-
-#: app/src/astro.js:90
-msgid "Daylight times unavailable"
-msgstr ""
-
-#: app/src/astro.js:99
+#: app/src/astro.js:101
 msgid "{duration} · {sunrise}–{sunset}"
 msgstr ""
 
-#: app/src/chart.js:1086
+#: app/src/astro.js:117
+#: app/src/astro.js:133
+msgid "Daylight from {sunrise} to {sunset}"
+msgstr ""
+
+#: app/src/astro.js:138
+msgid "Before sunrise at {sunrise}"
+msgstr ""
+
+#: app/src/astro.js:140
+msgid "After sunset at {sunset}"
+msgstr ""
+
+#: app/src/astro.js:142
+msgid "Sun is {pct} percent through today's daylight"
+msgstr ""
+
+#: app/src/astro.js:301
+msgid "Daylight · sun"
+msgstr ""
+
+#: app/src/astro.js:355
+#: app/src/astro.js:416
+msgid "Moon phase"
+msgstr ""
+
+#: app/src/astro.js:358
+msgid "Moon"
+msgstr ""
+
+#: app/src/astro.js:413
+msgid "{pct}% illuminated"
+msgstr ""
+
+#: app/src/astro.js:415
+msgid "{phase}, {pct} percent illuminated"
+msgstr ""
+
+#: app/src/astro.js:45
+msgid "Sun stays up all day"
+msgstr ""
+
+#: app/src/astro.js:59
+msgid "Sun stays below the horizon"
+msgstr ""
+
+#: app/src/astro.js:92
+msgid "Daylight times unavailable"
+msgstr ""
+
+#: app/src/chart.js:1087
 msgid "Hourly forecast chart"
 msgstr ""
 
-#: app/src/chart.js:230
-#: app/src/chart.js:370
-#: app/src/hourly-pills.js:229
-#: app/src/hourly-pills.js:574
+#: app/src/chart.js:231
+#: app/src/chart.js:371
+#: app/src/hourly-pills.js:224
+#: app/src/hourly-pills.js:569
 msgid "{n}%"
 msgstr ""
 
-#: app/src/chart.js:236
-#: app/src/chart.js:810
+#: app/src/chart.js:237
+#: app/src/chart.js:811
 msgid "{wind} {dir}"
 msgstr ""
 
-#: app/src/chart.js:239
+#: app/src/chart.js:240
 msgid "{time}, {condition}, {temp}, {precip} precipitation, wind {wind}"
 msgstr ""
 
-#: app/src/chart.js:29
+#: app/src/chart.js:30
 #: app/src/hourlyzone.js:20
 msgid "Temperature"
 msgstr ""
 
-#: app/src/chart.js:30
-#: app/src/citypage.js:834
+#: app/src/chart.js:31
+#: app/src/citypage.js:851
 #: app/src/hourlyzone.js:21
 #: app/src/hourlyzone.js:568
 msgid "Precipitation"
 msgstr ""
 
-#: app/src/chart.js:31
+#: app/src/chart.js:32
 #: app/src/hourlyzone.js:22
 msgid "Wind"
 msgstr ""
 
-#: app/src/chart.js:380
-#: app/src/hourly-pills.js:237
+#: app/src/chart.js:381
+#: app/src/hourly-pills.js:232
 msgid "km/h"
 msgstr ""
 
-#: app/src/chart.js:380
-#: app/src/hourly-pills.js:237
+#: app/src/chart.js:381
+#: app/src/hourly-pills.js:232
 msgid "mph"
 msgstr ""
 
-#: app/src/chart.js:550
+#: app/src/chart.js:551
 msgid "Waiting for the forecast…"
 msgstr ""
 
-#: app/src/chart.js:726
+#: app/src/chart.js:727
 msgid "now"
 msgstr ""
 
-#: app/src/citypage.js:1061
+#: app/src/citypage.js:1078
 msgid "Selected model"
 msgstr ""
 
-#: app/src/citypage.js:1089
+#: app/src/citypage.js:1106
 msgid "{desc} · Feels like {temp}"
 msgstr ""
 
-#: app/src/citypage.js:1100
+#: app/src/citypage.js:1117
 msgid ""
 "{wind}\n"
 "gusts {gust}"
 msgstr ""
 
-#: app/src/citypage.js:1120
-#: app/src/citypage.js:1332
-#: app/src/citypage.js:1580
+#: app/src/citypage.js:1137
+#: app/src/citypage.js:1349
+#: app/src/citypage.js:1597
 msgid "Updated {age}"
 msgstr ""
 
-#: app/src/citypage.js:1137
+#: app/src/citypage.js:1154
 msgid "in effect now"
 msgstr ""
 
-#: app/src/citypage.js:1138
+#: app/src/citypage.js:1155
 msgid "starts {day} {time}"
 msgstr ""
 
-#: app/src/citypage.js:1145
+#: app/src/citypage.js:1162
 msgid "now until {day} {time}"
 msgstr ""
 
-#: app/src/citypage.js:1151
+#: app/src/citypage.js:1168
 msgid "starts {day} {start}–{end}"
 msgstr ""
 
-#: app/src/citypage.js:1157
+#: app/src/citypage.js:1174
 msgid "starts {startDay} {startTime}, until {endDay} {endTime}"
 msgstr ""
 
-#: app/src/citypage.js:1191
+#: app/src/citypage.js:1208
 msgid "Weather advisory"
 msgstr ""
 
-#: app/src/citypage.js:1225
+#: app/src/citypage.js:1242
 msgid "Issued by {source} · {areas}"
 msgstr ""
 
-#: app/src/citypage.js:1229
+#: app/src/citypage.js:1246
 msgid "Issued by {source}"
 msgstr ""
 
-#: app/src/citypage.js:1235
+#: app/src/citypage.js:1252
 msgid "Full advisory"
 msgstr ""
 
-#: app/src/citypage.js:1269
+#: app/src/citypage.js:1286
 msgid "+{n} more advisory"
 msgid_plural "+{n} more advisories"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/src/citypage.js:1273
+#: app/src/citypage.js:1290
 msgid "Advisories · {day}"
 msgstr ""
 
-#: app/src/citypage.js:1288
+#: app/src/citypage.js:1305
 msgid "Refresh failed — showing data from {age}. {detail}"
 msgstr ""
 
-#: app/src/citypage.js:1289
+#: app/src/citypage.js:1306
 msgid "Refresh failed — showing data from {age}."
 msgstr ""
 
-#: app/src/citypage.js:1303
+#: app/src/citypage.js:1320
 msgid "{detail}. Check your connection, then try again."
 msgstr ""
 
-#: app/src/citypage.js:1322
+#: app/src/citypage.js:1339
 msgid "Now in {city} · {temp}"
 msgstr ""
 
-#: app/src/citypage.js:1327
+#: app/src/citypage.js:1344
 msgid "Wind {wind}"
 msgstr ""
 
-#: app/src/citypage.js:1330
+#: app/src/citypage.js:1347
 msgid "Humidity {pct}%"
 msgstr ""
 
-#: app/src/citypage.js:1383
+#: app/src/citypage.js:1400
 msgid "{day}'s details"
 msgstr ""
 
-#: app/src/citypage.js:1392
+#: app/src/citypage.js:1409
 msgid "{total} · {hours} h"
 msgstr ""
 
-#: app/src/citypage.js:1404
+#: app/src/citypage.js:1421
 msgid "{wind} · gusts {gust}"
 msgstr ""
 
-#: app/src/citypage.js:1436
-#: app/src/citypage.js:1515
+#: app/src/citypage.js:1453
+#: app/src/citypage.js:1532
 msgid "{level} advisory · {event}"
 msgstr ""
 
-#: app/src/citypage.js:1437
-#: app/src/citypage.js:1516
+#: app/src/citypage.js:1454
+#: app/src/citypage.js:1533
 msgid "{level} advisory"
 msgstr ""
 
-#: app/src/citypage.js:1466
-#: app/src/citypage.js:1558
+#: app/src/citypage.js:1483
+#: app/src/citypage.js:1575
 msgid "Today"
 msgstr ""
 
-#: app/src/citypage.js:1554
+#: app/src/citypage.js:1571
 msgid "{pct}% precip chance"
 msgstr ""
 
-#: app/src/citypage.js:1556
+#: app/src/citypage.js:1573
 msgid "up to {wind}"
 msgstr ""
 
-#: app/src/citypage.js:1557
+#: app/src/citypage.js:1574
 msgid "{day} · {desc} · H {hi} L {lo}"
 msgstr ""
 
-#: app/src/citypage.js:238
-#: app/src/citypage.js:889
+#: app/src/citypage.js:241
+#: app/src/citypage.js:906
 msgid "{city} · first load, nothing cached yet"
 msgstr ""
 
-#: app/src/citypage.js:351
+#: app/src/citypage.js:359
 #: app/src/prefs.js:285
 #: app/src/prefs.js:306
 #: app/src/sidebar.js:136
-#: app/src/sidebar.js:986
-#: app/src/window.js:1038
+#: app/src/sidebar.js:1010
+#: app/src/window.js:1041
 msgid "My location"
 msgstr ""
 
@@ -504,128 +504,128 @@ msgstr ""
 msgid "UK Met Office"
 msgstr ""
 
-#: app/src/citypage.js:627
+#: app/src/citypage.js:644
 msgid "NOW"
 msgstr ""
 
-#: app/src/citypage.js:631
+#: app/src/citypage.js:648
 msgid "Hero shows current conditions while a future day is previewed"
 msgstr ""
 
-#: app/src/citypage.js:686
+#: app/src/citypage.js:703
 msgid "Retry"
 msgstr ""
 
-#: app/src/citypage.js:689
+#: app/src/citypage.js:706
 msgid "Retry refreshing this forecast"
 msgstr ""
 
-#: app/src/citypage.js:703
-#: app/src/citypage.js:1277
+#: app/src/citypage.js:720
+#: app/src/citypage.js:1294
 msgid "Advisories"
 msgstr ""
 
-#: app/src/citypage.js:704
+#: app/src/citypage.js:721
 msgid "active and starting within 48 h"
 msgstr ""
 
-#: app/src/citypage.js:730
+#: app/src/citypage.js:747
 msgid "8-day forecast"
 msgstr ""
 
-#: app/src/citypage.js:731
+#: app/src/citypage.js:748
 msgid "Select a day to preview its sky and hours"
 msgstr ""
 
-#: app/src/citypage.js:761
+#: app/src/citypage.js:778
 msgid "Daily forecast"
 msgstr ""
 
-#: app/src/citypage.js:761
-#: app/src/citypage.js:1382
+#: app/src/citypage.js:778
+#: app/src/citypage.js:1399
 msgid "Today's details"
 msgstr ""
 
-#: app/src/citypage.js:775
+#: app/src/citypage.js:792
 msgid "Feels-like high / low"
 msgstr ""
 
-#: app/src/citypage.js:776
+#: app/src/citypage.js:793
 msgid "Precipitation total"
 msgstr ""
 
-#: app/src/citypage.js:777
+#: app/src/citypage.js:794
 msgid "Wind max · gusts"
 msgstr ""
 
-#: app/src/citypage.js:778
+#: app/src/citypage.js:795
 msgid "UV max"
 msgstr ""
 
-#: app/src/citypage.js:794
-#: app/src/citypage.js:802
-#: app/src/citypage.js:1525
+#: app/src/citypage.js:811
+#: app/src/citypage.js:819
+#: app/src/citypage.js:1542
 msgid "More details"
 msgstr ""
 
-#: app/src/citypage.js:802
+#: app/src/citypage.js:819
 msgid "Fewer details"
 msgstr ""
 
-#: app/src/citypage.js:809
+#: app/src/citypage.js:826
 msgid "Current conditions"
 msgstr ""
 
-#: app/src/citypage.js:809
+#: app/src/citypage.js:826
 msgid "Live conditions"
 msgstr ""
 
-#: app/src/citypage.js:832
+#: app/src/citypage.js:849
 msgid "Humidity"
 msgstr ""
 
-#: app/src/citypage.js:832
+#: app/src/citypage.js:849
 msgid "Wind · gusts"
 msgstr ""
 
-#: app/src/citypage.js:833
+#: app/src/citypage.js:850
 msgid "Pressure"
 msgstr ""
 
-#: app/src/citypage.js:833
+#: app/src/citypage.js:850
 msgid "UV index"
 msgstr ""
 
-#: app/src/citypage.js:834
+#: app/src/citypage.js:851
 msgid "Visibility"
 msgstr ""
 
-#: app/src/citypage.js:835
+#: app/src/citypage.js:852
 msgid "Cloud cover"
 msgstr ""
 
-#: app/src/citypage.js:835
+#: app/src/citypage.js:852
 msgid "Dew point"
 msgstr ""
 
-#: app/src/citypage.js:883
+#: app/src/citypage.js:900
 msgid "Fetching the forecast…"
 msgstr ""
 
-#: app/src/citypage.js:918
+#: app/src/citypage.js:935
 msgid "Could not reach the weather service."
 msgstr ""
 
-#: app/src/citypage.js:924
-#: app/src/citypage.js:1304
+#: app/src/citypage.js:941
+#: app/src/citypage.js:1321
 msgid "Check your connection, then try again."
 msgstr ""
 
-#: app/src/citypage.js:933
+#: app/src/citypage.js:950
 msgid "Try Again"
 msgstr ""
 
-#: app/src/citypage.js:945
+#: app/src/citypage.js:962
 msgid "Ctrl+R also retries"
 msgstr ""
 
@@ -853,7 +853,7 @@ msgctxt "clock"
 msgid "PM"
 msgstr ""
 
-#: app/src/hourly-pills.js:261
+#: app/src/hourly-pills.js:256
 msgid "Now"
 msgstr ""
 
@@ -1089,7 +1089,7 @@ msgstr ""
 
 #: app/src/prefs.js:502
 #: app/src/prefs.js:529
-#: app/src/prefs.js:638
+#: app/src/prefs.js:642
 msgid "Ground scene"
 msgstr ""
 
@@ -1120,31 +1120,31 @@ msgstr ""
 msgid "Off"
 msgstr ""
 
-#: app/src/prefs.js:646
-msgid "Forecast display"
-msgstr ""
-
-#: app/src/prefs.js:648
-msgid "Hourly forecast style"
-msgstr ""
-
 #: app/src/prefs.js:65
 msgid "Normal"
 msgstr ""
 
 #: app/src/prefs.js:650
-msgid "Condition strip"
+msgid "Forecast display"
 msgstr ""
 
 #: app/src/prefs.js:652
-msgid "Data text emphasis"
+msgid "Hourly forecast style"
 msgstr ""
 
 #: app/src/prefs.js:654
+msgid "Condition strip"
+msgstr ""
+
+#: app/src/prefs.js:656
+msgid "Data text emphasis"
+msgstr ""
+
+#: app/src/prefs.js:658
 msgid "Text emboss"
 msgstr ""
 
-#: app/src/prefs.js:655
+#: app/src/prefs.js:659
 msgid "Subtle shadow behind text over the sky for legibility"
 msgstr ""
 
@@ -1156,71 +1156,71 @@ msgstr ""
 msgid "Large"
 msgstr ""
 
-#: app/src/prefs.js:673
+#: app/src/prefs.js:677
 msgid "Data"
-msgstr ""
-
-#: app/src/prefs.js:679
-msgid "Forecast source"
 msgstr ""
 
 #: app/src/prefs.js:68
 msgid "Bold & Large"
 msgstr ""
 
-#: app/src/prefs.js:680
+#: app/src/prefs.js:683
+msgid "Forecast source"
+msgstr ""
+
+#: app/src/prefs.js:684
 msgid "All keyless · MET Norway data licensed CC BY-SA 4.0"
 msgstr ""
 
-#: app/src/prefs.js:683
+#: app/src/prefs.js:687
 msgid "Weather provider"
 msgstr ""
 
-#: app/src/prefs.js:688
+#: app/src/prefs.js:692
 msgid "NOAA NWS coverage"
 msgstr ""
 
-#: app/src/prefs.js:698
+#: app/src/prefs.js:702
 msgid "Open-Meteo forecast model"
 msgstr ""
 
-#: app/src/prefs.js:706
+#: app/src/prefs.js:710
 msgid "Advisories & cache"
 msgstr ""
 
-#: app/src/prefs.js:707
+#: app/src/prefs.js:711
 msgid "Forecasts are cached so WeatherGlass opens instantly, even offline."
 msgstr ""
 
-#: app/src/prefs.js:710
+#: app/src/prefs.js:714
 msgid "Weather advisories"
 msgstr ""
 
-#: app/src/prefs.js:711
+#: app/src/prefs.js:715
 msgid "NOAA NWS · MET Norway · ECCC · MeteoAlarm"
-msgstr ""
-
-#: app/src/prefs.js:719
-msgid "Clear forecast cache"
 msgstr ""
 
 #: app/src/prefs.js:72
 msgid "Open-Meteo (Global)"
 msgstr ""
 
-#: app/src/prefs.js:728
-msgid "Clear"
+#: app/src/prefs.js:723
+msgid "Clear forecast cache"
 msgstr ""
 
 #: app/src/prefs.js:73
 msgid "MET Norway (ECMWF)"
 msgstr ""
 
+#: app/src/prefs.js:732
+msgid "Clear"
+msgstr ""
+
 #: app/src/prefs.js:74
 msgid "NOAA NWS (US, falls back globally)"
 msgstr ""
 
-#: app/src/prefs.js:861
+#: app/src/prefs.js:865
 msgid "Forecast cache cleared"
 msgstr ""
 
@@ -1316,10 +1316,10 @@ msgid "Add a city"
 msgstr ""
 
 #: app/src/shortcuts.js:213
-#: app/src/sidebar.js:558
-#: app/src/window.js:185
-#: app/src/window.js:1001
-#: app/src/window.js:1025
+#: app/src/sidebar.js:559
+#: app/src/window.js:184
+#: app/src/window.js:1004
+#: app/src/window.js:1028
 msgid "WeatherGlass"
 msgstr ""
 
@@ -1336,7 +1336,7 @@ msgid "Keyboard shortcuts"
 msgstr ""
 
 #: app/src/shortcuts.js:53
-#: app/src/window.js:247
+#: app/src/window.js:250
 msgid "Close window"
 msgstr ""
 
@@ -1351,7 +1351,7 @@ msgstr ""
 #: app/src/shortcuts.js:104
 #: app/src/shortcuts.js:112
 #: app/src/shortcuts.js:120
-#: app/src/window.js:198
+#: app/src/window.js:197
 msgid "Cities"
 msgstr ""
 
@@ -1360,14 +1360,14 @@ msgid "Switch to city {n}"
 msgstr ""
 
 #: app/src/shortcuts.js:81
-#: app/src/window.js:165
+#: app/src/window.js:164
 msgid "Back to city list"
 msgstr ""
 
 #: app/src/shortcuts.js:89
-#: app/src/sidebar.js:599
-#: app/src/sidebar.js:613
-#: app/src/sidebar.js:615
+#: app/src/sidebar.js:600
+#: app/src/sidebar.js:614
+#: app/src/sidebar.js:616
 msgid "Filter cities"
 msgstr ""
 
@@ -1376,7 +1376,7 @@ msgid "Organize cities"
 msgstr ""
 
 #: app/src/sidebar.js:157
-#: app/src/sidebar.js:987
+#: app/src/sidebar.js:1011
 msgid "Current location"
 msgstr ""
 
@@ -1428,35 +1428,35 @@ msgid_plural "{event} (+{n} more)"
 msgstr[0] ""
 msgstr[1] ""
 
-#: app/src/sidebar.js:569
-#: app/src/sidebar.js:574
-#: app/src/window.js:241
+#: app/src/sidebar.js:570
+#: app/src/sidebar.js:575
+#: app/src/window.js:244
 msgid "Close (Ctrl+W)"
 msgstr ""
 
-#: app/src/sidebar.js:579
-#: app/src/sidebar.js:581
+#: app/src/sidebar.js:580
+#: app/src/sidebar.js:582
 msgid "Main menu"
 msgstr ""
 
-#: app/src/sidebar.js:588
-#: app/src/sidebar.js:591
+#: app/src/sidebar.js:589
+#: app/src/sidebar.js:592
 msgid "Refresh all (Ctrl+R)"
 msgstr ""
 
-#: app/src/sidebar.js:596
+#: app/src/sidebar.js:597
 msgid "Filter cities (Ctrl+F)"
 msgstr ""
 
-#: app/src/sidebar.js:668
+#: app/src/sidebar.js:669
 msgid "No matching cities"
 msgstr ""
 
-#: app/src/sidebar.js:731
+#: app/src/sidebar.js:742
 msgid "+ Add City"
 msgstr ""
 
-#: app/src/sidebar.js:739
+#: app/src/sidebar.js:750
 msgid "Done"
 msgstr ""
 
@@ -1468,93 +1468,93 @@ msgstr ""
 msgid "Undo"
 msgstr ""
 
-#: app/src/window.js:1019
+#: app/src/window.js:1022
 msgid "Could not determine your location."
 msgstr ""
 
-#: app/src/window.js:1040
+#: app/src/window.js:1043
 msgid "{city} — WeatherGlass"
 msgstr ""
 
-#: app/src/window.js:158
+#: app/src/window.js:157
 msgid "Back to city list (Alt+Left)"
 msgstr ""
 
-#: app/src/window.js:177
-#: app/src/window.js:182
+#: app/src/window.js:176
+#: app/src/window.js:181
 msgid "WeatherGlass menu"
 msgstr ""
 
-#: app/src/window.js:334
+#: app/src/window.js:337
 msgid "No cities yet."
 msgstr ""
 
-#: app/src/window.js:340
+#: app/src/window.js:343
 msgid "Add a city or region to see its forecast here."
 msgstr ""
 
-#: app/src/window.js:357
+#: app/src/window.js:360
 msgid "Add a City"
 msgstr ""
 
-#: app/src/window.js:366
+#: app/src/window.js:369
 msgid "Enable My Location"
 msgstr ""
 
-#: app/src/window.js:378
+#: app/src/window.js:381
 msgid "Uses GNOME Location Services, or an IP lookup if they are off. You can turn it off in Preferences."
 msgstr ""
 
-#: app/src/window.js:411
-#: app/src/window.js:1018
+#: app/src/window.js:414
+#: app/src/window.js:1021
 msgid "Finding your location…"
 msgstr ""
 
-#: app/src/window.js:594
+#: app/src/window.js:597
 msgid "Organize Cities"
 msgstr ""
 
-#: app/src/window.js:595
+#: app/src/window.js:598
 msgid "Refresh All"
 msgstr ""
 
-#: app/src/window.js:599
+#: app/src/window.js:602
 msgid "Metric (°C · km/h)"
 msgstr ""
 
-#: app/src/window.js:600
+#: app/src/window.js:603
 msgid "Imperial (°F · mph)"
 msgstr ""
 
-#: app/src/window.js:601
+#: app/src/window.js:604
 msgid "Units"
 msgstr ""
 
-#: app/src/window.js:604
+#: app/src/window.js:607
 msgid "Preferences…"
 msgstr ""
 
-#: app/src/window.js:605
+#: app/src/window.js:608
 msgid "Keyboard Shortcuts"
 msgstr ""
 
-#: app/src/window.js:606
+#: app/src/window.js:609
 msgid "About WeatherGlass"
 msgstr ""
 
-#: app/src/window.js:713
+#: app/src/window.js:716
 msgid "Could not save settings — changes apply for this session only."
 msgstr ""
 
-#: app/src/window.js:723
+#: app/src/window.js:726
 msgid "Settings file was unreadable — reset to defaults (backup saved)."
 msgstr ""
 
-#: app/src/window.js:961
+#: app/src/window.js:964
 msgid "Added {city}"
 msgstr ""
 
-#: app/src/window.js:967
+#: app/src/window.js:970
 msgid "{city} is already in your list"
 msgstr ""
 

@@ -157,8 +157,12 @@ export class ProviderError extends Error {
     host;
     status;
     userMessage;
+    invalidateNwsPoint;
 
-    constructor(kind, { provider = '', host = '', status = 0, userMessage = null, cause = undefined } = {}) {
+    constructor(kind, {
+        provider = '', host = '', status = 0, userMessage = null,
+        invalidateNwsPoint = false, cause = undefined,
+    } = {}) {
         const normalizedKind = VALID_ERROR_KINDS.has(kind) ? kind : 'transient';
         const safeHost = String(host ?? '');
         const msg = userMessage ?? buildUserMessage(normalizedKind, safeHost);
@@ -169,6 +173,7 @@ export class ProviderError extends Error {
         this.host = safeHost;
         this.status = Number.isFinite(status) ? Math.trunc(status) : 0;
         this.userMessage = msg;
+        this.invalidateNwsPoint = Boolean(invalidateNwsPoint);
     }
 }
 

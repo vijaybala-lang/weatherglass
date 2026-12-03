@@ -13,6 +13,8 @@ import { _, N_, ngettext, fmt } from './i18n.js';
 import { makeWeatherIcon } from './glyph.js';
 import { sampleSky, bodyOf } from './sky.js';
 import { CHART_SERIES } from './chart.js';
+import { SOLID_SCRIM_DARK, SOLID_SCRIM_LIGHT } from './tokens.js';
+import { resolveCanvasFont } from './fontname.js';
 import { HourlyZone } from './hourlyzone.js';
 import { judgeBoxes, judgeInk, lineInk, applyInk, lumOf } from './ink.js';
 import { solarArcModel, makeSolarArcTile, makeMoonTile } from './astro.js';
@@ -37,8 +39,6 @@ import { MY_LOCATION_ID } from './location.js';
 // in app/src/tokens.js. scripts/check-design-parity.py enforces this boundary.
 
 const EM_DASH = '—';
-const SOLID_SCRIM_DARK = Object.freeze([0.03, 0.045, 0.08, 0.78]);
-const SOLID_SCRIM_LIGHT = Object.freeze([0.97, 0.975, 0.995, 0.80]);
 
 const MONTHS = [
     N_('Jan'), N_('Feb'), N_('Mar'), N_('Apr'), N_('May'), N_('Jun'),
@@ -156,6 +156,8 @@ class CityPage extends Gtk.Widget {
     #skyCode = null;
     #skyTemp = null;
     #moonPhase = 0.62;
+    #fontName = '';
+    #fontDescription = null;
 
     #stack; #overlay; #vadj; #topBand; #bottomBand;
     #busyBox; #busySpinner; #busyCaption;
@@ -180,6 +182,7 @@ class CityPage extends Gtk.Widget {
         this.city = city;
         this.#bus = bus;
         this.#h12 = Boolean(bus.env?.h12 ?? bus.locale?.h12 ?? false);
+        this.#setFontName(bus.env?.fontName ?? '');
         try {
             this.#dark = Boolean(Adw.StyleManager.get_default()?.dark);
         } catch {
@@ -242,7 +245,12 @@ class CityPage extends Gtk.Widget {
                     this.#refreshCurrentStrip();
             }),
             bus.on('units-changed', () => { if (!this.#disposed && this.#data) this.apply(this.#data, true); }),
-            bus.on('env-changed', env => { if (!this.#disposed) this.setLocale({ h12: env?.h12 }); }),
+            bus.on('env-changed', env => {
+                if (this.#disposed) return;
+                this.setLocale({ h12: env?.h12 });
+                if (this.#setFontName(env?.fontName ?? ''))
+                    this.#refreshAstroTheme();
+            }),
             bus.on('locale-props', p => { if (!this.#disposed) this.setLocale(p); }),
             bus.on('layout-changed', layout => { if (!this.#disposed) this.#applyLayout(layout); }),
             bus.on('config-changed', kind => {
@@ -374,10 +382,19 @@ class CityPage extends Gtk.Widget {
         return typeof v === 'number' && Number.isFinite(v) ? v : WINDY_THRESHOLD_KMH;
     }
 
+    #setFontName(fontName) {
+        const next = typeof fontName === 'string' ? fontName : '';
+        if (next === this.#fontName && this.#fontDescription) return false;
+        this.#fontName = next;
+        this.#fontDescription = resolveCanvasFont(next).description;
+        return true;
+    }
+
     #astroThemeOpts() {
         return {
             mode: this.#bus.config?.backdropStyle ?? 'animated',
             dark: this.#dark,
+            fontDescription: this.#fontDescription,
         };
     }
 

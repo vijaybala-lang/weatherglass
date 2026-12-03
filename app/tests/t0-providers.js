@@ -575,6 +575,68 @@ section('MET Norway: Nordic & non-Nordic fixtures, polar, and zone chain');
             && ft.requestsTo('api.met.no/weatherapi/locationforecast').length === 0);
     }
 
+    // N4: late-evening 1-hourly rows must NOT fold next_6_hours min/max into today's
+    // daily extremes, while coarse 6-hourly rows (!next_1_hours) MUST fold them.
+    {
+        const syntheticMet = {
+            properties: {
+                timeseries: [
+                    // Day 1 (2026-11-28 UTC): 1-hourly rows with temps 10..15 °C;
+                    // late-evening next_6_hours carries extreme next-day temps (-5 / 25).
+                    {
+                        time: '2026-11-28T12:00:00Z',
+                        data: {
+                            instant: { details: { air_temperature: 15, relative_humidity: 60, wind_speed: 3, wind_from_direction: 180, cloud_area_fraction: 20, air_pressure_at_sea_level: 1015 } },
+                            next_1_hours: { summary: { symbol_code: 'clearsky_day' }, details: { precipitation_amount: 0 } },
+                            next_6_hours: { summary: { symbol_code: 'clearsky_day' }, details: { air_temperature_max: 24, air_temperature_min: -4, precipitation_amount: 0 } },
+                        },
+                    },
+                    {
+                        time: '2026-11-28T22:00:00Z',
+                        data: {
+                            instant: { details: { air_temperature: 11, relative_humidity: 70, wind_speed: 3, wind_from_direction: 180, cloud_area_fraction: 20, air_pressure_at_sea_level: 1015 } },
+                            next_1_hours: { summary: { symbol_code: 'clearsky_night' }, details: { precipitation_amount: 0 } },
+                            next_6_hours: { summary: { symbol_code: 'clearsky_night' }, details: { air_temperature_max: 25, air_temperature_min: -5, precipitation_amount: 0 } },
+                        },
+                    },
+                    {
+                        time: '2026-11-28T23:00:00Z',
+                        data: {
+                            instant: { details: { air_temperature: 10, relative_humidity: 72, wind_speed: 3, wind_from_direction: 180, cloud_area_fraction: 20, air_pressure_at_sea_level: 1015 } },
+                            next_1_hours: { summary: { symbol_code: 'clearsky_night' }, details: { precipitation_amount: 0 } },
+                            next_6_hours: { summary: { symbol_code: 'clearsky_night' }, details: { air_temperature_max: 26, air_temperature_min: -6, precipitation_amount: 0 } },
+                        },
+                    },
+                    // Day 2 (2026-11-29 UTC): coarse 6-hourly rows (!next_1_hours) with instant 8..12
+                    // and next_6_hours extrema 2..18 that MUST be folded into Day 2 tmax/tmin.
+                    {
+                        time: '2026-11-29T06:00:00Z',
+                        data: {
+                            instant: { details: { air_temperature: 8, relative_humidity: 65, wind_speed: 4, wind_from_direction: 200, cloud_area_fraction: 30, air_pressure_at_sea_level: 1014 } },
+                            next_6_hours: { summary: { symbol_code: 'partlycloudy_day' }, details: { air_temperature_max: 14, air_temperature_min: 2, precipitation_amount: 0 } },
+                        },
+                    },
+                    {
+                        time: '2026-11-29T12:00:00Z',
+                        data: {
+                            instant: { details: { air_temperature: 12, relative_humidity: 55, wind_speed: 4, wind_from_direction: 200, cloud_area_fraction: 30, air_pressure_at_sea_level: 1014 } },
+                            next_6_hours: { summary: { symbol_code: 'partlycloudy_day' }, details: { air_temperature_max: 18, air_temperature_min: 9, precipitation_amount: 0 } },
+                        },
+                    },
+                ],
+            },
+        };
+        const parsed = metNorwayAdapter.parse(syntheticMet, {
+            latitude: 51.5072, longitude: -0.1276,
+            tz: { iana: 'UTC', source: 'config' }, nowMs: PINNED_MS,
+        });
+        check('met-norway(N4): 1-hourly rows ignore next_6_hours min/max while 6-hourly rows fold them',
+            parsed.daily.length === 2
+            && parsed.daily[0].tmin === 10 && parsed.daily[0].tmax === 15
+            && parsed.daily[1].tmin === 2 && parsed.daily[1].tmax === 18,
+            JSON.stringify(parsed.daily.map(d => ({ date: d.date, tmin: d.tmin, tmax: d.tmax }))));
+    }
+
     resetTransport();
     resetClock();
 }
@@ -722,6 +784,89 @@ section('NOAA NWS: live San Francisco fixture, obs fallbacks, staleness, securit
         check('noaa-nws rejects non-api.weather.gov /points URLs without contacting them',
             err instanceof ProviderError && err.kind === 'unsupported-point'
             && ft.requestsTo('evil.example').length === 0);
+    }
+
+    // N6: cached 'in' gridpoint 404 followed by /points 503 or timeout must set invalidateNwsPoint=true
+    // so callers drop the stale gridpoint; direct gridpoint 500 keeps invalidateNwsPoint=false.
+    {
+        const stalePoint = {
+            cityKey: '37775,-122419',
+            verdict: 'in',
+            forecastUrl: 'https://api.weather.gov/gridpoints/OLD/1,1/forecast',
+            forecastHourlyUrl: 'https://api.weather.gov/gridpoints/OLD/1,1/forecast/hourly',
+            stationsUrl: 'https://api.weather.gov/gridpoints/OLD/1,1/stations',
+            stationId: 'SFOC1',
+            timeZone: 'America/Los_Angeles',
+            checkedAtWallMs: PINNED_MS,
+        };
+
+        // Case A: gridpoint 404 -> /points 503
+        const ft503 = new FixtureTransport({
+            clock: tc,
+            routes: [
+                { match: 'gridpoints/OLD/', status: 404, body: '{"status":404}' },
+                { match: 'api.weather.gov/points/', status: 503, body: '{"status":503}' },
+                ...emptyAlertRoutes(),
+            ],
+        });
+        setTransport(ft503);
+        let err503 = null;
+        try {
+            await fetchCityForecast(sfCity, { provider: 'noaa-nws', nwsPoint: stalePoint });
+        } catch (e) {
+            err503 = e;
+        }
+        check('noaa-nws(N6): cached gridpoint 404 + /points 503 sets invalidateNwsPoint=true',
+            err503 instanceof ProviderError
+            && err503.status === 503
+            && err503.invalidateNwsPoint === true
+            && ft503.requestsTo('api.weather.gov/points/').length === 1,
+            JSON.stringify({ status: err503?.status, inv: err503?.invalidateNwsPoint }));
+
+        // Case B: gridpoint 404 -> /points timeout
+        const ftTo = new FixtureTransport({
+            clock: tc,
+            routes: [
+                { match: 'gridpoints/OLD/', status: 404, body: '{"status":404}' },
+                { match: 'api.weather.gov/points/', error: 'timeout' },
+                ...emptyAlertRoutes(),
+            ],
+        });
+        setTransport(ftTo);
+        let errTo = null;
+        try {
+            await fetchCityForecast(sfCity, { provider: 'noaa-nws', nwsPoint: stalePoint });
+        } catch (e) {
+            errTo = e;
+        }
+        check('noaa-nws(N6): cached gridpoint 404 + /points timeout sets invalidateNwsPoint=true',
+            errTo instanceof ProviderError
+            && errTo.status === 0
+            && errTo.invalidateNwsPoint === true
+            && ftTo.requestsTo('api.weather.gov/points/').length === 1,
+            JSON.stringify({ status: errTo?.status, inv: errTo?.invalidateNwsPoint }));
+
+        // Case C: direct gridpoint 500 -> does NOT re-probe and keeps invalidateNwsPoint=false
+        const ft500 = new FixtureTransport({
+            clock: tc,
+            routes: [
+                { match: 'gridpoints/OLD/', status: 500, body: '{"status":500}' },
+                ...emptyAlertRoutes(),
+            ],
+        });
+        setTransport(ft500);
+        let err500 = null;
+        try {
+            await fetchCityForecast(sfCity, { provider: 'noaa-nws', nwsPoint: stalePoint });
+        } catch (e) {
+            err500 = e;
+        }
+        check('noaa-nws(N6): direct gridpoint 500 preserves cached point (invalidateNwsPoint=false)',
+            err500 instanceof ProviderError
+            && err500.status === 500
+            && err500.invalidateNwsPoint === false
+            && ft500.requestsTo('api.weather.gov/points/').length === 0,
+            JSON.stringify({ status: err500?.status, inv: err500?.invalidateNwsPoint }));
     }
 
     resetTransport();

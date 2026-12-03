@@ -7,8 +7,11 @@ import Cairo from 'gi://cairo?version=1.0';
 import { section, check, finish } from './lib/harness.js';
 import {
     chartGeometry, hourAtX, defaultCursorHour, readoutModel, readoutPillRect,
-    paintCrosshair, morphPair, ease, ChartRaster,
+    paintCrosshair, morphPair, ease, ChartRaster, CHART_SERIES,
 } from '../src/chart.js';
+import {
+    SOLID_SCRIM_DARK, SOLID_SCRIM_LIGHT, CHART_SERIES_RGB,
+} from '../src/tokens.js';
 import { hourlyPillsMetrics } from '../src/hourly-pills.js';
 import { daySlice } from '../src/timezone.js';
 
@@ -297,6 +300,18 @@ section('paintCrosshair zero-raster overlay guarantee');
     check('24-hour crosshair overlay sweep performs 0 additional rasterizations',
         before === 1 && raster.rasters === 1,
         `before=${before} after=${raster.rasters}`);
+}
+
+section('Canvas token deduplication (tokens.js single source of truth)');
+{
+    check('CHART_SERIES references frozen CHART_SERIES_RGB tuples from tokens.js',
+        Object.isFrozen(CHART_SERIES_RGB)
+        && CHART_SERIES.temp.rgb === CHART_SERIES_RGB.temp
+        && CHART_SERIES.precip.rgb === CHART_SERIES_RGB.precip
+        && CHART_SERIES.wind.rgb === CHART_SERIES_RGB.wind);
+    check('SOLID_SCRIM_DARK and SOLID_SCRIM_LIGHT are frozen 4-element RGBA tuples in tokens.js',
+        Object.isFrozen(SOLID_SCRIM_DARK) && SOLID_SCRIM_DARK.length === 4
+        && Object.isFrozen(SOLID_SCRIM_LIGHT) && SOLID_SCRIM_LIGHT.length === 4);
 }
 
 finish('T0 CHART');

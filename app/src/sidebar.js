@@ -537,6 +537,7 @@ export const SidebarView = GObject.registerClass({
     #dragState = null;
     #suspendSelectionSignal = false;
     #justSelectedId = null;
+    #justSelectedIdle = 0;
     #unsubs = [];
     #disposed = false;
 
@@ -677,16 +678,26 @@ export const SidebarView = GObject.registerClass({
 
         this.#sidebarList.connect('row-selected', (_l, row) => {
             if (!row?.city || this.#suspendSelectionSignal) return;
+            this.#clearJustSelected();
             this.#justSelectedId = row.city.id;
+            // Clear on the next main-loop turn so only a synchronous
+            // row-selected -> row-activated click pair is deduplicated,
+            // never a later Enter/click after arrow-key selection + Alt+Left.
+            this.#justSelectedIdle = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                this.#justSelectedIdle = 0;
+                this.#justSelectedId = null;
+                return GLib.SOURCE_REMOVE;
+            });
             this.#bus.config.setActiveCity(row.city.id);
             this.emit('city-activated', row.city.id);
         });
         this.#sidebarList.connect('row-activated', (_l, row) => {
             if (!row?.city || this.#suspendSelectionSignal) return;
             if (this.#justSelectedId === row.city.id) {
-                this.#justSelectedId = null;
+                this.#clearJustSelected();
                 return;
             }
+            this.#clearJustSelected();
             this.#bus.config.setActiveCity(row.city.id);
             this.emit('city-activated', row.city.id);
         });
@@ -767,9 +778,22 @@ export const SidebarView = GObject.registerClass({
         return this.#filterText;
     }
 
+    #clearJustSelected() {
+        this.#justSelectedId = null;
+        if (this.#justSelectedIdle) {
+            GLib.Source.remove(this.#justSelectedIdle);
+            this.#justSelectedIdle = 0;
+        }
+    }
+
+    clearPendingActivation() {
+        this.#clearJustSelected();
+    }
+
     dispose() {
         if (this.#disposed) return;
         this.#disposed = true;
+        this.#clearJustSelected();
         this.#dragState = null;
         for (const off of this.#unsubs.splice(0))
             off();

@@ -553,10 +553,14 @@ export function presentPreferences(window, bus, { renderThumbnail = renderSceneT
                 can_target: false,
             });
             area.set_draw_func((_a, cr, w, h) => {
+                if (w <= 0 || h <= 0) return;
+                const sw = surf.getWidth();
+                const sh = surf.getHeight();
+                if (sw <= 0 || sh <= 0) return;
                 cr.save();
                 roundedRectPath(cr, 0, 0, w, h, 6);
                 cr.clip();
-                cr.scale(w / surf.getWidth(), h / surf.getHeight());
+                cr.scale(w / sw, h / sh);
                 cr.setSourceSurface(surf, 0, 0);
                 cr.paint();
                 cr.restore();

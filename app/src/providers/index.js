@@ -273,6 +273,7 @@ async function fetchNoaaNws(city, { cityTz, nwsPoint, nowMs, days }) {
         return fetchNwsFallbackToOpenMeteo(city, { cityTz, nowMs, days, outRecord: cached });
 
     // Cached `in` record: skip /points; if gridpoint returns 404, drop record and re-probe once.
+    let dropCachedPoint = false;
     if (cached?.verdict === 'in') {
         try {
             const raw = await fetchNwsGridpointAndObs(cached);
@@ -289,9 +290,17 @@ async function fetchNoaaNws(city, { cityTz, nwsPoint, nowMs, days }) {
         } catch (err) {
             if (!(err instanceof HttpError && err.status === 404))
                 throw wrapProviderError(err, 'noaa-nws');
-            // Gridpoint 404: drop cached record and fall through to single /points re-probe.
+            // Gridpoint 404: mark cached record invalid and fall through to single /points re-probe.
+            dropCachedPoint = true;
         }
     }
+
+    const fail = err => {
+        const wrapped = wrapProviderError(err, 'noaa-nws');
+        if (dropCachedPoint)
+            wrapped.invalidateNwsPoint = true;
+        return wrapped;
+    };
 
     // Fresh /points probe (or single re-probe after gridpoint 404).
     let pointRecord;
@@ -309,16 +318,20 @@ async function fetchNoaaNws(city, { cityTz, nwsPoint, nowMs, days }) {
                 timeZone: '',
                 checkedAtWallMs: nowMs,
             };
-            return fetchNwsFallbackToOpenMeteo(city, { cityTz, nowMs, days, outRecord });
+            try {
+                return await fetchNwsFallbackToOpenMeteo(city, { cityTz, nowMs, days, outRecord });
+            } catch (fbErr) {
+                throw fail(fbErr);
+            }
         }
-        throw wrapProviderError(err, 'noaa-nws');
+        throw fail(err);
     }
 
     let raw;
     try {
         raw = await fetchNwsGridpointAndObs(pointRecord);
     } catch (err) {
-        throw wrapProviderError(err, 'noaa-nws');
+        throw fail(err);
     }
 
     try {
@@ -333,7 +346,7 @@ async function fetchNoaaNws(city, { cityTz, nwsPoint, nowMs, days }) {
         });
         return { data, nwsPoint: raw.pointRecord };
     } catch (err) {
-        throw wrapProviderError(err, 'noaa-nws');
+        throw fail(err);
     }
 }
 

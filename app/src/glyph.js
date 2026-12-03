@@ -71,11 +71,16 @@ let _heart = 0;
 function _ensureHeart() {
     if (_heart)
         return;
-    _heart = GLib.timeout_add(GLib.PRIORITY_LOW, 50, () => {
+    const id = GLib.timeout_add(GLib.PRIORITY_LOW, 50, () => {
         for (const fn of [..._subs.values()])
             fn();
-        return _subs.size > 0 ? GLib.SOURCE_CONTINUE : GLib.SOURCE_REMOVE;
+        if (_subs.size > 0 && _heart === id)
+            return GLib.SOURCE_CONTINUE;
+        if (_heart === id)
+            _heart = 0;
+        return GLib.SOURCE_REMOVE;
     });
+    _heart = id;
 }
 
 export function addFrameSubscriber(fn) {

@@ -628,7 +628,7 @@ export class Config {
     // --- Persistence ---------------------------------------------------------
     flushSync() {
         if (this.#dirtyTimer) {
-            GLib.Source.remove(this.#dirtyTimer);
+            clock.clearTimeout(this.#dirtyTimer);
             this.#dirtyTimer = 0;
         }
         if (!this.#dirty) return;
@@ -656,17 +656,13 @@ export class Config {
 
     #scheduleSave() {
         if (this.#dirtyTimer) return;
-        const src = GLib.timeout_source_new(SAVE_DEBOUNCE_MS);
-        src.set_priority(GLib.PRIORITY_LOW);
-        src.set_callback(() => {
+        this.#dirtyTimer = clock.setTimeout(SAVE_DEBOUNCE_MS, () => {
             this.#dirtyTimer = 0;
             if (this.#dirty) {
                 this.#dirty = false;
                 this.#writeNow(this.#snapshot());
             }
-            return GLib.SOURCE_REMOVE;
         });
-        this.#dirtyTimer = src.attach(null);
     }
 
     // Atomic: write temp file alongside, rename over. Writes .v1.bak once on

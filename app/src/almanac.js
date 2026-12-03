@@ -110,13 +110,14 @@ export function sunTimes(latitude, longitude, dateIso, iana) {
             : { sunrise: null, sunset: null, daylightSec: 0, sunSource: 'polar-night' };
     }
 
-    // Near the international date line (e.g. UTC+13), local noon's UTC dayStart
-    // can belong to the adjacent solar day; re-evaluate on the matching UTC day.
+    // Near the international date line (e.g. UTC+13 / UTC-11), local noon's UTC dayStart
+    // can belong to the adjacent solar day; re-evaluate on the ±24 h UTC day so dayStart
+    // is guaranteed to step across the UTC midnight boundary.
     const solarMid = (sun.sunrise + sun.sunset) / 2;
     if (solarMid < noonUtc - 12 * 3600e3)
-        sun = sunGeometry(latitude, longitude, noonUtc + 12 * 3600e3);
+        sun = sunGeometry(latitude, longitude, noonUtc + 24 * 3600e3);
     else if (solarMid > noonUtc + 12 * 3600e3)
-        sun = sunGeometry(latitude, longitude, noonUtc - 12 * 3600e3);
+        sun = sunGeometry(latitude, longitude, noonUtc - 24 * 3600e3);
 
     if (sun.sunrise === null || sun.sunset === null) {
         return noonAlt > 0

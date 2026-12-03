@@ -786,6 +786,37 @@ try {
         check('gridpoint 404 drops cached NWS in-point record',
             busIn.cache.getNwsPoint('sf-in') === null);
 
+        // N6 end-to-end with real fetchCityForecast: gridpoint 404 -> /points 503 or timeout
+        // must still evict the stale cached NWS 'in' point record from CacheStore.
+        const staleGridPoint = {
+            ...sfPoint,
+            forecastUrl: 'https://api.weather.gov/gridpoints/STALE/1,1/forecast',
+            forecastHourlyUrl: 'https://api.weather.gov/gridpoints/STALE/1,1/forecast/hourly',
+            stationsUrl: 'https://api.weather.gov/gridpoints/STALE/1,1/stations',
+        };
+        const coordReal = new Forecasts(busIn);
+        for (const [label, pointsRoute] of [
+            ['503', { match: 'api.weather.gov/points/', status: 503, body: '{"status":503}' }],
+            ['timeout', { match: 'api.weather.gov/points/', error: 'timeout' }],
+        ]) {
+            busIn.cache.setNwsPoint('sf-in', staleGridPoint);
+            const ftN6 = new FixtureTransport({
+                clock: tc,
+                routes: [
+                    { match: 'gridpoints/STALE/', status: 404, body: '{"status":404}' },
+                    pointsRoute,
+                    { match: 'api.weather.gov/alerts', json: { features: [] } },
+                ],
+            });
+            setTransport(ftN6);
+            await coordReal.kick('sf-in', true);
+            check(`N6 end-to-end: gridpoint 404 -> /points ${label} evicts stale cached NWS point`,
+                busIn.cache.getNwsPoint('sf-in') === null
+                && ftN6.requestsTo('api.weather.gov/points/').length === 1,
+                `cached=${JSON.stringify(busIn.cache.getNwsPoint('sf-in'))}`);
+        }
+        coordReal.destroy();
+
         coordIn.destroy();
         coord2.destroy();
         tc.clearAll();
@@ -850,7 +881,8 @@ try {
             bus.cache.get('sf') === null && bus.cache.get('tokyo') !== null);
 
         // Backoff re-kick timer: 60 s -> 120 s -> 240 s -> capped at 300 s (5 min refreshMinutes), cleared on success
-        bus.cache.flushSync(); // drain cache debounce timer so pendingTimers tracks coordinator only
+        bus.cache.flushSync(); // drain cache & config debounce timers so pendingTimers tracks coordinator only
+        bus.config.flushSync();
         const failFt = new FixtureTransport({
             clock: tc,
             routes: [{ match: 'api.open-meteo.com/v1/forecast', error: 'network' }],
@@ -903,9 +935,11 @@ try {
         // Periodic timer restarts when refreshMinutes changes and fires at the new interval
         okFt.resetLog();
         bus.config.set('refreshMinutes', 15);
+        bus.config.flushSync();
         coord.startPeriodic();
         check('startPeriodic schedules 1 interval timer', tc.pendingTimers() === 1);
         bus.config.set('refreshMinutes', 5);
+        bus.config.flushSync();
         check('refreshMinutes change restarts periodic timer (still 1 timer)', tc.pendingTimers() === 1);
         await tc.advanceAsync(5 * 60_000);
         bus.cache.flushSync();

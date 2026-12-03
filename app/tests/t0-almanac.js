@@ -90,6 +90,9 @@ section('sunTimes across diverse longitudes & dateline');
         ['San Francisco', 37.7749, -122.4194, '2026-11-28', 'America/Los_Angeles'],
         ['Kathmandu (+05:45)', 27.7172, 85.3240, '2026-11-28', 'Asia/Kathmandu'],
         ['Auckland (+13:00 dateline)', -36.8485, 174.7633, '2026-11-28', 'Pacific/Auckland'],
+        ['Kiritimati (+14:00 dateline)', 1.8721, -157.4278, '2026-11-28', 'Pacific/Kiritimati'],
+        ['Attu Island (-10:00 east lon)', 52.84, 173.17, '2026-11-28', 'America/Adak'],
+        ['Uelen (+12:00 west lon)', 66.16, -169.8, '2026-06-01', 'Asia/Anadyr'],
     ];
     for (const [label, lat, lon, dateIso, iana] of cases) {
         const st = sunTimes(lat, lon, dateIso, iana);
@@ -98,8 +101,23 @@ section('sunTimes across diverse longitudes & dateline');
             && st.sunrise?.startsWith(`${dateIso}T`)
             && st.sunset?.startsWith(`${dateIso}T`)
             && st.sunrise < st.sunset
-            && st.daylightSec > 25_000 && st.daylightSec < 60_000,
+            && st.daylightSec > 25_000 && st.daylightSec < 80_000,
             JSON.stringify(st));
+    }
+
+    // H3: ±24 h UTC day shift guarantees solar midpoint stays within ±12 h of local noon
+    // even when noonUtc is 12:00Z and equation-of-time pushes solarMid > noonUtc + 12 h
+    // (where a ±12 h shift would stay on the same UTC dayStart).
+    {
+        const dateIso = '2026-02-11';
+        const st = sunTimes(0, -180, dateIso, 'UTC');
+        const noonUtc = cityNaiveToInstant(`${dateIso}T12:00`, 'UTC');
+        const srMs = cityNaiveToInstant(st.sunrise, 'UTC');
+        const ssMs = cityNaiveToInstant(st.sunset, 'UTC');
+        const midDiffH = Math.abs(((srMs + ssMs) / 2 - noonUtc) / 3600e3);
+        check('sunTimes ±24 h dateline shift keeps solar midpoint within 12 h of local noon',
+            st.sunSource === 'almanac' && midDiffH <= 12.01,
+            `midDiffH=${midDiffH.toFixed(3)} ${JSON.stringify(st)}`);
     }
 
     const bad = sunTimes(35.6895, 139.6917, '2026-11-28', 'Invalid/Zone');

@@ -1,7 +1,7 @@
 // t0-seams-lint.js — static enforcement of S2 clock/timer seam ban (design-doc.md §4.1 S2):
-// No Date.now(), no argument-less new Date(), and no GLib.timeout_add* in app/src
-// outside clock.js, glyph.js (frame heart), and the three parity-locked clones
-// (painter.js, moon.js, sky.js).
+// No Date.now(), no argument-less new Date(), and no GLib.timeout_add* /
+// GLib.timeout_source_new* in app/src outside clock.js, glyph.js (frame heart),
+// and the three parity-locked clones (painter.js, moon.js, sky.js).
 //
 // All hand-written app/src modules are enforced unconditionally (zero
 // unmigrated f7f1e2f exemptions remain after Wave 3 integration). Pass
@@ -159,6 +159,7 @@ const RULES = [
     { name: 'Date.now()', re: /\bDate\s*\.\s*now\s*\(/g },
     { name: 'bare new Date()', re: /\bnew\s+Date\s*\(\s*\)/g },
     { name: 'GLib.timeout_add*', re: /\bGLib\s*\.\s*timeout_add\w*\s*\(/g },
+    { name: 'GLib.timeout_source_new*', re: /\bGLib\s*\.\s*timeout_source_new\w*\s*\(/g },
 ];
 
 function lintSource(src) {

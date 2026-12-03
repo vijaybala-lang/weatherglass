@@ -25,6 +25,17 @@ export const ARC_DONE = Object.freeze([255 / 255, 204 / 255, 77 / 255, 1]); // #
 export const ARC_REST = Object.freeze([1, 1, 1, 0.32]);
 export const ARC_HORIZON = Object.freeze([1, 1, 1, 0.30]);
 
+// Solid-wash sky scrims (composited over the painted sky in Solid backdrop mode)
+export const SOLID_SCRIM_DARK = Object.freeze([0.03, 0.045, 0.08, 0.78]);
+export const SOLID_SCRIM_LIGHT = Object.freeze([0.97, 0.975, 0.995, 0.80]);
+
+// Hourly chart & gauge-pill series RGB accents (normalized 0..1)
+export const CHART_SERIES_RGB = Object.freeze({
+    temp: Object.freeze([0.96, 0.65, 0.14]),
+    precip: Object.freeze([0.30, 0.64, 1.00]),
+    wind: Object.freeze([0.24, 0.81, 0.56]),
+});
+
 // Solid-wash theme variants for canvas surfaces (mockup.html --solid-* tokens)
 export const SOLID_CANVAS = Object.freeze({
     light: Object.freeze({

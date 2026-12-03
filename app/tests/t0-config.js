@@ -6,6 +6,8 @@ import GLib from 'gi://GLib?version=2.0';
 import Gio from 'gi://Gio?version=2.0';
 import * as Store from '../src/store.js';
 import { Bus } from '../src/weather.js';
+import { setClock, resetClock } from '../src/clock.js';
+import { TestClock } from './lib/fake-clock.js';
 
 const {
     CONFIG_VERSION,
@@ -923,6 +925,36 @@ try {
             && disk.backdropStyle === 'solid'
             && disk.hourlyView === 'gauge-pills',
             JSON.stringify({ units: disk.units, backdropStyle: disk.backdropStyle, hourlyView: disk.hourlyView }));
+    }
+
+    // H1: Debounced save routes through S2 clock seam (deterministic under TestClock)
+    {
+        const tc = new TestClock(Date.UTC(2026, 10, 28, 8, 0, 0), { timers: 'virtual' });
+        setClock(tc);
+        try {
+            const dir = mkTempDir('debounce-s2-clock');
+            const cfgPath = GLib.build_filenamev([dir, 'config.json']);
+            const cfg = new Config(new Bus(), { path: cfgPath });
+            check('initial Config boot schedules zero pending save timers', tc.pendingTimers() === 0);
+            cfg.set('units', 'imperial');
+            check('Config.set arms 1 S2 clock timer without writing immediately',
+                tc.pendingTimers() === 1 && readJson(cfgPath).units === 'metric');
+            tc.advance(399);
+            check('debounced save does not fire before 400 ms',
+                tc.pendingTimers() === 1 && readJson(cfgPath).units === 'metric');
+            tc.advance(1);
+            check('debounced save fires at 400 ms via TestClock and drains timer',
+                tc.pendingTimers() === 0 && readJson(cfgPath).units === 'imperial');
+
+            cfg.set('backdropStyle', 'solid');
+            check('second mutation arms timer before flushSync', tc.pendingTimers() === 1);
+            cfg.flushSync();
+            check('flushSync clears S2 timer via clock.clearTimeout and writes synchronously',
+                tc.pendingTimers() === 0 && readJson(cfgPath).backdropStyle === 'solid');
+        } finally {
+            tc.clearAll();
+            resetClock();
+        }
     }
 } finally {
     rmrf(rootTmp);

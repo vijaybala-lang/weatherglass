@@ -508,6 +508,7 @@ section('IP cascade: ipinfo failing -> ipapi, both failing -> unavailable (citie
         bus.config = new Config(bus, { path: tmp.path, now: () => tc.now() });
         const citiesBefore = JSON.stringify(bus.config.cities);
         bus.config.set('autoLocation', true);
+        bus.config.flushSync();
 
         const events = [];
         bus.on('location-changed', s => events.push(s));
@@ -721,6 +722,7 @@ section('Reacts to config-changed autoLocation (on -> off, cache cleanup, mid-fl
 
         // Toggle ON -> automatically starts and detects
         bus.config.set('autoLocation', true);
+        bus.config.flushSync();
         await flushMicrotasks(32);
         check('toggling autoLocation on triggers start and locates via cascade',
             loc.state.status === 'ready' && loc.city()?.name === 'San Francisco'
@@ -745,6 +747,7 @@ section('Reacts to config-changed autoLocation (on -> off, cache cleanup, mid-fl
         // Toggle OFF -> stops, removes myLocation & @me cache entries, emits location-changed
         const reqsBeforeOff = ft.log.length;
         bus.config.set('autoLocation', false);
+        bus.config.flushSync();
         await flushMicrotasks();
 
         check('toggling autoLocation off clears state, myLocation, @me entry, and NWS point',
@@ -790,6 +793,7 @@ section('Reacts to config-changed autoLocation (on -> off, cache cleanup, mid-fl
         const loc = new LocationService(bus, { geoclue: silentGeoclue });
 
         bus.config.set('autoLocation', true);
+        bus.config.flushSync();
         await flushMicrotasks();
         check('mid-flight silent probe has 1 pending timer', tc.pendingTimers() === 1);
 

@@ -5,10 +5,12 @@
 
 import Gtk from 'gi://Gtk?version=4.0';
 import Cairo from 'gi://cairo?version=1.0';
+import PangoCairo from 'gi://PangoCairo?version=1.0';
 import { paintMoon } from './moon.js';
 import {
     ARC_DONE, ARC_REST, ARC_HORIZON, READOUT_DIM, SOLID_CANVAS,
 } from './tokens.js';
+import { fontDescriptionFor } from './fontname.js';
 import { naiveMs } from './timezone.js';
 import { fmtDuration, fmtLocalIso } from './format.js';
 import { _, fmt } from './i18n.js';
@@ -155,7 +157,9 @@ export function solarArcModel(day, cityNowIso, isToday, { h12 = false } = {}) {
 }
 
 /** Pure Cairo renderer for the solar daylight arc (headless-testable in T0). */
-export function paintSolarArc(cr, w, h, model, { mode = 'animated', dark = true } = {}) {
+export function paintSolarArc(cr, w, h, model, {
+    mode = 'animated', dark = true, fontDescription = null,
+} = {}) {
     if (w <= 4 || h <= 4) return;
 
     const lightCard = (mode === 'solid' || mode === 'accent') && !dark;
@@ -165,7 +169,7 @@ export function paintSolarArc(cr, w, h, model, { mode = 'animated', dark = true 
     const doneCol = ARC_DONE;
 
     const hasLabels = Boolean(model?.sunriseLabel || model?.sunsetLabel);
-    const bottomPad = hasLabels ? 14 : 6;
+    const bottomPad = hasLabels ? 15 : 6;
     const topPad = 9;
     const yH = Math.max(topPad + 8, h - bottomPad);
     const padX = Math.min(14, Math.max(8, w * 0.06));
@@ -248,18 +252,21 @@ export function paintSolarArc(cr, w, h, model, { mode = 'animated', dark = true 
     if (hasLabels) {
         cr.save();
         cr.setSourceRGBA(...labelCol);
-        cr.selectFontFace('Cantarell', Cairo.FontSlant.NORMAL, Cairo.FontWeight.NORMAL);
-        cr.setFontSize(9.5);
-        const yText = h - 2;
-        if (model.sunriseLabel) {
-            cr.moveTo(2, yText);
-            cr.showText(model.sunriseLabel);
-        }
-        if (model.sunsetLabel) {
-            const ext = cr.textExtents(model.sunsetLabel);
-            cr.moveTo(Math.max(2, w - 2 - ext.width), yText);
-            cr.showText(model.sunsetLabel);
-        }
+        const desc = fontDescriptionFor(fontDescription, 7.5);
+        const showLabel = (text, alignEnd) => {
+            const layout = PangoCairo.create_layout(cr);
+            layout.set_font_description(desc);
+            layout.set_text(String(text), -1);
+            const [pixelWidth, pixelHeight] = layout.get_pixel_size();
+            const x = alignEnd ? Math.max(2, w - 2 - pixelWidth) : 2;
+            const y = Math.max(yH + 1, h - pixelHeight);
+            cr.moveTo(x, y);
+            (PangoCairo.showLayout ?? PangoCairo.show_layout)(cr, layout);
+        };
+        if (model.sunriseLabel)
+            showLabel(model.sunriseLabel, false);
+        if (model.sunsetLabel)
+            showLabel(model.sunsetLabel, true);
         cr.restore();
     }
 }
