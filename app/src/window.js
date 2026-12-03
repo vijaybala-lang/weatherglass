@@ -30,6 +30,9 @@ const MIN_WIDTH = 360;
 const MIN_HEIGHT = 480;
 const DEFAULT_WIDTH = 1040;
 const DEFAULT_HEIGHT = 740;
+const SIDEBAR_MIN_WIDTH = 220;
+const SIDEBAR_ORGANIZE_MIN_WIDTH = 296;
+const SIDEBAR_MAX_WIDTH = 296;
 const GEOM_SAVE_DEBOUNCE_MS = 300;
 
 const EMPTY_SKY_VIEW = Object.freeze({
@@ -191,6 +194,7 @@ class MainWindow extends Adw.ApplicationWindow {
             if (this.#split.collapsed)
                 this.#split.set_show_content(true);
         });
+        this.#sidebar.connect('organize-changed', () => this.#syncSidebarWidth());
 
         this.#split = new Adw.NavigationSplitView({
             sidebar: new Adw.NavigationPage({
@@ -199,11 +203,14 @@ class MainWindow extends Adw.ApplicationWindow {
             }),
             content: this.#navPage,
             collapsed: false,
-            min_sidebar_width: 220,
-            max_sidebar_width: 296,
+            min_sidebar_width: SIDEBAR_MIN_WIDTH,
+            max_sidebar_width: SIDEBAR_MAX_WIDTH,
         });
         this.#split.add_css_class('sky-split');
-        this.#split.connect('notify::collapsed', () => this.#syncChrome());
+        this.#split.connect('notify::collapsed', () => {
+            this.#syncSidebarWidth();
+            this.#syncChrome();
+        });
         this.#split.connect('notify::show-content', () => {
             if (!this.#split.show_content)
                 this.#sidebar?.clearPendingActivation?.();
@@ -529,6 +536,7 @@ class MainWindow extends Adw.ApplicationWindow {
         else this.remove_css_class('narrow');
 
         this.#sidebar.setCollapsed(collapsed);
+        this.#syncSidebarWidth();
 
         const prev = this.#bus.layout;
         const changed = !prev || prev.tier !== tier || prev.collapsed !== collapsed;
@@ -537,6 +545,14 @@ class MainWindow extends Adw.ApplicationWindow {
 
         if (changed)
             this.#bus.emit('layout-changed', { tier, collapsed });
+    }
+
+    #syncSidebarWidth() {
+        if (!this.#split || this.#disposed) return;
+        const organizeWide = Boolean(this.#sidebar?.organizing) && !this.#split.collapsed;
+        const targetMin = organizeWide ? SIDEBAR_ORGANIZE_MIN_WIDTH : SIDEBAR_MIN_WIDTH;
+        if (this.#split.min_sidebar_width !== targetMin)
+            this.#split.min_sidebar_width = targetMin;
     }
 
     #isCloseAllowed() {

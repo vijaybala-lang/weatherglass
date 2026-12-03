@@ -503,6 +503,7 @@ export const SidebarView = GObject.registerClass({
     gTypeName: 'WSidebarView',
     Signals: {
         'city-activated': { param_types: [GObject.TYPE_STRING] },
+        'organize-changed': { param_types: [GObject.TYPE_BOOLEAN] },
     },
 }, class SidebarView extends Gtk.Box {
     #bus;
@@ -1143,6 +1144,7 @@ export const SidebarView = GObject.registerClass({
 
     #setOrganizeMode(on) {
         on = !!on;
+        const changed = this.#organizeMode !== on;
         this.#organizeMode = on;
         if (this.#organizeAction
             && this.#organizeAction.state.get_boolean() !== on)
@@ -1179,6 +1181,8 @@ export const SidebarView = GObject.registerClass({
         this.#pinnedRow?.setOrganizeMode(on);
         this.#updateReorderStates();
         this.#updateActionStates();
+        if (changed)
+            this.emit('organize-changed', on);
     }
 
     #organizeController() {

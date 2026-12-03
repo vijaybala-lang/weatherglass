@@ -591,6 +591,18 @@ class CityPage extends Gtk.Widget {
                 this.#forecastTitle.hexpand = false;
             }
         }
+        if (this.#locLabel) {
+            if (narrow) {
+                this.#locLabel.set_wrap(true);
+                this.#locLabel.set_wrap_mode(Pango.WrapMode.WORD_CHAR);
+                this.#locLabel.set_ellipsize(Pango.EllipsizeMode.NONE);
+                this.#locLabel.set_lines(2);
+            } else {
+                this.#locLabel.set_wrap(false);
+                this.#locLabel.set_ellipsize(Pango.EllipsizeMode.END);
+                this.#locLabel.set_lines(-1);
+            }
+        }
         if (this.get_mapped())
             this.#scheduleRejudge(0);
     }
@@ -634,7 +646,7 @@ class CityPage extends Gtk.Widget {
             label: preciseLocationLabel(this.city),
             xalign: 0, css_classes: ['hero-loc'],
         });
-        this.#locLabel.set_ellipsize(3);
+        this.#locLabel.set_ellipsize(Pango.EllipsizeMode.END);
         const condRow = new Gtk.Box({
             orientation: Gtk.Orientation.HORIZONTAL,
             spacing: 6,

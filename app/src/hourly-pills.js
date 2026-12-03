@@ -82,26 +82,30 @@ function drawDroplet(cr, cx, cy, r, rgba) {
     cr.restore();
 }
 
-function applyPillEdgeFade(cr, width, padX, topY, pillH, fadeLeft, fadeRight) {
+function applyPillEdgeFade(cr, width, padX, fadeW, topY, pillH, fadeLeft, fadeRight) {
+    if (fadeW <= 0) return;
     cr.save();
     cr.setOperator(Cairo.Operator.DEST_OUT);
-    const fadeW = 36;
     if (fadeRight) {
-        const grad = new Cairo.LinearGradient(width - padX - fadeW, 0, width - padX, 0);
+        const endX = width - padX;
+        const startX = Math.max(padX, endX - fadeW);
+        const grad = new Cairo.LinearGradient(startX, 0, endX, 0);
         grad.addColorStopRGBA(0, 0, 0, 0, 0);
         grad.addColorStopRGBA(0.65, 0, 0, 0, 0.55);
-        grad.addColorStopRGBA(1, 0, 0, 0, 0.96);
+        grad.addColorStopRGBA(1, 0, 0, 0, 1);
         cr.setSource(grad);
-        cr.rectangle(width - padX - fadeW, topY - 2, fadeW + padX + 2, pillH + 4);
+        cr.rectangle(startX, topY - 2, width - startX + 2, pillH + 4);
         cr.fill();
     }
     if (fadeLeft) {
-        const grad = new Cairo.LinearGradient(padX + fadeW, 0, padX, 0);
+        const endX = padX;
+        const startX = Math.min(width - padX, endX + fadeW);
+        const grad = new Cairo.LinearGradient(startX, 0, endX, 0);
         grad.addColorStopRGBA(0, 0, 0, 0, 0);
         grad.addColorStopRGBA(0.65, 0, 0, 0, 0.55);
-        grad.addColorStopRGBA(1, 0, 0, 0, 0.96);
+        grad.addColorStopRGBA(1, 0, 0, 0, 1);
         cr.setSource(grad);
-        cr.rectangle(0, topY - 2, padX + fadeW, pillH + 4);
+        cr.rectangle(0, topY - 2, startX, pillH + 4);
         cr.fill();
     }
     cr.restore();
@@ -152,18 +156,26 @@ function drawVerticalOverlayPill(cr, x, cy, w, h, dir, isDark, hovered) {
 }
 
 /** Pure layout metrics for Rich and Gauge hourly pill strips (ported from
- *  extension/chart.js at f7f1e2f, blob 0f28ac039e0d2b96d3e2991c1536bc8c69f84483). */
-export function hourlyPillsMetrics(width, count, mode) {
+ *  extension/chart.js at f7f1e2f, blob 0f28ac039e0d2b96d3e2991c1536bc8c69f84483,
+ *  with responsive stepper gutters so the GTK overlay steppers never cover
+ *  pills at rest). */
+export function hourlyPillsMetrics(width, count, mode, opts = {}) {
     const isRich = mode === 'rich-pills';
     const safeWidth = Math.max(0, Number(width) || 0);
     const safeCount = Math.max(0, Math.trunc(Number(count) || 0));
-    const padX = 14;
+    const narrow = opts?.narrow !== undefined
+        ? Boolean(opts.narrow)
+        : (safeWidth > 0 && safeWidth <= 600);
+    // GTK button.hour-nav renders at 24 px wide (22 min-width + 2 px border)
+    // and 46 px narrow (44 min-width + 2 px border) inset 3 px from the edge.
+    // Leaving a 5 px clear gutter puts Pill 0 at x = 32 (wide) / x = 54 (narrow).
+    const navW = narrow ? 44 : 22;
+    const padX = narrow ? 54 : 32;
     const availW = Math.max(1, safeWidth - padX * 2);
     const pillW = isRich ? 62 : 50;
     const gap = isRich ? 6.5 : 6;
     const pillH = isRich ? 164 : 142;
     const topY = 4;
-    const navW = 22;
     const navH = isRich ? 84 : 74;
     const totalW = safeCount > 0 ? safeCount * pillW + (safeCount - 1) * gap : 0;
     const maxScroll = Math.max(0, totalW - availW);
@@ -175,7 +187,7 @@ export function hourlyPillsMetrics(width, count, mode) {
     return {
         padX, availW, pillW, gap, pillH, topY,
         navW, navH, totalW, maxScroll, stepPx,
-        visibleCount, contentHeight,
+        visibleCount, contentHeight, narrow,
     };
 }
 
@@ -328,13 +340,16 @@ export function paintHourlyPills(cr, optsOrW, maybeH, maybeState) {
     if (count < 1 || !Number.isFinite(width) || width < 4)
         return;
 
-    const m = hourlyPillsMetrics(width, count, mode);
+    const m = hourlyPillsMetrics(width, count, mode, { narrow: opts.narrow });
     const scrollPx = clamp(opts.scrollPx ?? 0, 0, m.maxScroll);
     const canScrollBack = scrollPx > 0.5;
     const canScrollFwd = scrollPx < m.maxScroll - 0.5;
     const isRtl = Boolean(opts.rtl);
     const fadeLeft = isRtl ? canScrollFwd : canScrollBack;
     const fadeRight = isRtl ? canScrollBack : canScrollFwd;
+    const fadeW = Math.min(28, Math.max(0, m.availW / 4));
+    const clipLeft = m.padX;
+    const clipRight = width - m.padX;
 
     const baseFontSize = opts.fontSize ?? 8.5;
     const textScale = opts.textScale ?? 1;
@@ -385,14 +400,14 @@ export function paintHourlyPills(cr, optsOrW, maybeH, maybeState) {
 
     cr.save();
     cr.pushGroup();
-    pillPath(cr, m.padX, m.topY, width - m.padX, m.topY + m.pillH, radius);
+    pillPath(cr, clipLeft, m.topY, clipRight, m.topY + m.pillH, radius);
     cr.clip();
 
     for (let i = 0; i < count; i++) {
         const x = isRtl
             ? width - m.padX - m.pillW + scrollPx - i * (m.pillW + m.gap)
             : m.padX - scrollPx + i * (m.pillW + m.gap);
-        if (x + m.pillW < m.padX - 2 || x > width - m.padX + 2)
+        if (x + m.pillW < clipLeft - 2 || x > clipRight + 2)
             continue;
 
         const cx = x + m.pillW / 2;
@@ -600,7 +615,7 @@ export function paintHourlyPills(cr, optsOrW, maybeH, maybeState) {
         }
     }
 
-    applyPillEdgeFade(cr, width, m.padX, m.topY, m.pillH, fadeLeft, fadeRight);
+    applyPillEdgeFade(cr, width, m.padX, fadeW, m.topY, m.pillH, fadeLeft, fadeRight);
     cr.popGroupToSource();
     cr.paint();
     cr.restore();
@@ -608,17 +623,20 @@ export function paintHourlyPills(cr, optsOrW, maybeH, maybeState) {
     if (opts.drawNavOverlays !== false) {
         const navDark = backdropStyle === 'animated' ? true : isDark;
         if (canScrollBack) {
-            const backX = isRtl ? width - m.padX - m.navW - 2 : m.padX + 2;
+            const backX = isRtl ? width - m.navW - 3 : 3;
             const backDir = isRtl ? 1 : -1;
             drawVerticalOverlayPill(cr, backX, midY, m.navW, m.navH, backDir, navDark,
                 opts.hoverNav === 'prev');
         }
         if (canScrollFwd) {
-            const fwdX = isRtl ? m.padX + 2 : width - m.padX - m.navW - 2;
+            const fwdX = isRtl ? 3 : width - m.navW - 3;
             const fwdDir = isRtl ? -1 : 1;
             drawVerticalOverlayPill(cr, fwdX, midY, m.navW, m.navH, fwdDir, navDark,
                 opts.hoverNav === 'next');
         }
     }
-    pillsProbe({ mode, scrollPx, canScrollBack, canScrollFwd, visiblePills });
+    pillsProbe({
+        mode, scrollPx, canScrollBack, canScrollFwd, visiblePills,
+        padX: m.padX, clipLeft, clipRight, fadeW, fadeLeft, fadeRight,
+    });
 }

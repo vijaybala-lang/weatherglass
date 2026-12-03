@@ -15,6 +15,7 @@
 import GLib from 'gi://GLib?version=2.0';
 import Gtk from 'gi://Gtk?version=4.0';
 import Adw from 'gi://Adw?version=1';
+import Pango from 'gi://Pango?version=1.0';
 import GdkPixbuf from 'gi://GdkPixbuf?version=2.0';
 import { section, check, finish } from './lib/harness.js';
 import { runUiTest, screenshotWidget } from './lib/ui-driver.js';
@@ -1060,5 +1061,103 @@ const b9Result = runUiTest({
 check('B9 @me fallback and derived-precip tooltip scenario completed cleanly',
     b9Result.error === null && !b9Result.timedOut,
     b9Result.error ? String(b9Result.error) : '');
+
+// ============================================================================
+// VISUAL PARITY LOCK: Narrow (390 px) hero location line wraps onto 2 lines
+// with WORD_CHAR + ellipsize NONE so long admin1 names + coordinates never
+// truncate (e.g. "State of Berlin, Germany · 52.52°N, 13.40°E").
+// ============================================================================
+section('Visual parity lock: narrow 390 px hero-loc wrapping (no ellipsis)');
+
+const narrowLocResult = runUiTest({
+    nowMs: PINNED_MS,
+    routes: [
+        { match: 'api.open-meteo.com/v1/forecast', file: `${DEF_FIX}/london.json` },
+        { match: 'api.weather.gov/alerts/active', file: `${DEF_FIX}/alerts-nws-empty.json` },
+        { match: 'api.met.no/weatherapi/metalerts', file: `${DEF_FIX}/alerts-met-empty.json` },
+        { match: 'geo.weather.gc.ca/geomet', file: `${DEF_FIX}/alerts-eccc-empty.json` },
+        { match: 'feeds.meteoalarm.org/feeds/meteoalarm-legacy-atom-', file: `${DEF_FIX}/alerts-meteoalarm-empty.xml` },
+    ],
+    config: {
+        version: 2,
+        cities: [{
+            id: 'city-ber',
+            name: 'Berlin',
+            admin1: 'State of Berlin',
+            country: 'Germany',
+            countryCode: 'DE',
+            latitude: 52.52,
+            longitude: 13.40,
+            timezone: 'Europe/Berlin',
+        }],
+        activeCityId: 'city-ber',
+        autoLocation: false,
+        provider: 'open-meteo',
+        backdropStyle: 'animated',
+        animateSky: false,
+        animateIcons: false,
+        units: 'metric',
+        hourFormat: '24h',
+    },
+    scenario: async ctx => {
+        await ctx.waitForMapped();
+        await ctx.waitForForecasts();
+        await ctx.waitFrames(3);
+
+        const split = ctx.findFirst(w => w instanceof Adw.NavigationSplitView);
+        const page = ctx.findFirst(w => w instanceof CityPage && w.city.id === 'city-ber');
+        const locLabel = ctx.findFirst(w => w.get_css_classes?.().includes('hero-loc'), page);
+        check('Berlin CityPage and hero-loc label mounted', Boolean(page && locLabel));
+        if (!locLabel) return;
+
+        // Narrow 390 px tier: must wrap cleanly with no ellipsis
+        await ctx.resize(390, 844, { settleMs: 160 });
+        split?.set_show_content(true);
+        await ctx.waitFrames(4);
+
+        const narrowLayout = locLabel.get_layout();
+        const narrowAlloc = locLabel.get_allocation();
+        const narrowParentAlloc = locLabel.get_parent().get_allocation();
+        check('narrow 390 px hero-loc wraps long admin1 + coords without ellipsis (<= 2 lines)',
+            locLabel.label === 'State of Berlin, Germany · 52.52°N, 13.40°E'
+            && locLabel.get_wrap() === true
+            && locLabel.get_wrap_mode() === Pango.WrapMode.WORD_CHAR
+            && locLabel.get_ellipsize() === Pango.EllipsizeMode.NONE
+            && narrowLayout.is_ellipsized() === false
+            && narrowLayout.get_line_count() >= 2
+            && narrowLayout.get_line_count() <= 2
+            && narrowAlloc.width <= narrowParentAlloc.width + 2,
+            JSON.stringify({
+                label: locLabel.label,
+                wrap: locLabel.get_wrap(),
+                wrapMode: locLabel.get_wrap_mode(),
+                ellipsize: locLabel.get_ellipsize(),
+                isEllipsized: narrowLayout.is_ellipsized(),
+                lines: narrowLayout.get_line_count(),
+                w: narrowAlloc.width,
+                parentW: narrowParentAlloc.width,
+            }));
+
+        // Resizing back to medium/wide restores single-line ellipsize mode cleanly
+        await ctx.resize(1040, 740, { settleMs: 160 });
+        await ctx.waitFrames(4);
+        const wideLayout = locLabel.get_layout();
+        check('wide/medium 1040 px hero-loc restores single-line mode without truncation',
+            locLabel.get_wrap() === false
+            && locLabel.get_ellipsize() === Pango.EllipsizeMode.END
+            && wideLayout.is_ellipsized() === false
+            && wideLayout.get_line_count() === 1,
+            JSON.stringify({
+                wrap: locLabel.get_wrap(),
+                ellipsize: locLabel.get_ellipsize(),
+                isEllipsized: wideLayout.is_ellipsized(),
+                lines: wideLayout.get_line_count(),
+            }));
+    },
+});
+
+check('Visual parity narrow hero-loc scenario completed cleanly',
+    narrowLocResult.error === null && !narrowLocResult.timedOut,
+    narrowLocResult.error ? String(narrowLocResult.error) : '');
 
 finish('T1 CITYPAGE');

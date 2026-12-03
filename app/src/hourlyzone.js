@@ -75,6 +75,7 @@ export const HourlyZone = GObject.registerClass({
     #groundLum = null;
     #scrollPx = 0;
     #pillsWidth = 0;
+    #lastPillsLayout = null;
     #dragScrollStart = 0;
     #scrollAnim = null;
     #scrollSubId = 0;
@@ -200,7 +201,9 @@ export const HourlyZone = GObject.registerClass({
                 textBold,
                 fgRgb: this.#fgRgb,
                 seriesRgb: this.#seriesRgb,
+                narrow: this.#narrow,
                 drawNavOverlays: false,
+                pillsProbe: info => { this.#lastPillsLayout = info; },
             });
         });
         this.#pillsArea.connect('resize', (_area, width) => {
@@ -325,6 +328,10 @@ export const HourlyZone = GObject.registerClass({
         if (narrow === this.#narrow) return;
         this.#narrow = narrow;
         this.#chart.narrow = narrow;
+        if (this.#view !== 'chart') {
+            this.#clampAndSyncPillsNav();
+            this.#pillsArea.queue_draw();
+        }
     }
 
     #syncMotion() {
@@ -416,7 +423,7 @@ export const HourlyZone = GObject.registerClass({
         const count = this.#sliceLen();
         const mode = this.#view === 'rich-pills' ? 'rich-pills' : 'gauge-pills';
         const w = this.#pillsWidth > 0 ? this.#pillsWidth : Math.max(360, this.get_width() || 390);
-        return hourlyPillsMetrics(w, count, mode);
+        return hourlyPillsMetrics(w, count, mode, { narrow: this.#narrow });
     }
 
     #clampAndSyncPillsNav() {
@@ -611,6 +618,10 @@ export const HourlyZone = GObject.registerClass({
         if (next === this.#narrow) return;
         this.#narrow = next;
         this.#chart.narrow = next;
+        if (this.#view !== 'chart') {
+            this.#clampAndSyncPillsNav();
+            this.#pillsArea.queue_draw();
+        }
     }
 
     get rasterCount() {
@@ -647,6 +658,14 @@ export const HourlyZone = GObject.registerClass({
 
     get pillsScrollPx() {
         return this.#scrollPx;
+    }
+
+    get pillsArea() {
+        return this.#pillsArea;
+    }
+
+    get pillsLayout() {
+        return this.#lastPillsLayout;
     }
 
     get view() {

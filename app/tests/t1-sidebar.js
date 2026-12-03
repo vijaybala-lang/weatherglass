@@ -706,6 +706,79 @@ const result = runUiTest({
             `acts=${JSON.stringify(activations)}`);
 
         sidebar.disconnect(actId);
+
+        // --------------------------------------------------------------------
+        // 12. Visual parity lock: Organize mode at 1040 px keeps sidebar >= 296 px
+        //     so city names and default captions never truncate, stays clean across
+        //     1440 / 1040 / 600 / 390 px, and restores min_sidebar_width on exit.
+        // --------------------------------------------------------------------
+        const PARITY_CAPTION_IDS = new Set([blr.id, sf.id, lon.id, tyo.id]);
+        const collectOrganizeEllipsis = () => {
+            const clippedNames = [];
+            const clippedCaptions = [];
+            for (const c of bus.config.cities) {
+                const row = sidebar.rowFor(c.id);
+                if (!row) continue;
+                const rowLabels = labelsIn(ctx, row);
+                const nameLbl = rowLabels.find(l => l.label === c.name);
+                const subLbl = rowLabels.find(l =>
+                    l.get_css_classes?.().includes('caption')
+                    && Boolean(c.admin1) && l.label.includes(c.admin1));
+                if (nameLbl?.get_layout?.().is_ellipsized?.())
+                    clippedNames.push(c.name);
+                if (PARITY_CAPTION_IDS.has(c.id) && subLbl?.get_layout?.().is_ellipsized?.())
+                    clippedCaptions.push(subLbl.label);
+            }
+            return { clippedNames, clippedCaptions };
+        };
+
+        await ctx.resize(1040, 740, { settleMs: 160 });
+        await ctx.waitFrames(3);
+        const minBeforeOrg = splitView?.min_sidebar_width;
+
+        window.activate_action('organize', null);
+        await ctx.waitMs(250);
+        await ctx.waitFrames(4);
+        const sideW1040 = sidebar.get_allocation().width;
+        const { clippedNames: names1040, clippedCaptions: subs1040 } = collectOrganizeEllipsis();
+        check('Visual parity lock: Organize mode at 1040 px widens sidebar >= 296 px with zero name/caption truncation',
+            minBeforeOrg === 220
+            && splitView?.min_sidebar_width === 296
+            && sideW1040 >= 296
+            && names1040.length === 0
+            && subs1040.length === 0,
+            JSON.stringify({ minBeforeOrg, minDuringOrg: splitView?.min_sidebar_width, sideW1040, names1040, subs1040 }));
+
+        for (const [w, h, expectCollapsed] of [[1440, 740, false], [600, 740, true], [390, 844, true]]) {
+            await ctx.resize(w, h, { settleMs: 160 });
+            if (expectCollapsed && splitView?.show_content)
+                splitView.set_show_content(false);
+            await ctx.waitMs(200);
+            await ctx.waitFrames(4);
+            const { clippedNames, clippedCaptions } = collectOrganizeEllipsis();
+            const [winMinW] = window.measure(Gtk.Orientation.HORIZONTAL, -1);
+            const sideAllocW = sidebar.get_allocation().width;
+            check(`Visual parity lock: Organize mode clean at ${w}x${h} (no truncation, winMinW <= 360)`,
+                splitView?.collapsed === expectCollapsed
+                && winMinW <= 360
+                && clippedNames.length === 0
+                && clippedCaptions.length === 0
+                && (expectCollapsed ? splitView?.min_sidebar_width === 220 : sideAllocW >= 296),
+                JSON.stringify({
+                    w, h, collapsed: splitView?.collapsed,
+                    minSide: splitView?.min_sidebar_width,
+                    sideAllocW, winMinW, clippedNames, clippedCaptions,
+                }));
+        }
+
+        await ctx.resize(1040, 740, { settleMs: 160 });
+        await ctx.waitFrames(3);
+        window.activate_action('organize-exit', null);
+        await ctx.waitFrames(3);
+        check('Visual parity lock: exiting Organize restores min_sidebar_width to 220',
+            sidebar.organizing === false
+            && splitView?.min_sidebar_width === 220,
+            JSON.stringify({ organizing: sidebar.organizing, minSide: splitView?.min_sidebar_width }));
     },
 });
 

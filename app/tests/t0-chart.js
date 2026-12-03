@@ -12,7 +12,7 @@ import {
 import {
     SOLID_SCRIM_DARK, SOLID_SCRIM_LIGHT, CHART_SERIES_RGB,
 } from '../src/tokens.js';
-import { hourlyPillsMetrics } from '../src/hourly-pills.js';
+import { hourlyPillsMetrics, paintHourlyPills } from '../src/hourly-pills.js';
 import { daySlice } from '../src/timezone.js';
 
 function makeHourly(days = 3, startMinute = 0) {
@@ -180,6 +180,39 @@ for (const mode of ['rich-pills', 'gauge-pills']) {
     check(`${mode} with 3 pills has maxScroll === 0`,
         shortM.maxScroll === 0 && shortM.totalW <= shortM.availW,
         JSON.stringify(shortM));
+
+    const narrowM = hourlyPillsMetrics(390, 24, mode, { narrow: true });
+    const wideM = hourlyPillsMetrics(744, 24, mode, { narrow: false });
+    check(`${mode} responsive stepper gutters clear narrow (44 px) and wide (22 px) steppers`,
+        narrowM.navW === 44 && narrowM.padX >= 50
+        && wideM.navW === 22 && wideM.padX >= 28
+        && narrowM.padX > wideM.padX,
+        JSON.stringify({ narrow: { navW: narrowM.navW, padX: narrowM.padX }, wide: { navW: wideM.navW, padX: wideM.padX } }));
+
+    for (const [w, narrow] of [[390, true], [744, false]]) {
+        let probe = null;
+        const surf = new Cairo.ImageSurface(Cairo.Format.ARGB32, w, narrow ? 174 : 174);
+        const cr = new Cairo.Context(surf);
+        paintHourlyPills(cr, w, 174, {
+            slice: tomorrowSlice,
+            mode,
+            narrow,
+            scrollPx: 0,
+            drawNavOverlays: false,
+            pillsProbe: info => { probe = info; },
+        });
+        const expected = hourlyPillsMetrics(w, tomorrowSlice.time.length, mode, { narrow });
+        check(`${mode} (${w} px, scroll 0) starts first pill at padX with symmetric clip and right edge fade`,
+            probe !== null
+            && probe.visiblePills.length > 0
+            && probe.visiblePills[0].x === expected.padX
+            && probe.clipLeft === expected.padX
+            && probe.clipRight === w - expected.padX
+            && probe.fadeLeft === false
+            && probe.fadeRight === true
+            && probe.fadeW === 28,
+            JSON.stringify(probe));
+    }
 }
 
 // --- 5. readoutModel against a slice ----------------------------------------

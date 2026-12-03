@@ -321,7 +321,72 @@ const result = runUiTest({
             && gaugeMinW <= 360,
             `view=${zone.view} tabsVisible=${tabs.get_visible()} minW=${gaugeMinW}`);
 
-        // Narrow 390px pill-stepper touch target lock (FCT-08: >= 44px)
+        // Visual parity lock: zero overlap between steppers and pills at rest
+        // (scroll offset 0) at both 1040 px and 390 px in Rich and Gauge views,
+        // plus active right-edge fade mask and RTL mirroring.
+        const assertPillsGutterAtRest = async (label, { rtl = false } = {}) => {
+            zone.activate_action('chart.cursor-first', null);
+            await ctx.waitFrames(4);
+            const area = zone.pillsArea;
+            const lay = zone.pillsLayout;
+            const prevA = prevBtn.get_allocation();
+            const nextA = nextBtn.get_allocation();
+            const ptPrev = prevBtn.translate_coordinates(area, 0, 0);
+            const ptNext = nextBtn.translate_coordinates(area, 0, 0);
+            const firstPill = lay?.visiblePills?.find(p => p.i === 0) ?? null;
+            const prevLeft = ptPrev?.[1] ?? -1;
+            const prevRight = prevLeft + prevA.width;
+            const nextLeft = ptNext?.[1] ?? -1;
+            const nextRight = nextLeft + nextA.width;
+            if (!rtl) {
+                check(`${label}: prev stepper does not overlap first pill at rest (LTR) & right edge fades cleanly before next stepper`,
+                    zone.pillsScrollPx === 0
+                    && Boolean(lay) && Boolean(firstPill)
+                    && Boolean(ptPrev?.[0]) && Boolean(ptNext?.[0])
+                    && prevRight <= firstPill.x
+                    && lay.clipRight <= nextLeft
+                    && lay.fadeLeft === false
+                    && lay.fadeRight === true
+                    && lay.fadeW >= 24,
+                    JSON.stringify({
+                        scrollPx: zone.pillsScrollPx,
+                        prev: [prevLeft, prevRight],
+                        firstPill: firstPill ? [firstPill.x, firstPill.x + firstPill.pillW] : null,
+                        clip: lay ? [lay.clipLeft, lay.clipRight] : null,
+                        next: [nextLeft, nextRight],
+                        fade: lay ? { left: lay.fadeLeft, right: lay.fadeRight, w: lay.fadeW } : null,
+                    }));
+            } else {
+                check(`${label}: prev stepper does not overlap first pill at rest (RTL) & left edge fades cleanly before next stepper`,
+                    zone.pillsScrollPx === 0
+                    && Boolean(lay) && Boolean(firstPill)
+                    && Boolean(ptPrev?.[0]) && Boolean(ptNext?.[0])
+                    && firstPill.x + firstPill.pillW <= prevLeft
+                    && nextRight <= lay.clipLeft
+                    && lay.fadeRight === false
+                    && lay.fadeLeft === true
+                    && lay.fadeW >= 24,
+                    JSON.stringify({
+                        scrollPx: zone.pillsScrollPx,
+                        next: [nextLeft, nextRight],
+                        clip: lay ? [lay.clipLeft, lay.clipRight] : null,
+                        firstPill: firstPill ? [firstPill.x, firstPill.x + firstPill.pillW] : null,
+                        prev: [prevLeft, prevRight],
+                        fade: lay ? { left: lay.fadeLeft, right: lay.fadeRight, w: lay.fadeW } : null,
+                    }));
+            }
+        };
+
+        await ctx.resize(1040, 740, { settleMs: 140 });
+        await ctx.waitFrames(3);
+        bus.config.set('hourlyView', 'rich-pills');
+        await ctx.waitFrames(3);
+        await assertPillsGutterAtRest('1040px rich-pills');
+        bus.config.set('hourlyView', 'gauge-pills');
+        await ctx.waitFrames(3);
+        await assertPillsGutterAtRest('1040px gauge-pills');
+
+        // Narrow 390px pill-stepper touch target lock (FCT-08: >= 44px) + zero-overlap lock
         await ctx.resize(390, 844, { settleMs: 140 });
         const splitView = ctx.findFirst(w => w.constructor?.name === 'Adw_NavigationSplitView');
         if (splitView) splitView.set_show_content(true);
@@ -332,6 +397,21 @@ const result = runUiTest({
             prevAlloc.width >= 44 && prevAlloc.height >= 44
             && nextAlloc.width >= 44 && nextAlloc.height >= 44,
             `prev=${prevAlloc.width}x${prevAlloc.height} next=${nextAlloc.width}x${nextAlloc.height}`);
+        await assertPillsGutterAtRest('390px gauge-pills');
+        bus.config.set('hourlyView', 'rich-pills');
+        await ctx.waitFrames(3);
+        await assertPillsGutterAtRest('390px rich-pills');
+
+        // RTL narrow rest check
+        Gtk.Widget.set_default_direction(Gtk.TextDirection.RTL);
+        try {
+            await ctx.waitFrames(4);
+            await assertPillsGutterAtRest('390px rich-pills RTL', { rtl: true });
+        } finally {
+            Gtk.Widget.set_default_direction(Gtk.TextDirection.LTR);
+            await ctx.waitFrames(2);
+        }
+
         await ctx.resize(1040, 740, { settleMs: 120 });
 
         // --- 11. Config & env reactivity (conditionStrip, textEmphasis, units, env)
