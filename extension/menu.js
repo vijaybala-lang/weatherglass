@@ -1023,7 +1023,7 @@ export class ForecastPanel {
         placeLbl.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const placeA11y = placeLbl.get_accessible();
         if (placeA11y)
-            placeA11y.set_description(drawer.placeFull);
+            placeA11y.accessible_description = drawer.placeFull;
         metaCol.add_child(placeLbl);
 
         const metaFlow = new AqiFlowWidget('aw-aqi-meta-flow');

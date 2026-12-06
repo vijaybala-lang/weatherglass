@@ -151,6 +151,17 @@ test('no StBoxLayout.vertical in shell modules (GNOME 51 removed it)', () => {
     silence(scan(/\bvertical\s*:/));
 });
 
+test('no AtkObject.get/set_description calls (collides with Atk.Action on GNOME 45-46)', () => {
+    // On GNOME 45-46 (gjs 1.78-1.80), StWidgetAccessible implements Atk.Action
+    // whose get/set_description(i, ...) shadows Atk.Object.get/set_description(),
+    // throwing "At least N argument(s) required". Using the accessible_description
+    // property works across GNOME 45-51 with one code path.
+    silence(scan(/\.(?:get|set)_description\s*\(/));
+    const probe = read(`${ROOT}/tools/harness/probe@vijaybala.dev/card-mode.js`);
+    ok(!/\.(?:get|set)_description\s*\(/.test(probe),
+        'card-mode.js must read accessible_description instead of get_description()');
+});
+
 /* -- formatting and review hygiene ------------------------------------- */
 
 test('lines stay within 200 characters', () => {
