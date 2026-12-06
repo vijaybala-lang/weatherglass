@@ -28,11 +28,12 @@
   font-size: 10.5px;
   font-weight: 700;
   letter-spacing: 0.4px;
-  background: rgba(16, 20, 28, 0.5);
+  background: rgba(16, 20, 28, 0.56);
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 999px;
   padding: 2px 7px;
   color: #ffffff;
+  text-shadow: none;
 }
 
 .hero-clock {
@@ -64,9 +65,10 @@ button.details-toggle {
 }
 
 .sky-on button.details-toggle {
-  background: rgba(16, 20, 28, 0.4);
+  background: rgba(16, 20, 28, 0.56);
   border: 1px solid rgba(255, 255, 255, 0.18);
   color: #ffffff;
+  text-shadow: none;
 }
 
 .stat-tile {
@@ -79,7 +81,6 @@ button.details-toggle {
   font-weight: 700;
   letter-spacing: 0.6px;
   text-transform: uppercase;
-  opacity: 0.55;
 }
 
 .stat-value {
@@ -91,25 +92,36 @@ button.details-toggle {
   padding: 10px 14px;
 }
 
-/* Window close — always-dark glass furniture (menu.js THEME_CONFIG: chrome
- * over the animated sky "always presents the dark treatment"). One token
- * family with the day-tile glass: 0.34 resting plate, 0.52 hover, 0.65
- * pressed. No transitions: hover feedback lands on the SAME frame as the
- * state change. */
-button.win-close {
+/* Window close and narrow nav plates — always-dark glass furniture (menu.js
+ * THEME_CONFIG: chrome over the animated sky "always presents the dark
+ * treatment"). One token family with the day-tile glass: 0.38 resting plate
+ * (DEC-1 WCAG >= 3.0:1), 0.52 hover, 0.65 pressed. No transitions: hover
+ * feedback lands on the SAME frame as the state change. */
+button.win-close,
+button.back-plate,
+button.plate-menu,
+menubutton.plate-menu > button {
   min-width: 30px;
   min-height: 30px;
   padding: 0;
   border-radius: 999px;
   border: 1px solid rgba(255, 255, 255, 0.18);
-  background: rgba(16, 20, 28, 0.34);
+  background: rgba(16, 20, 28, 0.38);
   color: #ffffff;
   box-shadow: none;
   outline-offset: -5px;
 }
 
-button.win-close:hover { background: rgba(16, 20, 28, 0.52); }
-button.win-close:active { background: rgba(16, 20, 28, 0.65); }
+button.win-close:hover,
+button.back-plate:hover,
+button.plate-menu:hover,
+menubutton.plate-menu > button:hover { background: rgba(16, 20, 28, 0.52); }
+
+button.win-close:active,
+button.back-plate:active,
+button.plate-menu:active,
+menubutton.plate-menu > button:active,
+menubutton.plate-menu > button:checked { background: rgba(16, 20, 28, 0.65); }
 
 /* Theme-smear antidote. Adwaita's own stylesheet puts `transition: all
  * 200ms` on EVERY button (and 500ms on .flat:hover — measured off
@@ -119,14 +131,13 @@ button.win-close:active { background: rgba(16, 20, 28, 0.65); }
  * frame. APPLICATION-priority provider wins over the theme regardless of
  * specificity. Dialog/suggested buttons keep platform politeness; the
  * sky-page furniture does not wait. */
-button.day-tile, button.metric-tab, button.win-close {
+button.day-tile,
+button.metric-tab,
+button.win-close,
+button.back-plate,
+button.plate-menu,
+menubutton.plate-menu > button {
   transition: none;
-}
-
-.day-summary {
-  font-weight: 600;
-  margin-left: 8px;
-  margin-bottom: 2px;
 }
 
 button.day-tile {
@@ -183,7 +194,6 @@ button.day-tile:checked {
   font-weight: 400;
   font-size: 11.7px;
   font-feature-settings: "tnum";
-  opacity: 0.85;
 }
 
 /* Full-bleed chart zone — curve, strip and hour rail lie on the open sky,
@@ -199,6 +209,7 @@ button.day-tile:checked {
   font-weight: 600;
   margin-left: 22px;
   margin-right: 22px;
+  margin-bottom: 2px;
 }
 
 .city-temp {
@@ -222,6 +233,11 @@ button.organize-active {
   margin-left: -2px;
 }
 
+.city-organize-handle:dir(rtl) {
+  margin-left: 0;
+  margin-right: -2px;
+}
+
 button.city-remove-pill {
   background: #c01c28;
   color: #ffffff;
@@ -242,6 +258,11 @@ button.city-remove-pill:active { background: #8b1725; }
   padding: 2px 14px;
   margin-left: 14px;
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+}
+
+.city-drag-ghost:dir(rtl) {
+  margin-left: 0;
+  margin-right: 14px;
 }
 
 .city-drag-ghost label {
@@ -269,10 +290,10 @@ button.city-remove-pill:active { background: #8b1725; }
   background: transparent;
 }
 
-.alerts-list row.adv-s1 { background: rgba(122, 96, 22, 0.55); color: #f4f7fa; }
-.alerts-list row.adv-s2 { background: rgba(122, 63, 18, 0.58); color: #f4f7fa; }
-.alerts-list row.adv-s3 { background: rgba(116, 36, 40, 0.60); color: #f4f7fa; }
-.alerts-list row.adv-s0 { background: rgba(16, 20, 28, 0.52); color: #f4f7fa; }
+.alerts-list row.adv-s1 { background: rgba(88, 66, 8, 0.72); color: #f4f7fa; }
+.alerts-list row.adv-s2 { background: rgba(100, 48, 12, 0.66); color: #f4f7fa; }
+.alerts-list row.adv-s3 { background: rgba(116, 36, 40, 0.66); color: #f4f7fa; }
+.alerts-list row.adv-s0 { background: rgba(16, 20, 28, 0.56); color: #f4f7fa; }
 
 image.adv-icon-s1 { color: #f5c542; }
 image.adv-icon-s2 { color: #f07f2e; }
@@ -287,15 +308,38 @@ image.adv-icon-s0 { color: #c9d2dd; }
 
 .adv-meta {
   font-size: 0.85em;
-  color: rgba(244, 247, 250, 0.55);
+  color: #f4f7fa;
+  font-weight: 400;
+}
+
+.adv-when {
+  font-size: 12px;
+  color: #f4f7fa;
+  font-weight: 400;
+}
+
+.alerts-list row.adv-s0 .subtitle,
+.alerts-list row.adv-s1 .subtitle,
+.alerts-list row.adv-s2 .subtitle,
+.alerts-list row.adv-s3 .subtitle {
+  color: #f4f7fa;
+  opacity: 1;
+  font-weight: 400;
 }
 
 .adv-dot-s1 { color: #f5c542; font-size: 8px; }
 .adv-dot-s2 { color: #f07f2e; font-size: 8px; }
 .adv-dot-s3 { color: #e5484d; font-size: 8px; }
 
-entryrow.error {
+entryrow.error,
+row.entry.error {
   outline-color: @error_color;
+  box-shadow: inset 0 0 0 2px @error_color;
+}
+
+entryrow.error .title,
+row.entry.error .title {
+  color: @error_color;
 }
 
 .sidebar-footer {
@@ -318,9 +362,14 @@ entryrow.error {
 }
 
 .sky-window .sidebar-shell {
-  background: rgba(8, 12, 18, 0.58);
+  background: rgba(8, 12, 18, 0.66);
   color: #e8edf1;
   border-right: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.sky-window .sidebar-shell:dir(rtl) {
+  border-right: none;
+  border-left: 1px solid rgba(255, 255, 255, 0.10);
 }
 
 .sky-window .sidebar-toolbar {
@@ -330,7 +379,8 @@ entryrow.error {
 
 .sky-window .sidebar-shell .dim-label,
 .sky-window .sidebar-shell .caption {
-  color: rgba(232, 237, 241, 0.62);
+  color: rgba(232, 237, 241, 0.78);
+  opacity: 1;
 }
 
 .sky-window .navigation-sidebar row {
@@ -369,12 +419,12 @@ entryrow.error {
 
 /* Card furniture follows the same doctrine as the tiles: over the animated
  * sky it is ALWAYS dark glass (light OS included) with white ink, emboss,
- * and the .62 caption tier — the chip family of the dark slab recipes.
- * Sky off keeps the plain Adwaita card (per-theme wash), as in the
- * extension's solid style. */
+ * and the .78 caption tier (remediated per design-spec.md §7.2 to clear
+ * WCAG AA over bright skies). Sky off keeps the plain Adwaita card
+ * (per-theme wash), as in the extension's solid style. */
 .sky-on card,
 .sky-on .card {
-  background-color: alpha(#0d0f17, 0.52);
+  background-color: alpha(#0d0f17, 0.64);
   box-shadow: none;
   border: 1px solid alpha(#ffffff, 0.12);
   color: rgba(255, 255, 255, 0.95);
@@ -383,7 +433,30 @@ entryrow.error {
 
 .sky-on card .dim-label,
 .sky-on card .caption,
-.sky-on .card .dim-label { color: rgba(255, 255, 255, 0.62); }
+.sky-on .card .dim-label,
+.sky-on .card .caption,
+.sky-on card .stat-title,
+.sky-on .card .stat-title,
+.sky-on card .stat-sub,
+.sky-on .card .stat-sub {
+  color: rgba(255, 255, 255, 0.78);
+  opacity: 1;
+}
+
+/* Stale-data banner over the animated sky: theme-invariant dark glass with
+ * an amber hairline (design-spec.md §7.2 / §7.4). Sits after .sky-on .card
+ * so it wins when the banner widget also carries .card. */
+.sky-on .warning-banner {
+  background: rgba(16, 20, 28, 0.56);
+  border: 1px solid rgba(245, 197, 66, 0.6);
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65);
+}
+
+.sky-on .warning-banner image {
+  color: #f5c542;
+}
 
 /* Judged ink families — values are the extension's .aw-dark/.aw-light
  * ink plus the card-wide emboss every sky rider gets (.aw-content):
@@ -456,4 +529,684 @@ button.metric-tab:checked {
   border-color: alpha(@accent_bg_color, 0.35);
 }
 
+/* ---- 1.0 class contract: narrow targets, sidebar, page, dialogs ----------- */
+
+.narrow button.win-close,
+.narrow button.back-plate,
+.narrow button.plate-menu,
+.narrow menubutton.plate-menu > button {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.narrow .metric-tab {
+  font-size: 14px;
+  padding: 9px 14px;
+  min-height: 44px;
+}
+
+.narrow button.details-toggle {
+  min-height: 44px;
+  padding: 10px 18px;
+}
+
+.narrow button.city-remove-pill {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.narrow button.addcity-clear,
+.narrow button.addcity-submit,
+.narrow button.prefs-refresh,
+.narrow button.prefs-clear {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.sidebar-filter {
+  padding: 4px 8px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.sky-window .sidebar-filter,
+.sky-window .sidebar-filter > revealer > box {
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.sky-window .sidebar-filter entry {
+  background: rgba(255, 255, 255, 0.08);
+  color: #e8edf1;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 8px;
+  box-shadow: none;
+}
+
+button.sidebar-done {
+  min-height: 38px;
+  border-radius: 999px;
+  padding: 0 18px;
+  font-weight: 700;
+  background: @accent_bg_color;
+  color: @accent_fg_color;
+  border: none;
+  box-shadow: none;
+}
+
+.narrow button.sidebar-done,
+.narrow button.sidebar-add {
+  min-height: 44px;
+}
+
+.city-pin-badge {
+  min-width: 15px;
+  min-height: 15px;
+  padding: 2px;
+  border-radius: 999px;
+  background: @accent_bg_color;
+  color: @accent_fg_color;
+  box-shadow: 0 0 0 2px rgba(8, 12, 18, 0.9);
+}
+
+.city-pinned-label {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.sky-window .city-pinned-label {
+  color: rgba(232, 237, 241, 0.78);
+}
+
+button.city-move-btn {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: inherit;
+  box-shadow: none;
+  transition: none;
+}
+
+button.city-move-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+button.city-move-btn:disabled {
+  opacity: 0.35;
+}
+
+.narrow button.city-move-btn {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+button.stale-retry {
+  min-height: 30px;
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 12.5px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.sky-on button.stale-retry {
+  background: rgba(16, 20, 28, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.sky-on button.stale-retry:hover {
+  background: rgba(16, 20, 28, 0.65);
+}
+
+.narrow button.stale-retry {
+  min-height: 44px;
+}
+
+.sky-on button.alerts-more {
+  background: rgba(16, 20, 28, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  color: #f4f7fa;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 8px 12px;
+  text-shadow: none;
+}
+
+.day-date {
+  font-size: 11px;
+  font-weight: 400;
+}
+
+.sky-on button.day-tile .day-date {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.stat-sub {
+  font-size: 11.5px;
+  margin-top: 1px;
+}
+
+.solar-arc {
+  min-height: 44px;
+}
+
+.moon-tile {
+  padding: 10px 14px;
+}
+
+.hourly-pills {
+  padding: 4px 0 8px;
+}
+
+button.hour-nav {
+  min-width: 22px;
+  min-height: 74px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(16, 20, 28, 0.38);
+  color: #ffffff;
+  box-shadow: none;
+  transition: none;
+}
+
+button.hour-nav:hover { background: rgba(16, 20, 28, 0.52); }
+button.hour-nav:active { background: rgba(16, 20, 28, 0.65); }
+button.hour-nav:disabled { opacity: 0.35; }
+
+.narrow button.hour-nav {
+  min-width: 44px;
+  min-height: 74px;
+}
+
+button.empty-secondary {
+  min-height: 44px;
+  border-radius: 999px;
+  padding: 0 20px;
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: none;
+}
+
+.sky-window button.empty-secondary {
+  background: rgba(16, 20, 28, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.sky-window button.empty-secondary:hover {
+  background: rgba(16, 20, 28, 0.65);
+}
+
+.added-pill {
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: alpha(@window_fg_color, 0.08);
+  color: alpha(@window_fg_color, 0.72);
+}
+
+.scene-picker {
+  padding: 10px 12px 12px;
+}
+
+button.scene-thumb,
+.scene-thumb {
+  padding: 2px;
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px alpha(@window_fg_color, 0.12);
+}
+
+button.scene-thumb:hover,
+.scene-thumb:hover {
+  border-color: alpha(@accent_bg_color, 0.45);
+}
+
+button.scene-thumb:checked,
+.scene-thumb:checked,
+.scene-thumb.selected {
+  border-color: @accent_bg_color;
+  box-shadow: none;
+}
+
+/* ---- Solid-wash backdrop (.sky-solid, keyed on .wg-light / .wg-dark) ------
+ * Mirrors mockup.html --solid-* tokens (docs/DESIGN_SYSTEM.md §3.1).
+ * Keyed strictly on .sky-solid / .backdrop-solid — NEVER under .sky-on — so
+ * the animated-sky dark-furniture doctrine and design-tokens.js stay inviolate. */
+
+.sky-solid scrolledwindow,
+.sky-solid scrolledwindow > viewport {
+  background: none;
+  box-shadow: none;
+}
+
+/* Solid wash — light OS theme */
+.wg-light .sky-solid {
+  color: #101823;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.6);
+}
+
+.wg-light .sky-solid .hero-cond,
+.wg-light .sky-solid .hero-loc,
+.wg-light .sky-solid .hero-date,
+.wg-light .sky-solid .section-note,
+.wg-light .sky-solid .day-summary,
+.wg-light .sky-solid .dim-label,
+.wg-light .sky-solid .caption {
+  color: rgba(16, 24, 35, 0.66);
+  opacity: 1;
+}
+
+.wg-light .sky-solid .hero-updated {
+  color: rgba(16, 24, 35, 0.45);
+}
+
+.wg-light .sky-solid card,
+.wg-light .sky-solid .card {
+  background-color: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(16, 24, 35, 0.12);
+  border-radius: 18px;
+  box-shadow: none;
+  color: #101823;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.6);
+}
+
+.wg-light .sky-solid card .dim-label,
+.wg-light .sky-solid card .caption,
+.wg-light .sky-solid .card .dim-label,
+.wg-light .sky-solid .card .caption,
+.wg-light .sky-solid card .stat-title,
+.wg-light .sky-solid .card .stat-title,
+.wg-light .sky-solid card .stat-sub,
+.wg-light .sky-solid .card .stat-sub {
+  color: rgba(16, 24, 35, 0.66);
+  opacity: 1;
+}
+
+.wg-light .sky-solid button.day-tile {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #101823;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.6);
+}
+
+.wg-light .sky-solid button.day-tile:hover {
+  background: rgba(255, 255, 255, 0.4);
+}
+
+.wg-light .sky-solid button.day-tile:checked {
+  background: rgba(255, 255, 255, 0.68);
+  border-color: rgba(16, 24, 35, 0.35);
+  color: #0b1220;
+  text-shadow: none;
+}
+
+.wg-light .sky-solid button.day-tile .day-lo,
+.wg-light .sky-solid button.day-tile .day-date {
+  color: rgba(16, 24, 35, 0.8);
+}
+
+.wg-light .sky-solid .metric-tab:not(:checked) {
+  color: rgba(16, 24, 35, 0.55);
+}
+
+.wg-light .sky-solid .metric-tab:not(:checked):hover {
+  color: rgba(16, 24, 35, 0.8);
+}
+
+.wg-light .sky-solid .metric-tab:checked {
+  background-color: rgba(255, 255, 255, 0.68);
+  border-color: rgba(16, 24, 35, 0.35);
+  color: #0b1220;
+  text-shadow: none;
+}
+
+.wg-light .sky-solid .now-badge,
+.wg-light .sky-solid button.details-toggle,
+.wg-light .sky-solid button.stale-retry,
+.wg-light.backdrop-solid button.empty-secondary {
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(16, 24, 35, 0.35);
+  color: #0b1220;
+  text-shadow: none;
+}
+
+.wg-light .sky-solid .warning-banner {
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid rgba(229, 165, 10, 0.6);
+  border-radius: 10px;
+  color: #101823;
+  text-shadow: 0 1px 3px rgba(255, 255, 255, 0.6);
+}
+
+.wg-light .sky-solid .warning-banner image {
+  color: #9c6e03;
+}
+
+.wg-light .sky-solid button.hour-nav {
+  background: rgba(255, 255, 255, 0.4);
+  border-color: rgba(16, 24, 35, 0.35);
+  color: #101823;
+}
+
+.wg-light .sky-solid button.hour-nav:hover,
+.wg-light .sky-solid button.hour-nav:active {
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.sky-window.backdrop-solid.wg-light .sidebar-shell {
+  background: rgba(255, 255, 255, 0.46);
+  color: #101823;
+  border-right: 1px solid rgba(16, 24, 35, 0.12);
+}
+
+.sky-window.backdrop-solid.wg-light .sidebar-toolbar {
+  border-bottom: 1px solid rgba(16, 24, 35, 0.12);
+  color: #101823;
+}
+
+.sky-window.backdrop-solid.wg-light .sidebar-shell .dim-label,
+.sky-window.backdrop-solid.wg-light .sidebar-shell .caption,
+.sky-window.backdrop-solid.wg-light .city-pinned-label {
+  color: rgba(16, 24, 35, 0.66);
+  opacity: 1;
+}
+
+.sky-window.backdrop-solid.wg-light .navigation-sidebar row {
+  color: #101823;
+}
+
+.sky-window.backdrop-solid.wg-light .navigation-sidebar row:hover {
+  background: rgba(16, 24, 35, 0.06);
+}
+
+.sky-window.backdrop-solid.wg-light .navigation-sidebar row:selected {
+  background: rgba(16, 24, 35, 0.10);
+  color: #0b1220;
+}
+
+.sky-window.backdrop-solid.wg-light button.sidebar-add {
+  border-color: rgba(16, 24, 35, 0.24);
+  color: #101823;
+}
+
+.sky-window.backdrop-solid.wg-light .sidebar-filter entry {
+  background: rgba(16, 24, 35, 0.06);
+  color: #101823;
+  border-color: rgba(16, 24, 35, 0.12);
+}
+
+.sky-window.backdrop-solid.wg-light button.city-move-btn {
+  border-color: rgba(16, 24, 35, 0.18);
+}
+
+.sky-window.backdrop-solid.wg-light button.city-move-btn:hover {
+  background: rgba(16, 24, 35, 0.06);
+}
+
+.sky-window.backdrop-solid.wg-light .city-pin-badge {
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+}
+
+.wg-light.backdrop-solid button.win-close,
+.wg-light.backdrop-solid button.back-plate,
+.wg-light.backdrop-solid button.plate-menu,
+.wg-light.backdrop-solid menubutton.plate-menu > button {
+  background: rgba(255, 255, 255, 0.4);
+  border-color: rgba(16, 24, 35, 0.35);
+  color: #101823;
+}
+
+.wg-light.backdrop-solid button.win-close:hover,
+.wg-light.backdrop-solid button.back-plate:hover,
+.wg-light.backdrop-solid button.plate-menu:hover,
+.wg-light.backdrop-solid menubutton.plate-menu > button:hover,
+.wg-light.backdrop-solid button.win-close:active,
+.wg-light.backdrop-solid button.back-plate:active,
+.wg-light.backdrop-solid button.plate-menu:active,
+.wg-light.backdrop-solid menubutton.plate-menu > button:active,
+.wg-light.backdrop-solid menubutton.plate-menu > button:checked {
+  background: rgba(255, 255, 255, 0.68);
+}
+
+/* Solid wash — dark OS theme */
+.wg-dark .sky-solid {
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65);
+}
+
+.wg-dark .sky-solid .hero-cond,
+.wg-dark .sky-solid .hero-loc,
+.wg-dark .sky-solid .hero-date,
+.wg-dark .sky-solid .section-note,
+.wg-dark .sky-solid .day-summary,
+.wg-dark .sky-solid .dim-label,
+.wg-dark .sky-solid .caption {
+  color: rgba(255, 255, 255, 0.62);
+  opacity: 1;
+}
+
+.wg-dark .sky-solid .hero-updated {
+  color: rgba(255, 255, 255, 0.38);
+}
+
+.wg-dark .sky-solid card,
+.wg-dark .sky-solid .card {
+  background-color: rgba(13, 15, 23, 0.52);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 18px;
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65);
+}
+
+.wg-dark .sky-solid card .dim-label,
+.wg-dark .sky-solid card .caption,
+.wg-dark .sky-solid .card .dim-label,
+.wg-dark .sky-solid .card .caption,
+.wg-dark .sky-solid card .stat-title,
+.wg-dark .sky-solid .card .stat-title,
+.wg-dark .sky-solid card .stat-sub,
+.wg-dark .sky-solid .card .stat-sub {
+  color: rgba(255, 255, 255, 0.62);
+  opacity: 1;
+}
+
+.wg-dark .sky-solid button.day-tile {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65);
+}
+
+.wg-dark .sky-solid button.day-tile:hover {
+  background: rgba(16, 20, 28, 0.28);
+}
+
+.wg-dark .sky-solid button.day-tile:checked {
+  background: rgba(16, 20, 28, 0.45);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.wg-dark .sky-solid button.day-tile .day-lo,
+.wg-dark .sky-solid button.day-tile .day-date {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.wg-dark .sky-solid .metric-tab:not(:checked) {
+  color: rgba(255, 255, 255, 0.60);
+}
+
+.wg-dark .sky-solid .metric-tab:not(:checked):hover {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.wg-dark .sky-solid .metric-tab:checked {
+  background-color: rgba(16, 20, 28, 0.45);
+  border-color: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.wg-dark .sky-solid .now-badge,
+.wg-dark .sky-solid button.details-toggle,
+.wg-dark .sky-solid button.stale-retry,
+.wg-dark.backdrop-solid button.empty-secondary {
+  background: rgba(16, 20, 28, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  text-shadow: none;
+}
+
+.wg-dark .sky-solid .warning-banner {
+  background: rgba(13, 15, 23, 0.52);
+  border: 1px solid rgba(229, 165, 10, 0.6);
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.95);
+  text-shadow: 0 1px 4px rgba(0, 0, 10, 0.65);
+}
+
+.wg-dark .sky-solid .warning-banner image {
+  color: #f5c542;
+}
+
+.sky-window.backdrop-solid.wg-dark .sidebar-shell {
+  background: rgba(8, 12, 18, 0.58);
+  color: rgba(255, 255, 255, 0.95);
+  border-right: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.sky-window.backdrop-solid.wg-dark .sidebar-toolbar {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  color: rgba(255, 255, 255, 0.95);
+}
+
+.sky-window.backdrop-solid.wg-dark .sidebar-shell .dim-label,
+.sky-window.backdrop-solid.wg-dark .sidebar-shell .caption,
+.sky-window.backdrop-solid.wg-dark .city-pinned-label {
+  color: rgba(255, 255, 255, 0.62);
+  opacity: 1;
+}
+
+/* ---- System theme (.backdrop-accent): plain Adwaita ----------------------- */
+
+.backdrop-accent button.win-close,
+.backdrop-accent button.back-plate,
+.backdrop-accent button.plate-menu,
+.backdrop-accent menubutton.plate-menu > button,
+.backdrop-accent button.hour-nav {
+  background: alpha(@window_fg_color, 0.08);
+  border-color: transparent;
+  color: @window_fg_color;
+}
+
+.backdrop-accent button.win-close:hover,
+.backdrop-accent button.back-plate:hover,
+.backdrop-accent button.plate-menu:hover,
+.backdrop-accent menubutton.plate-menu > button:hover,
+.backdrop-accent button.hour-nav:hover {
+  background: alpha(@window_fg_color, 0.14);
+}
+
+.backdrop-accent button.win-close:active,
+.backdrop-accent button.back-plate:active,
+.backdrop-accent button.plate-menu:active,
+.backdrop-accent menubutton.plate-menu > button:active,
+.backdrop-accent menubutton.plate-menu > button:checked,
+.backdrop-accent button.hour-nav:active {
+  background: alpha(@window_fg_color, 0.20);
+}
+
+.backdrop-accent .now-badge,
+.backdrop-accent button.details-toggle,
+.backdrop-accent button.stale-retry,
+.backdrop-accent button.empty-secondary {
+  background: alpha(@window_fg_color, 0.08);
+  border: 1px solid alpha(@window_fg_color, 0.15);
+  color: @window_fg_color;
+  text-shadow: none;
+}
+
+.backdrop-accent button.city-move-btn {
+  border-color: alpha(@window_fg_color, 0.18);
+}
+
+.backdrop-accent button.city-move-btn:hover {
+  background: alpha(@window_fg_color, 0.08);
+}
+
+.backdrop-accent .city-pin-badge {
+  box-shadow: none;
+}
+
+.backdrop-accent .stat-title,
+.backdrop-accent .stat-sub,
+.backdrop-accent .city-pinned-label {
+  color: alpha(@window_fg_color, 0.65);
+}
+
+.backdrop-accent .warning-banner image {
+  color: @warning_color;
+}
+
+/* ---- Keyboard focus ring on sky furniture (2 px inset accent) ------------- */
+
+.sky-window .navigation-sidebar row:focus-visible,
+.sky-window button.win-close:focus-visible,
+.sky-window button.back-plate:focus-visible,
+.sky-window button.plate-menu:focus-visible,
+.sky-window menubutton.plate-menu > button:focus-visible,
+.sky-on button.day-tile:focus-visible,
+.sky-on .metric-tab:focus-visible,
+.sky-on button.details-toggle:focus-visible,
+.sky-on button.stale-retry:focus-visible,
+.sky-on button.hour-nav:focus-visible,
+.sky-on .hourly-chart:focus-visible,
+.sky-on .hourly-pills:focus-visible,
+.sky-solid button.day-tile:focus-visible,
+.sky-solid .metric-tab:focus-visible,
+.sky-solid button.details-toggle:focus-visible,
+.sky-solid button.stale-retry:focus-visible,
+.sky-solid button.hour-nav:focus-visible,
+.sky-solid .hourly-chart:focus-visible,
+.sky-solid .hourly-pills:focus-visible {
+  box-shadow: inset 0 0 0 2px rgba(50, 128, 220, 0.8);
+  outline-style: none;
+}
+
+/* ---- Emboss off (.aw-flat): strip every text-shadow ----------------------- */
+
+.aw-flat,
+.aw-flat *,
+.aw-flat .sky-on .ink-light,
+.aw-flat .sky-on .ink-dark,
+.aw-flat .sky-on .emboss-light,
+.aw-flat .sky-on .emboss-dark,
+.aw-flat .sky-on button.day-tile,
+.aw-flat .sky-on card,
+.aw-flat .sky-on .card,
+.aw-flat .sky-on .warning-banner,
+.aw-flat .sky-solid,
+.aw-flat .sky-solid card,
+.aw-flat .sky-solid .card,
+.aw-flat .sky-solid button.day-tile,
+.aw-flat .sky-solid .warning-banner {
+  text-shadow: none;
+}
 

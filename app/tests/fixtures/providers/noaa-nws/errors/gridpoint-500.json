@@ -1,0 +1,7 @@
+{
+  "correlationId": "00000000-0000-0000-0000-000000001500",
+  "title": "Unexpected Problem",
+  "type": "https://api.weather.gov/problems/UnexpectedProblem",
+  "status": 500,
+  "detail": "Gridpoint data temporarily unavailable."
+}

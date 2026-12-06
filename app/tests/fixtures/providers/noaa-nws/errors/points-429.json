@@ -1,0 +1,7 @@
+{
+  "correlationId": "00000000-0000-0000-0000-000000000429",
+  "title": "Too Many Requests",
+  "type": "https://api.weather.gov/problems/RateLimitExceeded",
+  "status": 429,
+  "detail": "Rate limit exceeded."
+}

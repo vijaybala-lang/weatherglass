@@ -1,0 +1,13 @@
+{
+  "ip": "198.51.100.42",
+  "city": "London",
+  "region": "England",
+  "region_code": "ENG",
+  "country": "GB",
+  "country_name": "United Kingdom",
+  "country_code": "GB",
+  "latitude": 51.5072,
+  "longitude": -0.1276,
+  "timezone": "Europe/London",
+  "utc_offset": "+0000"
+}

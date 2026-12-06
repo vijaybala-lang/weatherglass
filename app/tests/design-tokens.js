@@ -66,16 +66,26 @@ check('lo label rides at 0.85 white',
     declsFor(/\.sky-on button\.day-tile \.day-lo/).some(d =>
         /color: ?rgba\(255, 255, 255, 0\.85\)/.test(d)));
 
-// Window close: same glass family (0.34 / 0.52 hover / 0.65 pressed),
-// always-dark by doctrine — it has NO .sky-on variant BY DESIGN.
+// Window close & narrow Back plate: same glass family (0.38 DEC-1 / 0.52
+// hover / 0.65 pressed), always-dark by doctrine — NO .sky-on variant BY DESIGN.
 check('win-close is a dark-glass circle with the tile token family',
     declsFor(/^button\.win-close$/).some(d =>
-        /background: ?rgba\(16, 20, 28, 0\.34\)/.test(d)
+        /background: ?rgba\(16, 20, 28, 0\.38\)/.test(d)
         && /border-radius: ?999px/.test(d)
         && /color: ?#ffffff/.test(d))
     && declsFor(/^button\.win-close:hover$/).some(d =>
         /rgba\(16, 20, 28, 0\.52\)/.test(d))
     && declsFor(/^button\.win-close:active$/).some(d =>
+        /rgba\(16, 20, 28, 0\.65\)/.test(d)));
+
+check('back-plate is a dark-glass circle with the tile token family',
+    declsFor(/^button\.back-plate$/).some(d =>
+        /background: ?rgba\(16, 20, 28, 0\.38\)/.test(d)
+        && /border-radius: ?999px/.test(d)
+        && /color: ?#ffffff/.test(d))
+    && declsFor(/^button\.back-plate:hover$/).some(d =>
+        /rgba\(16, 20, 28, 0\.52\)/.test(d))
+    && declsFor(/^button\.back-plate:active$/).some(d =>
         /rgba\(16, 20, 28, 0\.65\)/.test(d)));
 
 // --- hover/press must be INSTANT --------------------------------------------
@@ -84,13 +94,16 @@ check('win-close is a dark-glass circle with the tile token family',
 // must carry an explicit `transition: none` antidote (positive lock —
 // absence reintroduces the smear) and NOTHING else in the transition
 // family may appear on furniture blocks.
-const FURNITURE = /^(button\.)?(day-tile|metric-tab|win-close)(:\w+)?$/;
+const FURNITURE = /^(button\.)?(day-tile|metric-tab|win-close|back-plate)(:\w+)?$/;
 const furnDec1 = declsFor(FURNITURE);
 check('furniture carries the transition:none theme-smear antidote',
     furnDec1.some(d => /transition:\s*none/.test(d)));
+check('back-plate carries the transition:none theme-smear antidote',
+    declsFor(/^button\.back-plate$/).some(d => /transition:\s*none/.test(d)));
 for (const [label, pattern] of [
     ['day tiles', /(^|\s|,)button\.day-tile/],
     ['win-close', /^button\.win-close/],
+    ['back-plate', /^button\.back-plate/],
     ['metric tabs', /(^|\s|,)button\.metric-tab/],
 ]) {
     const leaks = declsFor(pattern)

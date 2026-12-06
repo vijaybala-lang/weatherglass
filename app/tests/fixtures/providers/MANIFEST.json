@@ -1,0 +1,337 @@
+{
+  "version": 1,
+  "pinnedNowIso": "2026-11-28T09:10:37Z",
+  "pinnedNowMs": 1795857037000,
+  "userAgent": "dev.vijaybala.weatherglassapp/1.0 (standalone GJS app)",
+  "files": {
+    "open-meteo/best_match-san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/ecmwf_ifs-san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "ecmwf_ifs",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/ecmwf_ifs025-san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "ecmwf_ifs025",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/icon_seamless-san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "icon_seamless",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/gfs_seamless-san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "gfs_seamless",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/gem_global-san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "gem_global",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/jma_seamless-san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "jma_seamless",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/ukmo_global_deterministic_10km-san-francisco.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "ukmo_global_deterministic_10km",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/best_match-kathmandu.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "Kathmandu",
+      "latitude": 27.7172,
+      "longitude": 85.324,
+      "timezone": "Asia/Kathmandu",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/best_match-bengaluru.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "Bengaluru",
+      "latitude": 12.9716,
+      "longitude": 77.5946,
+      "timezone": "Asia/Kolkata",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/best_match-tokyo.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "Tokyo",
+      "latitude": 35.6895,
+      "longitude": 139.6917,
+      "timezone": "Asia/Tokyo",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/best_match-london.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "London",
+      "latitude": 51.5072,
+      "longitude": -0.1276,
+      "timezone": "Europe/London",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/best_match-tromso.json": {
+      "kind": "live",
+      "provider": "open-meteo",
+      "model": "best_match",
+      "city": "Tromsø",
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "open-meteo/model-400.json": {
+      "kind": "synthetic",
+      "provider": "open-meteo",
+      "note": "HTTP 400 with error:true triggering best_match model fallback"
+    },
+    "open-meteo/model-null-core.json": {
+      "kind": "synthetic",
+      "provider": "open-meteo",
+      "note": "HTTP 200 with all-null core temperature triggering best_match model fallback"
+    },
+    "met-norway/oslo.json": {
+      "kind": "live",
+      "provider": "met-norway",
+      "city": "Oslo",
+      "latitude": 59.9139,
+      "longitude": 10.7522,
+      "timezone": "Europe/Oslo",
+      "nordic": true,
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "met-norway/kathmandu.json": {
+      "kind": "live",
+      "provider": "met-norway",
+      "city": "Kathmandu",
+      "latitude": 27.7172,
+      "longitude": 85.324,
+      "timezone": "Asia/Kathmandu",
+      "nordic": false,
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "met-norway/tokyo.json": {
+      "kind": "live",
+      "provider": "met-norway",
+      "city": "Tokyo",
+      "latitude": 35.6895,
+      "longitude": 139.6917,
+      "timezone": "Asia/Tokyo",
+      "nordic": false,
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "met-norway/tromso.json": {
+      "kind": "live",
+      "provider": "met-norway",
+      "city": "Tromsø",
+      "latitude": 69.6492,
+      "longitude": 18.9553,
+      "timezone": "Europe/Oslo",
+      "nordic": true,
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "noaa-nws/san-francisco/points.json": {
+      "kind": "live",
+      "provider": "noaa-nws",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "stationId": "SFOC1",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "noaa-nws/san-francisco/hourly.json": {
+      "kind": "live",
+      "provider": "noaa-nws",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "stationId": "SFOC1",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "noaa-nws/san-francisco/daily.json": {
+      "kind": "live",
+      "provider": "noaa-nws",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "stationId": "SFOC1",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "noaa-nws/san-francisco/stations.json": {
+      "kind": "live",
+      "provider": "noaa-nws",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "stationId": "SFOC1",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "noaa-nws/san-francisco/obs.json": {
+      "kind": "live",
+      "provider": "noaa-nws",
+      "city": "San Francisco",
+      "latitude": 37.7749,
+      "longitude": -122.4194,
+      "timezone": "America/Los_Angeles",
+      "stationId": "SFOC1",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "noaa-nws/san-francisco/obs-null.json": {
+      "kind": "synthetic",
+      "provider": "noaa-nws",
+      "city": "San Francisco",
+      "note": "Latest observation with null measurements to exercise hourly fallback"
+    },
+    "noaa-nws/errors/points-404-invalidpoint.json": {
+      "kind": "live",
+      "provider": "noaa-nws",
+      "status": 404,
+      "city": "Tokyo",
+      "latitude": 35.6895,
+      "longitude": 139.6917,
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "noaa-nws/errors/points-404-other.json": {
+      "kind": "synthetic",
+      "provider": "noaa-nws",
+      "status": 404,
+      "note": "HTTP 404 with non-InvalidPoint problem type (transient)"
+    },
+    "noaa-nws/errors/points-403.json": {
+      "kind": "synthetic",
+      "provider": "noaa-nws",
+      "status": 403,
+      "note": "HTTP 403 Forbidden (transient, no fallback)"
+    },
+    "noaa-nws/errors/points-429.json": {
+      "kind": "synthetic",
+      "provider": "noaa-nws",
+      "status": 429,
+      "note": "HTTP 429 Too Many Requests (rate-limited, no fallback)"
+    },
+    "noaa-nws/errors/points-500.json": {
+      "kind": "synthetic",
+      "provider": "noaa-nws",
+      "status": 500,
+      "note": "HTTP 500 Internal Server Error (transient, no fallback)"
+    },
+    "noaa-nws/errors/gridpoint-500.json": {
+      "kind": "synthetic",
+      "provider": "noaa-nws",
+      "status": 500,
+      "note": "HTTP 500 on gridpoint forecast after /points 200 (transient)"
+    },
+    "noaa-nws/errors/points-no-forecast.json": {
+      "kind": "synthetic",
+      "provider": "noaa-nws",
+      "status": 200,
+      "note": "HTTP 200 /points lacking forecast/forecastHourly URLs (unsupported-point)"
+    },
+    "geocoding/kathmandu.json": {
+      "kind": "live",
+      "source": "open-meteo-geocoding",
+      "query": "Kathmandu",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "geocoding/san-francisco.json": {
+      "kind": "live",
+      "source": "open-meteo-geocoding",
+      "query": "San Francisco",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "geocoding/empty.json": {
+      "kind": "live",
+      "source": "open-meteo-geocoding",
+      "query": "ZzzNoSuchPlace99999",
+      "capturedAtIso": "2026-11-28T09:10:37Z"
+    },
+    "advisories/nws.json": {
+      "kind": "synthetic",
+      "source": "noaa-nws",
+      "capturedAtIso": "2026-11-28T09:10:37Z",
+      "note": "Active + expired NWS alerts for San Francisco (America/Los_Angeles)"
+    },
+    "advisories/met-norway.json": {
+      "kind": "synthetic",
+      "source": "met-norway",
+      "capturedAtIso": "2026-11-28T09:10:37Z",
+      "note": "Active + expired MET Norway alerts for Oslo (Europe/Oslo)"
+    },
+    "advisories/eccc.json": {
+      "kind": "synthetic",
+      "source": "eccc-canada",
+      "capturedAtIso": "2026-11-28T09:10:37Z",
+      "note": "Active + expired + out-of-polygon ECCC alerts for Toronto (America/Toronto)"
+    },
+    "advisories/meteoalarm.xml": {
+      "kind": "synthetic",
+      "source": "meteoalarm",
+      "capturedAtIso": "2026-11-28T09:10:37Z",
+      "note": "Active + expired MeteoAlarm Atom alerts for Berlin (Europe/Berlin)"
+    },
+    "advisories/meteoalarm-cap.xml": {
+      "kind": "synthetic",
+      "source": "meteoalarm",
+      "capturedAtIso": "2026-11-28T09:10:37Z",
+      "note": "Full CAP XML linked from MeteoAlarm Atom for Berlin"
+    }
+  }
+}

@@ -1,0 +1,134 @@
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "eccc-toronto-active-1",
+        "alert_name_en": "freezing rain warning",
+        "alert_name_fr": "avertissement de pluie verglaçante",
+        "alert_text_en": "Freezing rain with ice build-up of 5 to 10 mm expected.",
+        "alert_text_fr": "Pluie verglaçante prévue.",
+        "risk_colour_en": "orange",
+        "impact_en": "Moderate",
+        "confidence_en": "High",
+        "status_en": "active",
+        "publication_datetime": "2026-11-28T08:10:37Z",
+        "validity_datetime": "2026-11-28T08:10:37Z",
+        "event_end_datetime": "2026-11-28T21:10:37Z",
+        "feature_name_en": "City of Toronto"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -79.7,
+              43.5
+            ],
+            [
+              -79.1,
+              43.5
+            ],
+            [
+              -79.1,
+              43.9
+            ],
+            [
+              -79.7,
+              43.9
+            ],
+            [
+              -79.7,
+              43.5
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "eccc-toronto-expired-1",
+        "alert_name_en": "wind warning",
+        "alert_text_en": "Expired wind warning.",
+        "risk_colour_en": "red",
+        "impact_en": "High",
+        "confidence_en": "High",
+        "status_en": "continued",
+        "publication_datetime": "2026-11-27T23:10:37Z",
+        "validity_datetime": "2026-11-27T23:10:37Z",
+        "event_end_datetime": "2026-11-28T07:10:37Z",
+        "feature_name_en": "City of Toronto"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -79.7,
+              43.5
+            ],
+            [
+              -79.1,
+              43.5
+            ],
+            [
+              -79.1,
+              43.9
+            ],
+            [
+              -79.7,
+              43.9
+            ],
+            [
+              -79.7,
+              43.5
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "eccc-montreal-outside-1",
+        "alert_name_en": "snowfall warning",
+        "alert_text_en": "Heavy snow in Montreal.",
+        "risk_colour_en": "yellow",
+        "status_en": "active",
+        "publication_datetime": "2026-11-28T08:10:37Z",
+        "validity_datetime": "2026-11-28T08:10:37Z",
+        "event_end_datetime": "2026-11-28T21:10:37Z",
+        "feature_name_en": "Montreal"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [
+              -74.0,
+              45.3
+            ],
+            [
+              -73.3,
+              45.3
+            ],
+            [
+              -73.3,
+              45.7
+            ],
+            [
+              -74.0,
+              45.7
+            ],
+            [
+              -74.0,
+              45.3
+            ]
+          ]
+        ]
+      }
+    }
+  ]
+}

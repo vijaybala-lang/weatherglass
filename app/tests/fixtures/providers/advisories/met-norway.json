@@ -1,0 +1,44 @@
+{
+  "lang": "en",
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "2.49.0.1.578.0.oslo.active.1",
+        "status": "Actual",
+        "type": "Alert",
+        "event": "gale",
+        "eventAwarenessName": "Gale",
+        "area": "Oslofjorden",
+        "awareness_level": "3; orange; Severe",
+        "riskMatrixColor": "Orange",
+        "severity": "Moderate",
+        "certainty": "Likely",
+        "title": "Gale, orange level, Oslofjorden, 2026-11-28T08:10:37Z, 2026-11-28T21:10:37Z",
+        "eventEndingTime": "2026-11-28T21:10:37Z",
+        "description": "Strong southwest gale gusts along the fjord.",
+        "instruction": "Secure loose objects."
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "id": "2.49.0.1.578.0.oslo.expired.1",
+        "status": "Actual",
+        "type": "Alert",
+        "event": "rain",
+        "eventAwarenessName": "Heavy Rain",
+        "area": "Oslofjorden",
+        "awareness_level": "4; red; Extreme",
+        "riskMatrixColor": "Red",
+        "severity": "Extreme",
+        "certainty": "Observed",
+        "title": "Heavy Rain, red level, Oslofjorden, 2026-11-27T23:10:37Z, 2026-11-28T07:10:37Z",
+        "eventEndingTime": "2026-11-28T07:10:37Z",
+        "description": "Expired heavy rain warning.",
+        "instruction": null
+      }
+    }
+  ]
+}

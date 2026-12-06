@@ -1,0 +1,7 @@
+{
+  "correlationId": "00000000-0000-0000-0000-000000000403",
+  "title": "Forbidden",
+  "type": "https://api.weather.gov/problems/Forbidden",
+  "status": 403,
+  "detail": "Access denied for User-Agent."
+}

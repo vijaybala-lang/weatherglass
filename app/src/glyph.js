@@ -2,8 +2,9 @@
  * The art itself is byte-identical with the extension (see painter.js /
  * moon.js headers); this file adds only GTK plumbing: one shared 50 ms
  * frame heart (hidden widgets cost nothing, per-widget subscriptions pay
- * only while mapped), a DrawingArea icon factory, and small adapters that
- * preserve the signatures the app's pages already call.
+ * only while mapped), motion gates, a mapped-widget registry that
+ * syncAnimations() re-subscribes without remapping, and a sky backdrop
+ * whose tick callback runs only while animating.
  */
 import GLib from 'gi://GLib?version=2.0';
 import Gtk from 'gi://Gtk?version=4.0';
@@ -16,6 +17,19 @@ export const SCENES = ['sun', 'moon', 'partly', 'cloud', 'fog', 'wind',
     'rain', 'sleet', 'snow', 'hail', 'storm'];
 
 export { createParticles };
+
+/** True when icon/UI motion (50 ms frame heart, morphs) should run. */
+export function uiMotionEnabled(bus) {
+    return Boolean(bus?.config?.animateIcons)
+        && (bus?.env?.systemAnimations !== false);
+}
+
+/** True when the sky backdrop tick callback should animate. */
+export function skyMotionEnabled(bus) {
+    return Boolean(bus?.config?.animateSky)
+        && (bus?.env?.systemAnimations !== false)
+        && bus?.config?.backdropStyle !== 'accent';
+}
 
 /** Draw a scene into the CURRENT origin at `size` px, preserving the
  * legacy app contract: opts { scene, night, intensity, seed, phase, pale,
@@ -49,7 +63,7 @@ export function paintMoonBody(cr, x, y, r, phase, _lit) {
 export { moonPhase };
 
 // --- shared animation heart: one 50 ms source drives every animated glyph
-// and the sky backdrop (single wakeup, one damage pass per frame). -------
+// (single wakeup, one damage pass per frame). ----------------------------
 const _subs = new Map();
 let _seq = 1;
 let _heart = 0;
@@ -57,11 +71,16 @@ let _heart = 0;
 function _ensureHeart() {
     if (_heart)
         return;
-    _heart = GLib.timeout_add(GLib.PRIORITY_LOW, 50, () => {
-        for (const fn of _subs.values())
+    const id = GLib.timeout_add(GLib.PRIORITY_LOW, 50, () => {
+        for (const fn of [..._subs.values()])
             fn();
-        return GLib.SOURCE_CONTINUE;
+        if (_subs.size > 0 && _heart === id)
+            return GLib.SOURCE_CONTINUE;
+        if (_heart === id)
+            _heart = 0;
+        return GLib.SOURCE_REMOVE;
     });
+    _heart = id;
 }
 
 export function addFrameSubscriber(fn) {
@@ -76,6 +95,27 @@ export function removeFrameSubscriber(id) {
     if (!_subs.size && _heart) {
         GLib.Source.remove(_heart);
         _heart = 0;
+    }
+}
+
+/** Idle oracle: number of live subscribers on the shared 50 ms frame heart. */
+export function heartSubscriberCount() {
+    return _subs.size;
+}
+
+// --- mapped widget registry: re-evaluated on config/env animation changes ---
+const _animatedWidgets = new Set();
+
+/** Re-evaluate every mapped icon and sky backdrop against its `animate()`
+ * predicate, subscribing or unsubscribing without requiring a remap. */
+export function syncAnimations() {
+    for (const entry of [..._animatedWidgets]) {
+        if (!entry.area.get_mapped()) {
+            entry.stop();
+            _animatedWidgets.delete(entry);
+            continue;
+        }
+        entry.sync();
     }
 }
 
@@ -98,7 +138,7 @@ export function makeWeatherIcon(size, getOpts = null, animate = () => true) {
 
     area.set_draw_func((_w, cr, w, h) => {
         const o = getOpts ? getOpts() : {};
-        const animating = animate();
+        const animating = Boolean(animate());
         const side = Math.min(w, h);
         cr.save();
         cr.translate((w - side) / 2, (h - side) / 2);
@@ -111,31 +151,54 @@ export function makeWeatherIcon(size, getOpts = null, animate = () => true) {
         cr.restore();
     });
 
-    area.connect('map', () => {
-        if (timer || !animate())
-            return;
-        timer = addFrameSubscriber(() => {
-            if (!animate()) {
-                removeFrameSubscriber(timer);
-                timer = 0;
-            }
-            area.queue_draw();
-        });
-    });
-    area.connect('unmap', () => {
+    const stop = () => {
         if (timer) {
             removeFrameSubscriber(timer);
             timer = 0;
         }
+    };
+
+    const sync = () => {
+        if (!area.get_mapped()) {
+            stop();
+            return;
+        }
+        if (animate()) {
+            if (!timer) {
+                timer = addFrameSubscriber(() => {
+                    if (!animate() || !area.get_mapped()) {
+                        stop();
+                        area.queue_draw();
+                        return;
+                    }
+                    area.queue_draw();
+                });
+                area.queue_draw();
+            }
+        } else if (timer) {
+            stop();
+            area.queue_draw();
+        }
+    };
+
+    const entry = { area, sync, stop };
+
+    area.connect('map', () => {
+        _animatedWidgets.add(entry);
+        sync();
+    });
+    area.connect('unmap', () => {
+        _animatedWidgets.delete(entry);
+        stop();
     });
     return area;
 }
 
 
 // ---------------------------------------------------------------------------
-// Widget: full-page backdrop, ticking only while mapped AND animated, 20 fps
-// like the extension. Sun glow/solar are solved at paint time (per-minute
-// cached) from the city's clock, never at fetch time.
+// Widget: full-page backdrop, ticking ONLY while mapped AND animated, 20 fps
+// like the extension. When animation is disabled, no tick callback stays
+// registered (returns GLib.SOURCE_REMOVE after one settled frame).
 
 export function makeSkyBackdrop(getState, animate = () => true) {
     const area = new Gtk.DrawingArea();
@@ -148,8 +211,8 @@ export function makeSkyBackdrop(getState, animate = () => true) {
     area.set_vexpand(true);
     area.set_draw_func((_w, cr, w, h) => {
         const st = getState() ?? {};
-        let time = (GLib.get_monotonic_time() - t0) / 1e6;
-        if (!animate()) time = tPauseStatic;
+        const animating = Boolean(animate());
+        const time = animating ? (GLib.get_monotonic_time() - t0) / 1e6 : tPauseStatic;
         const { glow = 0, solar = null } = st;
         paintSky(cr, {
             w, h, time,
@@ -158,19 +221,82 @@ export function makeSkyBackdrop(getState, animate = () => true) {
             glow, solar,
             phase: st.phase ?? null,
             code: st.code ?? null,
+            variant: st.variant ?? null,
             temp: st.temp ?? null,
             scrim: st.scrim ?? null,
+            floor: Boolean(st.floor),
+            floorScene: st.floorScene ?? 'auto',
             sky,
         });
     });
 
-    let tick = 0, lastDrawUs = 0, winActive = true, settled = false;
-    let root = null, activeHandler = 0;
+    let tick = 0;
+    let lastDrawUs = 0;
+    let winActive = true;
+    let settled = false;
+    let root = null;
+    let activeHandler = 0;
+
     const readActive = () => {
         try {
             return root ? root.get_property('is-active') !== false : true;
         } catch { return true; }
     };
+
+    const stop = () => {
+        if (tick) {
+            area.remove_tick_callback(tick);
+            tick = 0;
+        }
+    };
+
+    const startTick = () => {
+        if (tick || !area.get_mapped())
+            return;
+        lastDrawUs = 0;
+        settled = false;
+        tick = area.add_tick_callback((_w, frameClock) => {
+            if (!animate() || !area.get_mapped()) {
+                tick = 0;
+                if (!settled) {
+                    settled = true;
+                    area.queue_draw();
+                }
+                return GLib.SOURCE_REMOVE;
+            }
+            settled = false;
+            if (!winActive) return GLib.SOURCE_CONTINUE;
+            const now = frameClock.get_frame_time();
+            const intervalUs = (sky.frameMs > 12 ? 100 : 50) * 1000;
+            if (now - lastDrawUs >= intervalUs) {
+                lastDrawUs = now;
+                area.queue_draw();
+            }
+            return GLib.SOURCE_CONTINUE;
+        });
+    };
+
+    const sync = () => {
+        if (!area.get_mapped()) {
+            stop();
+            return;
+        }
+        if (animate()) {
+            if (!tick) {
+                startTick();
+                area.queue_draw();
+            }
+        } else if (tick) {
+            stop();
+            if (!settled) {
+                settled = true;
+                area.queue_draw();
+            }
+        }
+    };
+
+    const entry = { area, sync, stop };
+
     area.connect('map', () => {
         root = area.get_root();
         winActive = readActive();
@@ -178,43 +304,26 @@ export function makeSkyBackdrop(getState, animate = () => true) {
             try {
                 activeHandler = root.connect('notify::is-active', () => {
                     winActive = readActive();
-                    if (winActive) area.queue_draw();
+                    if (winActive && animate()) area.queue_draw();
                 });
             } catch { activeHandler = 0; }
         }
-        if (tick) return;
-        lastDrawUs = 0;
+        _animatedWidgets.add(entry);
         settled = !animate();
-        tick = area.add_tick_callback((_w, clock) => {
-            if (!animate()) {
-                if (!settled) {
-                    settled = true;
-                    area.queue_draw();
-                }
-                return true;
-            }
-            settled = false;
-            if (!winActive) return true;
-            const now = clock.get_frame_time();
-            const intervalUs = (sky.frameMs > 12 ? 100 : 50) * 1000;
-            if (now - lastDrawUs >= intervalUs) {
-                lastDrawUs = now;
-                area.queue_draw();
-            }
-            return true;
-        });
+        if (animate())
+            startTick();
     });
+
     area.connect('unmap', () => {
-        if (tick) {
-            area.remove_tick_callback(tick);
-            tick = 0;
-        }
+        _animatedWidgets.delete(entry);
+        stop();
         if (root && activeHandler) {
             root.disconnect(activeHandler);
             activeHandler = 0;
         }
         root = null;
     });
+
     area.invalidateState = () => area.queue_draw();
     return area;
 }
