@@ -1,4 +1,4 @@
-# EGO upload kit -- integer 14
+# EGO upload kit -- integer 16
 
 The release ritual (every command, in order: review, bump, certify,
 GitHub release, live gate, captures, publish, README links, upload)
@@ -7,97 +7,45 @@ EGO-page material: the artifact identity, the capture list, the
 canonical description block, and the standing reviewer answers.
 
 Upload at: https://extensions.gnome.org/upload/
-Artifact:  dist/weatherglass@vijaybala.dev.zip  (integer 14; must be
-certified on every declared shell, 45 through 51; the EGO-served bytes
-must match).
-
-The recorded all-shells certification of integer 14 is the bump commit
-9c23a4a (release-v14, PR #105, merged as 4a83bde; zip sha256
-8d5e01149977496f288462ac98c4b5bbae10912a7a0fc12b80e0def0af3a6aa1 per
-that PR). `main` has moved on under the same integer -- see "Landed
-since the integer-14 certification" below -- so a zip built from `main`
-today is NOT that certified artifact and needs its own certify run.
+Artifact:  dist/weatherglass@vijaybala.dev.zip  (integer 16; certified
+on every declared shell, 45 through 51; the EGO-served bytes must
+match).
 
 ## Last shipped (the step-0 audit anchor; update at every upload)
 
-Last shipped commit: 1b543fe
-(integer 13, EGO serial 23 / pk 77951; the integer-14 audit used
-1b543fe, the release-v13 merge, as its base: shipped changes since are
-the `sky-floor` preference (`Show ground scenes` toggle, defaulting to
-`false`) and `sky-floor-scene` preference (`Ground scene` selector:
-`auto`, `hills`, `beach`, `chalet`, `koi`, `frogs`, defaulting to
-`beach` Cape Cod seashore when enabled) in `prefs.js`, `menu.js`,
-`extension.js`, `schemas/`, and `po/locale`, plus `live-temp` runtime
-sync and upgraded seasonal/weather ground scenes in `sky.js` (`C2` Cape
-Cod National Seashore with Nauset Light on headland bluff, spinning
-beacon, gaff schooner, curved bay tides, and beach crab; `S2` 3D faceted
-Swiss Alps massif with Mönch, Matterhorn, and Eiger for the Alpine
-chalet & snowman scene; summer/winter seasonal adaptations across `C1`,
-`C2`, `S2`, `K1`, `T3` at `<= 0°C`; moonlit `C1` pastoral hills & lit
-windmill at night; rolling fog overlay across ground scenes; rain
-splashes/ripples scoped to `K1` and `T3`); dead-code sweep clean.)
+Last shipped commit: 0a74029
+(integer 15, EGO serial 25 / pk 78503, approved 2026-11-16; built from
+local `release-v15` commit `e9c5090`, whose shipped code, stylesheet,
+schema XML, README, LICENSE, and 21 locale catalogs are byte-identical
+to ancestor `0a74029` on `main`. Integer 15 shipped preferences preview
+aspect-ratio/live-weather sync (`9704c3e`) and decoupled top-bar icon
+animation (`animate`) from dropdown card animations (`animate-menu`)
+in `#107`. The integer-16 Step-0 audit used `0a74029` as its base:
+shipped changes since are optional air quality from US EPA AirNow or
+OpenAQ v3 (`#114`, GH `#108`) in four new shell-free modules
+(`aqi.js`, `aqi-client.js`, `aqi-secret.js`, `aqi-view.js`), two new
+settings keys (`aqi-provider`, default `none`; `aqi-credentials-rev`),
+an `Air quality` group on the Preferences Data page (`prefs.js`), a
+unified dense dark-glass advisory stack with single-open accordion and
+collapsible AQI row/drawer on today's card (`menu.js`, `animation.js`,
+`stylesheet.css`), `noRedirect` + header-injection guard + `redactUrl`
+in `weather.js`, updated manifest description/README privacy
+disclosure, all 21 locale catalogs, and 32 operator-approved shell
+goldens blessed on GNOME Shell 51.1 (`069cde4`). Dead-code sweep clean
+(15 shipped modules, 0 dead); served-zip file-list delta is exactly
+`+4` AQI modules.)
 
-Integer 14 adds the `Show ground scenes` (`sky-floor`, default `false`)
-and `Ground scene` (`sky-floor-scene`, default `beach`) settings in
-`prefs.js`, `menu.js`, `extension.js`, and `schemas/`, translates the
-new ground scene options across all 21 locales (`po/` and `locale/`),
-and upgrades the ground scene landscapes in `sky.js` (Cape Cod National
-Seashore with Nauset Light on a grassy/rocky headland bluff, spinning
-beacon, gaff schooner, curved S-curve bay tides, and beach crab; 3D
-faceted Swiss Alps massif for the Alpine chalet & snowman scene;
-summer/winter seasonal adaptations across all ground scenes driven by
-`live-temp <= 0°C`; moonlit pastoral hills and lit windmill at night;
-rolling advection fog banks in fog conditions; and rain splashes/ripples
-scoped to the pond scenes).
+Integer 16 adds optional air quality from US EPA AirNow or OpenAQ v3
+(off by default; API keys stored only in GNOME Keyring via async
+`libsecret`, never in GSettings or logs), a collapsible AQI row and
+compact drawer on today's card (EPA health guidance, 6-step scale,
+per-pollutant breakdown, source attribution, full RTL support), a
+unified dense dark-glass advisory stack with single-open accordion
+across advisories and air quality, an `Air quality` settings group
+under **Preferences -> Data**, and translations across all 21 locales.
 The upload imagery is the goldens,
 so the v7-era lesson -- live-photo sets that "photograph whatever bugs
 shipped then" -- no longer applies: see skill step 5.
-
-### Landed since the integer-14 certification (documented at 6a813bd)
-
-This kit records no upload of integer 14: the anchor above is still
-integer 13. The newest GitHub release is v12 (published 2026-10-30;
-checked 2026-11-29) -- the `v14` and `v17` releases are older
-serial-named tags from October, not integers 14 and 17 -- so nothing
-was released there for integer 13 or 14 and the skill step-3 lineage
-line applies. If integer 14 did go to EGO from the 9c23a4a build,
-record it in the anchor (skill step 9) and the changes below ship as
-integer 15; if it did not, they ship as integer 14. Either way they
-are outside the audit and certification recorded above, so the next
-step-0 audit must cover them:
-
-- 9704c3e -- preferences Preview page follows the live weather
-  condition and the dropdown's aspect ratio (`prefs.js`, `menu.js`).
-- 0a74029 (#107) -- the animation switch is split in two: `animate`
-  (`Animate the icon`, panel icon only) and the new `animate-menu`
-  key (`Animate menu sky`, default `true`: menu sky backdrop, chart
-  transitions and hourly scroll); `show-icon` is relabelled `Show
-  weather icon`. Touches `animation.js`, `extension.js`, `menu.js`,
-  `prefs.js`, `schemas/` and all 21 locales.
-- 6a813bd (#114, GH #108) -- optional air quality from US EPA AirNow or
-  OpenAQ v3, off by default. Four new shipped modules (`aqi.js`,
-  `aqi-client.js`, `aqi-secret.js`, `aqi-view.js`, all in the
-  `tools/package.sh` zip list), two new settings keys (`aqi-provider`,
-  default `none`; `aqi-credentials-rev`, an integer change counter),
-  an `Air quality` group on the preferences Data page, a collapsible
-  AQI row on today's card (`menu.js`, `stylesheet.css`), key redaction
-  in the shared HTTP helper (`weather.js`), the manifest pitch (one
-  bullet and one privacy paragraph, mirrored below) and all 21
-  locales. Design and contracts: `docs/air-quality.md`.
-
-Gate state those changes leave behind: #114 added six `aqi-*` card
-fixtures to the golden registry (`aqi-c3-airnow-stack-s2`,
-`aqi-c4-openaq-solid-light-expanded`, `aqi-c6-beyond-500`,
-`aqi-accordion-adv-to-aqi`, `aqi-rtl-ar`, `aqi-de-usg-wrap`) but
-`tools/golden/shell/` was not re-blessed -- it still holds the 99 PNGs
-of the integer-14 bump, none of them `aqi-*`. The feature's own
-manifest, `../scripts/qa/ext-golden-manifest-108.txt`, lists the delta
-it expects on the blessing host: 32 slugs, the 6 new ones plus 26
-existing cards expected to change (the five `advisory-*` and all 21
-`i18n-*`). The golden lock fails any registry slug that has no blessed
-PNG, so `CERTIFIED` is out of reach on `main` until the
-operator-approved bless ceremony (skill step 2) lands them. None of
-the upload images below is in that manifest.
 
 ## Before uploading (manual verification gate)
 
@@ -111,12 +59,14 @@ on the v8 GitHub release
 need no reshoot: they are the goldens below. The preferences capture
 is the exception and is currently stale (see Screenshots).
 
-Must-sees to add to the walk for the changes listed above: `Animate
-the icon` and `Animate menu sky` each stop only their own animation;
-with air quality off (the default) today's card shows no AQI row and
-nothing prompts for the keyring; with a provider and a saved key
-(Preferences, Data page, `Air quality` group) the AQI row appears on
-today's card and expands.
+Must-sees for the live walk (gate OG-3 in `docs/air-quality.md`): with
+air quality off (the default), today's card shows no AQI row, zero AQI
+requests are made, and nothing prompts for the keyring; with AirNow
+and OpenAQ keys configured in **Preferences -> Data -> Air quality**,
+confirm key save/test/remove, no key material in dconf, collapsed row,
+compact drawer, single-open accordion with active advisories, and
+future-day hiding; confirm a locked login keyring at boot never
+triggers an unlock prompt and keeps the AQI row silently hidden.
 
 ## Screenshots (upload in this order -- the goldens themselves, prefs last)
 
@@ -142,8 +92,8 @@ prefs window, which goldens (cards) cannot photograph:
 12. style-accent-light.png   --}
 13. screenshots/05-preferences.png -- prefs window (window-sized)
 
-All twelve goldens above exist in `tools/golden/shell/` and none is in
-the 32-slug manifest named above.
+All twelve goldens above exist in `tools/golden/shell/` and were
+untouched (0 changed pixels) by the air quality release.
 
 The prefs capture is STALE and needs a reshoot before the next upload:
 the file dates from 2026-09-29 (commit 3f325b6, the v5 era) and shows
@@ -154,10 +104,11 @@ background` group without `Use system theme`, `Show ground scenes`,
 image is replaced when the prefs UI changes; it has changed several
 times since.
 
-The set carries no air quality image. Once blessed, the six `aqi-*`
-goldens are candidates (`aqi-c3-airnow-stack-s2` is the collapsed row
-under an advisory stack; `aqi-c4-openaq-solid-light-expanded` is the
-open drawer); whether one joins the upload order is an operator call.
+The set carries no air quality image by default. All six `aqi-*`
+goldens are blessed in `tools/golden/shell/` (`aqi-c3-airnow-stack-s2`
+is the collapsed row under an advisory stack;
+`aqi-c4-openaq-solid-light-expanded` is the open drawer); whether one
+joins the upload order is an operator call.
 
 ## Video
 
@@ -316,7 +267,8 @@ Demo: https://github.com/vijaybala-lang/weatherglass/releases/download/v8/weathe
 
 Every upload lands in the All-Versions table under SweetTooth's own
 counter (at the v8 round our 12 uploads had run 1..12 no matter what
-the metadata said; integer 13 landed as serial 23), and the zip Served
+the metadata said; integer 13 landed as serial 23, integer 15 as
+serial 25), and the zip Served
 for download is re-stamped: metadata.json
 arrives with "_generated: Generated by SweetTooth", keys reordered,
 and "version" REWRITTEN to the serial. Consequences, learned the slow
@@ -338,4 +290,4 @@ way during the v8 review round:
 - The metadata "url" points at the GitHub repo per the EGO review
   guidelines (must be a GitHub/GitLab project URL) -- keep it there even
   after approval; link the EGO page from the repo README instead.
-- Keep integer version bumps for every future upload (next: 15).
+- Keep integer version bumps for every future upload (next: 17).
