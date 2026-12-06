@@ -5,7 +5,7 @@
 import { file, test, eq, ok, report } from './harness.mjs';
 import Gio from 'gi://Gio';
 import { AQI_STALE_MS, AQI_MAX_AGE_MS, parseAirNow } from '../aqi.js';
-import { AqiPanelState, aqiCollapsedModel, aqiDrawerModel } from '../aqi-view.js';
+import { AQI_ATTRIB_MAX_CHARS, AqiPanelState, aqiCollapsedModel, aqiDrawerModel } from '../aqi-view.js';
 import { PINNED_NOW_MS, LOCATIONS, AN_SEA_2P } from './aqi-fixtures.mjs';
 
 file('aqi-card');
@@ -544,6 +544,116 @@ test('runtime panel flows: deferred appear/disappear, in-place update, flushAqi,
     panel2.setAqi(r1);
     eq(panel2.syncFreshness(t0 + AQI_STALE_MS - 1).isStale, false);
     eq(panel2.syncFreshness(t0 + AQI_STALE_MS).isStale, true);
+});
+
+test('runtime VIS-07 / DEC-10: direct view-layer attribution clamp bounds hostile 1500-char inputs and preserves normal attribution', () => {
+    const id = s => s;
+    const controlOrBidiRe = /[\u0000-\u001f\u007f-\u009f\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/;
+    const loneSurrogateRe = /[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/;
+    const airNowBase = parseAirNow(AN_SEA_2P, { nowMs: PINNED_NOW_MS, longitude: LOCATIONS.seattle.lon });
+    const openAqBase = {
+        providerId: 'openaq',
+        aqi: 158,
+        categoryIndex: 4,
+        categoryLabel: 'Unhealthy',
+        dominantPollutant: 'PM2.5',
+        pollutants: [
+            { code: 'PM2.5', label: 'PM2.5', aqi: 158, value: 65.4, unit: 'µg/m³' },
+        ],
+        stationName: 'Berlin-Mitte',
+        distanceKm: 3.2,
+        observedAtIso: '2026-11-27T21:00',
+        observedEpochMs: PINNED_NOW_MS - 3600 * 1000,
+        isStale: false,
+        isEstimated: true,
+        isPreliminary: false,
+        sourceName: 'OpenAQ',
+        upstreamProvider: 'European Environment Agency',
+        licenseName: 'CC BY 4.0',
+        sourceUrl: 'https://explore.openaq.org/locations/1004',
+    };
+    const opts = { units: 'metric', nowMs: PINNED_NOW_MS, timeText: '1:00 PM' };
+
+    // Normal OpenAQ (licensed + unlicensed), AirNow, German, and Arabic RTL attributions pass through unmodified.
+    eq(aqiDrawerModel(openAqBase, opts, id).attributionText,
+        'Source: OpenAQ · European Environment Agency (CC BY 4.0)');
+    eq(aqiDrawerModel({ ...openAqBase, licenseName: null }, opts, id).attributionText,
+        'Source: OpenAQ · European Environment Agency');
+    eq(aqiDrawerModel(airNowBase, opts, id).attributionText,
+        'Source: federal, state, local and tribal air quality agencies, via US EPA AirNow');
+
+    const arTr = s => (s === 'Source: OpenAQ · {upstream} ({license})'
+        ? 'المصدر: OpenAQ · {upstream} ({license})' : s);
+    eq(aqiDrawerModel({ ...openAqBase, upstreamProvider: 'AirNow', licenseName: 'US Public Domain' }, opts, arTr).attributionText,
+        'المصدر: OpenAQ · AirNow (US Public Domain)');
+    const deTr = s => (s === 'Source: OpenAQ · {upstream} ({license})'
+        ? 'Quelle: OpenAQ · {upstream} ({license})' : s);
+    eq(aqiDrawerModel({ ...openAqBase, upstreamProvider: 'EEA', licenseName: 'CC BY 4.0' }, opts, deTr).attributionText,
+        'Quelle: OpenAQ · EEA (CC BY 4.0)');
+
+    // AirNow ignores directly injected hostile 1,500-char fields.
+    const hostileToken = 'X'.repeat(1500);
+    eq(aqiDrawerModel({
+        ...airNowBase,
+        upstreamProvider: hostileToken,
+        licenseName: hostileToken,
+        sourceName: hostileToken,
+    }, opts, id).attributionText,
+        'Source: federal, state, local and tribal air quality agencies, via US EPA AirNow');
+
+    // Direct view-layer injection of unbroken 1,500-char upstreamProvider, licenseName, or fallback sourceName.
+    const assertBounded = (text, label) => {
+        const cps = Array.from(text);
+        ok(cps.length <= AQI_ATTRIB_MAX_CHARS, `${label}: ${cps.length} > ${AQI_ATTRIB_MAX_CHARS}`);
+        ok(!controlOrBidiRe.test(text), `${label}: control or bidi character survived`);
+        ok(!loneSurrogateRe.test(text), `${label}: split surrogate pair`);
+    };
+
+    const bigUpstream = aqiDrawerModel({
+        ...openAqBase,
+        upstreamProvider: `Evil\u202e\r\n${hostileToken}`,
+        licenseName: 'CC BY 4.0',
+    }, opts, id).attributionText;
+    assertBounded(bigUpstream, 'hostile upstreamProvider');
+    ok(bigUpstream.includes('… (CC BY 4.0)'), `license should stay visible: ${bigUpstream}`);
+
+    const bigLicense = aqiDrawerModel({
+        ...openAqBase,
+        upstreamProvider: 'EEA',
+        licenseName: `\u0085\u2066${'L'.repeat(1500)}\u2069`,
+    }, opts, id).attributionText;
+    assertBounded(bigLicense, 'hostile licenseName');
+    ok(bigLicense.startsWith('Source: OpenAQ · EEA (') && bigLicense.endsWith('…)'),
+        `license must be clamped to 80 code points inside parens: ${bigLicense}`);
+    eq(Array.from(bigLicense).length, 'Source: OpenAQ · EEA ('.length + 80 + 1);
+
+    const bigSourceFallback = aqiDrawerModel({
+        ...openAqBase,
+        upstreamProvider: null,
+        sourceName: `Raw\t\n${'S'.repeat(1500)}`,
+        licenseName: null,
+    }, opts, id).attributionText;
+    assertBounded(bigSourceFallback, 'hostile sourceName fallback');
+    eq(Array.from(bigSourceFallback).length, 'Source: OpenAQ · '.length + 80);
+    ok(bigSourceFallback.endsWith('…'));
+
+    // Multi-byte Unicode astral surrogate pairs right at both the 80-code-point field cut and the 140-code-point composed cut.
+    const emojiFieldCut = aqiDrawerModel({
+        ...openAqBase,
+        upstreamProvider: `${'U'.repeat(78)}\u{1F600}${'Z'.repeat(1500)}`,
+        licenseName: 'CC BY 4.0',
+    }, opts, id).attributionText;
+    assertBounded(emojiFieldCut, 'surrogate pair at 80-cp field cut');
+    eq(emojiFieldCut, `Source: OpenAQ · ${'U'.repeat(78)}\u{1F600}… (CC BY 4.0)`);
+
+    const emojiComposedCut = aqiDrawerModel({
+        ...openAqBase,
+        upstreamProvider: `${'A'.repeat(78)}\u{1F30D}${'B'.repeat(1500)}`,
+        licenseName: `${'\u{1F30D}'.repeat(100)}${'C'.repeat(1500)}`,
+    }, opts, id).attributionText;
+    assertBounded(emojiComposedCut, 'surrogate pair at composed 140-cp cut');
+    eq(Array.from(emojiComposedCut).length, AQI_ATTRIB_MAX_CHARS);
+    ok(emojiComposedCut.endsWith('…'));
 });
 
 report('aqi-card');
