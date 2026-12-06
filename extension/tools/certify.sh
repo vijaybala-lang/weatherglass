@@ -47,6 +47,7 @@ stage() {
 
 stage "syntax"            gjs -m tools/syntax-check.mjs
 stage "imports"           gjs -m tools/imports-check.mjs
+stage "dead-code sweep"   python3 tools/dead-code-sweep.py
 
 for t in tests/*.test.mjs; do
     stage "unit: $(basename "$t" .test.mjs)" gjs -m "$t"

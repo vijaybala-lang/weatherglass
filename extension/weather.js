@@ -653,7 +653,7 @@ class MetNorwayProvider extends WeatherProvider {
             temp: firstDetails.air_temperature ?? null,
             feels: firstDetails.apparent_air_temperature ?? firstDetails.air_temperature ?? null,
             code: agnosToWmo(sym),
-            isDay: isDayFromSymbol(sym, Number(hourly.time[0]?.slice(11, 13))),
+            isDay: isDayFromSymbol(sym, Number((hourly.time[0] ?? '').slice(11, 13))),
             humidity: firstDetails.relative_humidity ?? 0,
             precip: next1Hours?.details?.precipitation_amount ?? 0,
             wind: (firstDetails.wind_speed ?? 0) * 3.6,
