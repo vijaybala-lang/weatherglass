@@ -92,6 +92,14 @@ function column(styleClass, props = {}) {
     });
 }
 
+function openExternalUri(url) {
+    try {
+        Gio.AppInfo.launch_default_for_uri(url, null);
+    } catch (err) {
+        console.warn(`Weatherglass: failed to open ${url}: ${err}`);
+    }
+}
+
 /* Clutter.FlowLayout clears its per-line height cache inside
  * get_preferred_width(-1) without invalidating req_width, which causes
  * allocate() to hand direct St.Label children height 0; it also ignores
@@ -100,8 +108,8 @@ function column(styleClass, props = {}) {
  * GNOME Shell 45-51. */
 const AqiFlowWidget = GObject.registerClass(
     class AqiFlowWidget extends St.Widget {
-        _init(styleClass) {
-            super._init({
+        constructor(styleClass) {
+            super({
                 style_class: styleClass,
                 layout_manager: new Clutter.FlowLayout({
                     orientation: Clutter.Orientation.HORIZONTAL,
@@ -546,9 +554,7 @@ export class ForecastPanel {
         this._alertsMore.connect('clicked', () => {
             this._showAllAlerts = true;
             this._syncAlerts();
-            this._skyArea.queue_repaint();
-            this._chart.queue_repaint();
-            this._applyTileInk();
+            this._repaintAlerts();
         });
         this._alertsMore.visible = false;
         this._alertsBox.add_child(this._alertsMore);
@@ -789,12 +795,7 @@ export class ForecastPanel {
                 child: linkBox,
             });
             linkBtn.connect('clicked', () => {
-                const url = alertUrl(alert, this._state);
-                try {
-                    Gio.AppInfo.launch_default_for_uri(url, null);
-                } catch (err) {
-                    console.warn(`Weatherglass: failed to open ${url}: ${err}`);
-                }
+                openExternalUri(alertUrl(alert, this._state));
             });
             footRow.add_child(linkBtn);
             body.add_child(footRow);
@@ -824,9 +825,7 @@ export class ForecastPanel {
     _toggleExpanded(key) {
         this._aqiState.toggleExpanded(key);
         this._applyExpanded();
-        this._skyArea.queue_repaint();
-        this._chart.queue_repaint();
-        this._applyTileInk();
+        this._repaintAlerts();
     }
 
     _applyExpanded() {
@@ -1023,7 +1022,7 @@ export class ForecastPanel {
         placeLbl.clutter_text.ellipsize = Pango.EllipsizeMode.END;
         const placeA11y = placeLbl.get_accessible();
         if (placeA11y)
-            placeA11y.set_description(drawer.placeFull);
+            placeA11y.accessible_description = drawer.placeFull;
         metaCol.add_child(placeLbl);
 
         const metaFlow = new AqiFlowWidget('aw-aqi-meta-flow');
@@ -1092,11 +1091,7 @@ export class ForecastPanel {
         });
         linkBtn.set_accessible_name(drawer.linkName);
         linkBtn.connect('clicked', () => {
-            try {
-                Gio.AppInfo.launch_default_for_uri(linkUrl, null);
-            } catch (err) {
-                console.warn(`Weatherglass: failed to open ${linkUrl}: ${err}`);
-            }
+            openExternalUri(linkUrl);
         });
         footRow.add_child(linkBtn);
         this._aqiBody.add_child(footRow);
@@ -1104,35 +1099,31 @@ export class ForecastPanel {
         this._syncAlerts();
     }
 
+    _repaintAlerts() {
+        if (!this._state)
+            return;
+        this._skyArea.queue_repaint();
+        this._chart.queue_repaint();
+        this._applyTileInk();
+    }
+
     setAqi(aqi, { defer = false } = {}) {
         if (!this._aqiState.setAqi(aqi, { defer }))
             return;
         this._syncAqi();
-        if (this._state) {
-            this._skyArea.queue_repaint();
-            this._chart.queue_repaint();
-            this._applyTileInk();
-        }
+        this._repaintAlerts();
     }
 
     flushAqi() {
         this._aqiState.flushAqi();
         this._syncAqi();
-        if (this._state) {
-            this._skyArea.queue_repaint();
-            this._chart.queue_repaint();
-            this._applyTileInk();
-        }
+        this._repaintAlerts();
     }
 
     clearAqi() {
         this._aqiState.clearAqi();
         this._syncAqi();
-        if (this._state) {
-            this._skyArea.queue_repaint();
-            this._chart.queue_repaint();
-            this._applyTileInk();
-        }
+        this._repaintAlerts();
     }
 
     _iconButton(iconName, name, callback, size = 16) {

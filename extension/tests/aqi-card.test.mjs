@@ -177,11 +177,13 @@ test('menu.js uses unified stack container and single-open accordion', () => {
         'advisory head click must route through _toggleExpanded(alert.id)');
 
     const toggle = extractMethod(menuSrc, '_toggleExpanded');
+    const repaint = extractMethod(menuSrc, '_repaintAlerts');
     ok(toggle.includes('this._applyExpanded()') &&
-       toggle.includes('this._skyArea.queue_repaint()') &&
-       toggle.includes('this._chart.queue_repaint()') &&
-       toggle.includes('this._applyTileInk()'),
-        '_toggleExpanded must apply state and queue the repaint triple');
+       toggle.includes('this._repaintAlerts()') &&
+       repaint.includes('this._skyArea.queue_repaint()') &&
+       repaint.includes('this._chart.queue_repaint()') &&
+       repaint.includes('this._applyTileInk()'),
+        '_toggleExpanded must apply state and queue the repaint triple via _repaintAlerts');
 
     const apply = extractMethod(menuSrc, '_applyExpanded');
     ok(apply.includes('this._expandedKey === alert.id') &&

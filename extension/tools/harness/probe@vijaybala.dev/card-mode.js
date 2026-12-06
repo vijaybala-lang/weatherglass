@@ -944,7 +944,7 @@ export async function renderCards(slugs, cssPath, pngFor, captureRegion) {
                         rec.ellipsized = layout ? layout.is_ellipsized() : false;
                         rec.lines = layout ? layout.get_line_count() : 0;
                         const a11y = actor.get_accessible ? actor.get_accessible() : null;
-                        const desc = a11y ? a11y.get_description() : null;
+                        const desc = a11y ? a11y.accessible_description : null;
                         if (desc)
                             rec.accessibleDescription = desc;
                         if (rec.ellipsized && !/\baw-aqi-place\b/.test(cls)) {

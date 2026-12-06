@@ -535,10 +535,17 @@ export class AqiClient {
             return {status: 'no-key', aqi: null};
 
         // 8. Network fetch with one fresh Gio.Cancellable and one deadline source.
-        this._cancelInFlight();
+        if (this._cancellable) {
+            this._cancellable.cancel();
+            this._cancellable = null;
+        }
         const cancellable = new Gio.Cancellable();
         this._cancellable = cancellable;
         let timedOut = false;
+        if (this._deadlineId) {
+            GLib.source_remove(this._deadlineId);
+            this._deadlineId = 0;
+        }
         let deadlineId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, this._timeoutSec, () => {
             timedOut = true;
             if (this._deadlineId === deadlineId)

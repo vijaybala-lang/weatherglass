@@ -287,8 +287,10 @@ class WeatherCoordinator {
     }
 
     scheduleRetry() {
-        if (this._refreshTimerId)
+        if (this._refreshTimerId) {
             GLib.source_remove(this._refreshTimerId);
+            this._refreshTimerId = 0;
+        }
         this._refreshTimerId = GLib.timeout_add_seconds(GLib.PRIORITY_LOW, 60, () => {
             this._refreshTimerId = 0;
             this.fetch(true);
@@ -640,14 +642,16 @@ const WeatherIndicator = GObject.registerClass(
             const scene = this._settings.get_string('preview-scene');
             if (!scene)
                 return;
-            if (this._previewTimeoutId)
-                GLib.source_remove(this._previewTimeoutId);
             this._icon.setScene(scene, {
                 windy: ['sun', 'moon', 'partly', 'cloud', 'fog', 'wind'].includes(scene),
                 night: scene === 'moon',
                 intensity: 7,
                 windKmh: 34,
             });
+            if (this._previewTimeoutId) {
+                GLib.source_remove(this._previewTimeoutId);
+                this._previewTimeoutId = 0;
+            }
             this._previewTimeoutId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, 12, () => {
                 this._previewTimeoutId = 0;
                 this._settings.set_string('preview-scene', '');

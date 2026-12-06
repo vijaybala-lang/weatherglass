@@ -109,6 +109,9 @@ test('GLib.DateTime constructors use their GJS new_ names', () => {
 
 test('no optional chaining in shell modules', () => {
     silence(scan(/\?\./, shipped.filter(n => !CHAINING_EXEMPT.includes(n))));
+    // weather.js and aqi.js are exempt only for optional JSON property reads,
+    // never optional method calls like respHeaders?.get_one() or fn?.()
+    silence(scan(/\?\.\s*(?:\w+\s*)?\(/));
 });
 
 test('no runtime function-type checks', () => {
@@ -132,6 +135,115 @@ test('no silent catch blocks', () => {
     silence(shipped.flatMap(silentCatches));
 });
 
+test('no unnecessary try/catch around non-throwing lifecycle calls', () => {
+    // gjs.guide: destroy(), connect(), disconnect(), abort(), GLib.Source.remove()
+    // never throw during normal execution and must not be wrapped in try/catch.
+    const nonThrowingLine = new RegExp(
+        '^(?:if\\s*\\([^)]+\\)\\s*\\{?|' +
+        'GLib\\.[Ss]ource[._]remove\\s*\\([^)]*\\);?|' +
+        '[\\w$.]+\\.(?:destroy|connect|disconnect|abort)\\s*\\([^)]*\\);?|' +
+        'this\\._?\\w+\\s*=\\s*(?:null|0);?|' +
+        '\\}|//.*|)$'
+    );
+    const hits = [];
+    for (const name of shipped) {
+        const src = sources[name];
+        const re = /\btry\s*\{/g;
+        let match;
+        while ((match = re.exec(src))) {
+            const body = matchedBrace(src, re.lastIndex - 1);
+            const after = src.slice(re.lastIndex + body.length + 1).trimStart();
+            if (!after.startsWith('catch'))
+                continue;
+            const stmts = body.split('\n').map(l => l.trim())
+                .filter(l => l && !l.startsWith('//'));
+            if (stmts.length > 0 && stmts.every(s => nonThrowingLine.test(s))) {
+                const line = src.slice(0, match.index).split('\n').length;
+                hits.push(`${name}:${line}: try/catch wraps only non-throwing cleanup (${stmts[0]})`);
+            }
+        }
+    }
+    silence(hits);
+});
+
+test('super.destroy() is the final statement in custom destroy() methods', () => {
+    const hits = [];
+    for (const name of shipped) {
+        const src = sources[name];
+        const re = /\bdestroy\s*\(\s*\)\s*\{/g;
+        let match;
+        while ((match = re.exec(src))) {
+            const body = matchedBrace(src, re.lastIndex - 1);
+            if (!body.includes('super.destroy()'))
+                continue;
+            const stmts = body.split('\n').map(l => l.trim())
+                .filter(l => l && !l.startsWith('//'));
+            if (stmts[stmts.length - 1] !== 'super.destroy();') {
+                const line = src.slice(0, match.index).split('\n').length;
+                hits.push(`${name}:${line}: last statement is '${stmts[stmts.length - 1]}', expected 'super.destroy();'`);
+            }
+        }
+    }
+    silence(hits);
+});
+
+test('timeout removal or guard sits adjacent to GLib.timeout_add creation', () => {
+    // gjs.guide: removing an old timer must sit close to creating the new one
+    // (within the same method, not hidden in a distant helper).
+    const hits = [];
+    for (const name of shipped) {
+        const lines = sources[name].split('\n');
+        for (let i = 0; i < lines.length; i++) {
+            const direct = lines[i].match(/(this\._\w+)\s*=\s*GLib\.timeout_add/);
+            let prop = direct ? direct[1] : null;
+            if (!prop && /GLib\.timeout_add/.test(lines[i])) {
+                const nextWindow = lines.slice(i + 1, Math.min(lines.length, i + 12)).join('\n');
+                const assigned = nextWindow.match(/(this\._\w+)\s*=\s*\w+\s*;/);
+                if (assigned)
+                    prop = assigned[1];
+            }
+            if (!prop)
+                continue;
+            const prev = lines.slice(Math.max(0, i - 25), i).join('\n');
+            const escaped = prop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+            const hasRemove = new RegExp(`GLib\\.[Ss]ource[._]remove\\s*\\(\\s*${escaped}\\b`).test(prev);
+            const hasGuard = new RegExp(`if\\s*\\([^\\n]*${escaped}\\b`).test(prev);
+            if (!hasRemove && !hasGuard)
+                hits.push(`${name}:${i + 1}: ${prop} created without adjacent source_remove or guard`);
+        }
+    }
+    silence(hits);
+});
+
+test('process isolation: shell modules stay GTK-free, prefs stays Shell-free', () => {
+    const shellModules = shipped.filter(n => n !== 'prefs.js');
+    silence(scan(/from\s+['"]gi:\/\/(?:Gtk|Gdk|Adw)\b/, shellModules));
+    silence(scan(/from\s+['"](?:gi:\/\/(?:St|Clutter|Meta|Shell)\b|resource:\/\/\/org\/gnome\/shell\/)/, ['prefs.js']));
+});
+
+test('no AI stub notices or TODO/FIXME placeholders in shipped modules', () => {
+    silence(scan(/Generated with AI|Do NOT upload to extensions\.gnome\.org|\b(?:TODO|FIXME)\b/i));
+});
+
+test('new GObject subclasses use constructor() instead of _init()', () => {
+    // gjs.guide recommends ESM constructor()/super() over _init()/super._init()
+    // for GNOME 45+. Existing legacy subclasses are frozen; no new _init() may land.
+    const legacyCounts = {
+        'animation.js': 2,  // WarningIcon, WeatherIcon
+        'extension.js': 1,  // WeatherIndicator
+        'menu.js': 2,       // SkyArea, ChartArea
+        'prefs.js': 1,      // ResultRow
+    };
+    const hits = [];
+    for (const name of shipped) {
+        const found = [...sources[name].matchAll(/^\s+_init\s*\(/gm)];
+        const allowed = legacyCounts[name] ?? 0;
+        if (found.length > allowed)
+            hits.push(`${name}: ${found.length} _init() method(s), legacy cap is ${allowed} (use constructor() for new classes)`);
+    }
+    silence(hits);
+});
+
 test('no GtkWidget.destroy in prefs (GTK4 removed it)', () => {
     // prefs.js is the only Gtk4/Adw surface shipped; Gtk.Widget.destroy
     // does not exist there (Clutter actors in the shell modules still
@@ -151,6 +263,17 @@ test('no StBoxLayout.vertical in shell modules (GNOME 51 removed it)', () => {
     silence(scan(/\bvertical\s*:/));
 });
 
+test('no AtkObject.get/set_description calls (collides with Atk.Action on GNOME 45-46)', () => {
+    // On GNOME 45-46 (gjs 1.78-1.80), StWidgetAccessible implements Atk.Action
+    // whose get/set_description(i, ...) shadows Atk.Object.get/set_description(),
+    // throwing "At least N argument(s) required". Using the accessible_description
+    // property works across GNOME 45-51 with one code path.
+    silence(scan(/\.(?:get|set)_description\s*\(/));
+    const probe = read(`${ROOT}/tools/harness/probe@vijaybala.dev/card-mode.js`);
+    ok(!/\.(?:get|set)_description\s*\(/.test(probe),
+        'card-mode.js must read accessible_description instead of get_description()');
+});
+
 /* -- formatting and review hygiene ------------------------------------- */
 
 test('lines stay within 200 characters', () => {
@@ -163,8 +286,8 @@ test('lines stay within 200 characters', () => {
     silence(hits);
 });
 
-test('no emoji used as icons', () => {
-    silence(scan(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u));
+test('no emoji or block-char progress bars used as UI elements', () => {
+    silence(scan(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}\u{2580}-\u{259F}]/u));
 });
 
 /* -- subprocesses and D-Bus -------------------------------------------- */
@@ -405,7 +528,7 @@ test('no lifecycle virtual function overrides (vfunc_map/unmap/destroy)', () => 
 
 /* -- enable/disable stay neighbours in the entry point ------------------ */
 
-test('enable() and disable() are adjacent', () => {
+test('enable() and disable() are adjacent, non-empty, and entry point stays compact', () => {
     const src = sources['extension.js'];
     const enables = [...src.matchAll(/^\s+enable\(\)\s*\{/gm)];
     const disables = [...src.matchAll(/^\s+disable\(\)\s*\{/gm)];
@@ -416,6 +539,18 @@ test('enable() and disable() are adjacent', () => {
     const between = src.slice(first.index, second.index).split('\n').slice(2);
     const stranger = between.find(line => /^\s{4}[\w#]+\s*\([^)]*\)\s*\{/.test(line));
     ok(!stranger, `method between enable() and disable(): ${stranger?.trim()}`);
+
+    const enableBody = matchedBrace(src, enables[0].index + enables[0][0].length - 1)
+        .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//'));
+    const disableBody = matchedBrace(src, disables[0].index + disables[0][0].length - 1)
+        .split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('//'));
+    ok(enableBody.length > 0 && disableBody.length > 0,
+        'enable() and disable() must contain real lifecycle code, not empty stubs');
+
+    const clsMatch = src.match(/export default class \w+ extends Extension\s*\{/);
+    ok(clsMatch, 'extension.js must export a default Extension subclass');
+    const clsLines = matchedBrace(src, clsMatch.index + clsMatch[0].length - 1).split('\n').length;
+    ok(clsLines <= 40, `default Extension entry class must stay compact (<= 40 lines), got ${clsLines}`);
 });
 
 test('header decouples condition width from city column width', () => {

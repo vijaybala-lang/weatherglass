@@ -303,14 +303,14 @@ export function getText(url, {headers = null, timeout = 15, cancellable = null, 
                 if (status !== 200) {
                     const respHeaders = msg.get_response_headers();
                     reject(new HttpError(status, {
-                        retryAfter: respHeaders?.get_one('Retry-After') ?? null,
-                        rateLimitReset: respHeaders?.get_one('x-ratelimit-reset') ?? null,
+                        retryAfter: respHeaders.get_one('Retry-After') ?? null,
+                        rateLimitReset: respHeaders.get_one('x-ratelimit-reset') ?? null,
                     }));
                     return;
                 }
                 resolve(new TextDecoder().decode(bytes.get_data()));
             } catch (err) {
-                const msgText = err?.message ?? '';
+                const msgText = err && err.message ? err.message : '';
                 const clean = redactUrl(msgText);
                 if (clean !== msgText) {
                     reject(err instanceof GLib.Error
@@ -653,7 +653,7 @@ class MetNorwayProvider extends WeatherProvider {
             temp: firstDetails.air_temperature ?? null,
             feels: firstDetails.apparent_air_temperature ?? firstDetails.air_temperature ?? null,
             code: agnosToWmo(sym),
-            isDay: isDayFromSymbol(sym, Number(hourly.time[0]?.slice(11, 13))),
+            isDay: isDayFromSymbol(sym, Number((hourly.time[0] ?? '').slice(11, 13))),
             humidity: firstDetails.relative_humidity ?? 0,
             precip: next1Hours?.details?.precipitation_amount ?? 0,
             wind: (firstDetails.wind_speed ?? 0) * 3.6,
