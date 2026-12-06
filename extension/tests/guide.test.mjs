@@ -109,6 +109,8 @@ test('GLib.DateTime constructors use their GJS new_ names', () => {
 
 test('no optional chaining in shell modules', () => {
     silence(scan(/\?\./, shipped.filter(n => !CHAINING_EXEMPT.includes(n))));
+    // weather.js is exempt only for external provider JSON, never guaranteed libsoup APIs
+    silence(scan(/\brespHeaders\?\./, ['weather.js']));
 });
 
 test('no runtime function-type checks', () => {

@@ -47,6 +47,8 @@ Mechanics:
 ## Modern GJS
 
 - ES6 classes, `async`/`await`, `GObject.registerClass`.
+- Use standard `constructor()` / `super()` instead of `_init()` / `super._init()`
+  for new `GObject.registerClass` subclasses (GNOME 45+ ESM).
 - No deprecated modules: `ByteArray` → `TextDecoder`/`TextEncoder`;
   `Lang` → classes + `bind()`; `Mainloop` → `GLib.timeout_*`.
 - Target one GNOME series cleanly (we target 50) — no version-spanning

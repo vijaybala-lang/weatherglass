@@ -303,14 +303,14 @@ export function getText(url, {headers = null, timeout = 15, cancellable = null, 
                 if (status !== 200) {
                     const respHeaders = msg.get_response_headers();
                     reject(new HttpError(status, {
-                        retryAfter: respHeaders?.get_one('Retry-After') ?? null,
-                        rateLimitReset: respHeaders?.get_one('x-ratelimit-reset') ?? null,
+                        retryAfter: respHeaders.get_one('Retry-After') ?? null,
+                        rateLimitReset: respHeaders.get_one('x-ratelimit-reset') ?? null,
                     }));
                     return;
                 }
                 resolve(new TextDecoder().decode(bytes.get_data()));
             } catch (err) {
-                const msgText = err?.message ?? '';
+                const msgText = err && err.message ? err.message : '';
                 const clean = redactUrl(msgText);
                 if (clean !== msgText) {
                     reject(err instanceof GLib.Error
